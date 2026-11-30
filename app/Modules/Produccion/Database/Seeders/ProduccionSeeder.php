@@ -420,7 +420,7 @@ class ProduccionSeeder extends Seeder
      * @param  array<int, Operario>  $operarios
      * @param  array<string, Maquinaria>  $maquinarias
      */
-    private function asignarRecursos(array $ordenes, array $operarios, array $maquinarias): void
+    protected function asignarRecursos(array $ordenes, array $operarios, array $maquinarias): void
     {
         $asignables = [
             EstadoOrdenProduccion::Asignada->value,
@@ -451,7 +451,7 @@ class ProduccionSeeder extends Seeder
         }
     }
 
-    private function maquinariaDeLaEtapa(OrdenDeProduccion $orden, int $etapaId): ?int
+    protected function maquinariaDeLaEtapa(OrdenDeProduccion $orden, int $etapaId): ?int
     {
         return $orden->maquinarias()
             ->where('maquinarias.estado_operativo', EstadoMaquinaria::Disponible->value)
@@ -568,7 +568,7 @@ class ProduccionSeeder extends Seeder
         }
     }
 
-    private function reservarInsumos(GestionReservasService $reservas, OrdenDeProduccion $orden): void
+    protected function reservarInsumos(GestionReservasService $reservas, OrdenDeProduccion $orden): void
     {
         $receta = Receta::query()
             ->where('articulo_id', $orden->articulo_id)
