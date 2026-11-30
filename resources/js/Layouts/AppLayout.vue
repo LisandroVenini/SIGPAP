@@ -2,6 +2,7 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ConfirmDialog from '../Components/ConfirmDialog.vue';
+import NavBadge from '../Components/NavBadge.vue';
 import ToastContainer from '../Components/ToastContainer.vue';
 
 interface AuthUser {
@@ -14,6 +15,7 @@ interface AuthUser {
 type SharedProps = {
     auth: { user: AuthUser | null };
     alertas_no_leidas: number;
+    recomendaciones_nuevas?: number;
     alertas_recientes: {
         id: number;
         tipo: string;
@@ -28,6 +30,7 @@ defineProps<{ title: string }>();
 const page = usePage<SharedProps>();
 const user = computed(() => page.props.auth.user);
 const alertasNoLeidas = computed(() => page.props.alertas_no_leidas ?? 0);
+const recomendacionesNuevas = computed(() => page.props.recomendaciones_nuevas ?? 0);
 const alertasRecientes = computed(() => page.props.alertas_recientes ?? []);
 const currentUrl = computed(() => page.url);
 const initials = computed(() =>
@@ -44,11 +47,13 @@ const initials = computed(() =>
 interface NavItem {
     label: string;
     href?: string;
+    badge?: number;
 }
 
 interface NavEntry {
     label: string;
     href?: string;
+    badge?: number;
     items?: NavItem[];
 }
 
@@ -92,10 +97,15 @@ const navEntries = computed<NavEntry[]>(() => [
     },
     {
         label: 'Predictivo',
+        badge: recomendacionesNuevas.value,
         items: [
             { label: 'Tablero Predictivo', href: '/predictivo/tablero' },
             { label: 'Simulador', href: '/predictivo/simulador' },
-            { label: 'Recomendaciones', href: '/predictivo/recomendaciones' },
+            {
+                label: 'Recomendaciones',
+                href: '/predictivo/recomendaciones',
+                badge: recomendacionesNuevas.value,
+            },
         ],
     },
     { label: 'Reportes', href: '/reportes' },
@@ -247,6 +257,10 @@ const mobileItemClass = (active: boolean): string =>
                                 @click="toggleMenu(entry.label)"
                             >
                                 {{ entry.label }}
+                                <NavBadge
+                                    :valor="entry.badge ?? 0"
+                                    descripcion="recomendaciones nuevas"
+                                />
                                 <svg
                                     class="h-3.5 w-3.5 transition-transform duration-150"
                                     :class="openMenu === entry.label ? 'rotate-180' : ''"
@@ -275,6 +289,10 @@ const mobileItemClass = (active: boolean): string =>
                                             :class="dropdownItemClass(isActive(item.href))"
                                         >
                                             {{ item.label }}
+                                            <NavBadge
+                                                :valor="item.badge ?? 0"
+                                                descripcion="recomendaciones nuevas"
+                                            />
                                         </Link>
                                         <span
                                             v-else
@@ -459,7 +477,13 @@ const mobileItemClass = (active: boolean): string =>
                                     :aria-expanded="openMenu === entry.label"
                                     @click="toggleMenu(entry.label)"
                                 >
-                                    {{ entry.label }}
+                                    <span>
+                                        {{ entry.label }}
+                                        <NavBadge
+                                            :valor="entry.badge ?? 0"
+                                            descripcion="recomendaciones nuevas"
+                                        />
+                                    </span>
                                     <svg
                                         class="h-3.5 w-3.5 transition-transform duration-150"
                                         :class="openMenu === entry.label ? 'rotate-180' : ''"
@@ -486,6 +510,10 @@ const mobileItemClass = (active: boolean): string =>
                                             :class="mobileItemClass(isActive(item.href))"
                                         >
                                             {{ item.label }}
+                                            <NavBadge
+                                                :valor="item.badge ?? 0"
+                                                descripcion="recomendaciones nuevas"
+                                            />
                                         </Link>
                                         <span
                                             v-else

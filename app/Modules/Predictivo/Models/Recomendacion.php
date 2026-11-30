@@ -73,4 +73,22 @@ class Recomendacion extends Model
     {
         return $consulta->where('tipo', $tipo->value);
     }
+
+    /**
+     * @param  Builder<Recomendacion>  $consulta
+     * @return Builder<Recomendacion>
+     */
+    public function scopeConUrgencia(Builder $consulta, UrgenciaRecomendacion $urgencia): Builder
+    {
+        return $consulta->where('urgencia', $urgencia->value);
+    }
+
+    /**
+     * @param  Builder<Recomendacion>  $consulta
+     * @return Builder<Recomendacion>
+     */
+    public function scopeEnEstado(Builder $consulta, EstadoRecomendacion $estado): Builder
+    {
+        return $consulta->where('estado', $estado->value);
+    }
 }

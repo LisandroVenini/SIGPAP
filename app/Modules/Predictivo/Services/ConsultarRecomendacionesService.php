@@ -55,6 +55,16 @@ class ConsultarRecomendacionesService
     }
 
     /**
+     * How many new recommendations the actor can see, for the menu badge.
+     */
+    public function nuevasPara(Usuario $actor): int
+    {
+        $tipos = $this->gestion->tiposVisibles($actor);
+
+        return $tipos === [] ? 0 : $this->consulta->contarNuevas($tipos);
+    }
+
+    /**
      * New queue recommendations the actor can see, for the simulator panel.
      *
      * @return array<int, array<string, mixed>>

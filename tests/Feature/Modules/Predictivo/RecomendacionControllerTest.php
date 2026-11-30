@@ -67,6 +67,25 @@ class RecomendacionControllerTest extends TestCase
                     ->all() == ['reordenar_cola' => true, 'pedir_insumo' => false, 'veredicto_pedido' => true]));
     }
 
+    public function test_the_menu_counter_only_counts_the_new_ones_the_user_can_see(): void
+    {
+        RecomendacionFactory::new()->create();
+        RecomendacionFactory::new()->tipo(TipoRecomendacion::PedirInsumo)->create();
+        RecomendacionFactory::new()->tipo(TipoRecomendacion::VeredictoPedido)->vencida()->create();
+
+        $this->actingAs($this->usuarioConRol(Rol::Gerente))
+            ->get('/predictivo/recomendaciones')
+            ->assertInertia(fn (Assert $page) => $page->where('recomendaciones_nuevas', 2));
+
+        $this->actingAs($this->usuarioConRol(Rol::SupervisorProduccion))
+            ->get('/dashboard')
+            ->assertInertia(fn (Assert $page) => $page->where('recomendaciones_nuevas', 1));
+
+        $this->actingAs($this->usuarioConRol(Rol::EncargadoStock))
+            ->get('/dashboard')
+            ->assertInertia(fn (Assert $page) => $page->where('recomendaciones_nuevas', 0));
+    }
+
     public function test_a_supervisor_only_sees_the_queue_recommendations(): void
     {
         RecomendacionFactory::new()->create();

@@ -114,7 +114,8 @@ Copiar la UI de Stitch (BI-02): etapas y órdenes con porcentajes, días de retr
 
 - **L20** (2026-11-30, el usuario pidió: "dale al gerente el permiso de producción"): el Gerente recibe `produccion.gestionar` en `PermissionSeeder`. Efecto: aplica R1 y gestiona producción completa (etapas, máquinas, operarios, órdenes, planes de mantenimiento, planificación) y ve los resúmenes de producción y mantenimiento del panel. Se actualizaron los 10 tests que fijaban lo contrario. El Supervisor sigue sin `predictivo.simular`.
 
+- **L21** (2026-11-30, el usuario pidió: "agregá el contador de recomendaciones nuevas en el menú y los dos problemas de gga"): (a) contador `recomendaciones_nuevas` compartido por Inertia (solo cuenta los tipos que el usuario ve) y mostrado en el grupo «Predictivo» y en «Recomendaciones»; (b) `alertas.gestionar` ahora se verifica en `ReglaDeAlertaPolicy` (gestiona reglas de cualquier módulo); (c) `usuarios.gestionar` se crea en el seeder y se asigna al Administrador, con un test que exige que todo permiso de `ModuloDeAlerta` exista tras sembrar. Queda sin hacer el `Permiso` enum que sugirió gga como fuente única de nombres.
+
 ## Preguntas pendientes
 
-1. **Aviso en la navegación**: el plan preveía un contador de recomendaciones nuevas junto a «Recomendaciones» en el menú; no se implementó. ¿Se agrega?
-2. **Veredictos de rechazo (R3)** no se guardan como recomendación (no hay nada que aplicar). ¿Se quiere dejar registro de los rechazos?
+1. **Veredictos de rechazo (R3)** no se guardan como recomendación (no hay nada que aplicar). ¿Se quiere dejar registro de los rechazos?

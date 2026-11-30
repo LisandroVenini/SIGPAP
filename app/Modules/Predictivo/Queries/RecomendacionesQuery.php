@@ -3,6 +3,8 @@
 namespace App\Modules\Predictivo\Queries;
 
 use App\Modules\Predictivo\Enums\EstadoRecomendacion;
+use App\Modules\Predictivo\Enums\TipoRecomendacion;
+use App\Modules\Predictivo\Enums\UrgenciaRecomendacion;
 use App\Modules\Predictivo\Models\Recomendacion;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -20,14 +22,22 @@ class RecomendacionesQuery
     {
         return Recomendacion::query()
             ->whereIn('tipo', $tiposVisibles)
-            ->when(($filtros['tipo'] ?? null) !== null, fn (Builder $consulta) => $consulta->where('tipo', $filtros['tipo']))
-            ->when(($filtros['urgencia'] ?? null) !== null, fn (Builder $consulta) => $consulta->where('urgencia', $filtros['urgencia']))
-            ->when(($filtros['estado'] ?? null) !== null, fn (Builder $consulta) => $consulta->where('estado', $filtros['estado']))
-            ->orderByRaw("CASE urgencia WHEN 'alta' THEN 3 WHEN 'media' THEN 2 ELSE 1 END DESC")
+            ->when(($filtros['tipo'] ?? null) !== null, fn (Builder $consulta) => $consulta->delTipo(TipoRecomendacion::from($filtros['tipo'])))
+            ->when(($filtros['urgencia'] ?? null) !== null, fn (Builder $consulta) => $consulta->conUrgencia(UrgenciaRecomendacion::from($filtros['urgencia'])))
+            ->when(($filtros['estado'] ?? null) !== null, fn (Builder $consulta) => $consulta->enEstado(EstadoRecomendacion::from($filtros['estado'])))
+            ->orderByRaw($this->ordenPorUrgencia())
             ->orderByRaw('COALESCE(impacto_dias, 0) DESC')
             ->orderByDesc('id')
             ->limit(200)
             ->get();
+    }
+
+    /**
+     * @param  array<int, string>  $tiposVisibles
+     */
+    public function contarNuevas(array $tiposVisibles): int
+    {
+        return Recomendacion::query()->whereIn('tipo', $tiposVisibles)->nuevas()->count();
     }
 
     /**
@@ -40,7 +50,7 @@ class RecomendacionesQuery
         $desde = now()->startOfWeek();
 
         return [
-            'nuevas' => $base()->nuevas()->count(),
+            'nuevas' => $this->contarNuevas($tiposVisibles),
             'aceptadas_semana' => $base()
                 ->where('estado', EstadoRecomendacion::Aceptada->value)
                 ->where('decidida_en', '>=', $desde)
@@ -53,5 +63,18 @@ class RecomendacionesQuery
                 ->where('estado', EstadoRecomendacion::Aceptada->value)
                 ->sum('impacto_dias'), 2),
         ];
+    }
+
+    /**
+     * SQL ordering built from the enum weights, so it cannot drift from them.
+     */
+    private function ordenPorUrgencia(): string
+    {
+        $casos = array_map(
+            fn (UrgenciaRecomendacion $urgencia): string => "WHEN '{$urgencia->value}' THEN {$urgencia->peso()}",
+            UrgenciaRecomendacion::cases(),
+        );
+
+        return 'CASE urgencia '.implode(' ', $casos).' ELSE 0 END DESC';
     }
 }
