@@ -72,7 +72,7 @@ const resumenCompleto: Resumen = {
                 orden_id: 12,
                 producto: 'Silla de pino',
                 fecha_entrega: '2026-11-10',
-                estado: 'Pendiente',
+                estado: 'Pendiente de asignación',
             },
         ],
     },
@@ -125,7 +125,9 @@ describe('Dashboard page', () => {
         // Assert
         expect(wrapper.find('[data-testid="proximas-entregas"]').text()).toContain('Silla de pino');
         expect(wrapper.find('[data-testid="proximas-entregas"]').text()).toContain('10/11/2026');
-        expect(wrapper.find('[data-testid="proximas-entregas"]').text()).toContain('Pendiente');
+        expect(wrapper.find('[data-testid="proximas-entregas"]').text()).toContain(
+            'Pendiente de asignación',
+        );
         expect(wrapper.find('[data-testid="maquinas-bloqueadas"]').text()).toContain(
             'Lijadora principal',
         );

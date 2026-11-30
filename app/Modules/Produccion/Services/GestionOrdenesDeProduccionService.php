@@ -66,6 +66,14 @@ class GestionOrdenesDeProduccionService
             || ComponenteDeReceta::query()->where('articulo_id', $articuloId)->exists();
     }
 
+    /**
+     * @return array<int, string>
+     */
+    public function estados(): array
+    {
+        return EstadoOrdenProduccion::values();
+    }
+
     public function puedeGestionar(Usuario $actor): bool
     {
         return $this->usuarios->autorizar($actor, 'produccion.gestionar');

@@ -25,6 +25,7 @@ interface PreviewReporte {
 
 const props = defineProps<{
     tipos: Record<string, string>;
+    estadosDeProduccion: string[];
     filtros: FiltrosReporte;
     preview: PreviewReporte | null;
 }>();
@@ -35,16 +36,6 @@ const hasta = ref<string>(props.filtros.hasta ?? '');
 const estado = ref<string>(props.filtros.estado ?? '');
 
 const page = usePage<{ errors: Record<string, string> }>();
-
-const ESTADOS_PRODUCCION = [
-    'Pendiente',
-    'Pendiente por Insumos',
-    'Asignada',
-    'En Curso',
-    'Pospuesta',
-    'Cerrada',
-    'Anulada',
-];
 
 const esProduccion = computed(() => tipo.value === 'produccion');
 const procesando = ref(false);
@@ -164,7 +155,7 @@ function valoresDe(fila: FilaReporte): (string | number | null)[] {
                         >
                             <option value="">Todos</option>
                             <option
-                                v-for="opcion in ESTADOS_PRODUCCION"
+                                v-for="opcion in props.estadosDeProduccion"
                                 :key="opcion"
                                 :value="opcion"
                             >

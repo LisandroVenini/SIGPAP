@@ -87,6 +87,14 @@ class GestionReportesService
         return $disponibles;
     }
 
+    /**
+     * @return array<int, string>
+     */
+    public function estadosDeProduccion(): array
+    {
+        return $this->produccion->estados();
+    }
+
     public function puedeExportar(Usuario $actor, string $tipo): bool
     {
         return array_key_exists($tipo, $this->tiposDisponibles($actor));

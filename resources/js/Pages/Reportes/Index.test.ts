@@ -42,7 +42,7 @@ function fila(numero: number): FilaReporte {
     return {
         orden_id: numero,
         producto: `Producto ${numero}`,
-        estado: 'Pendiente',
+        estado: 'Pendiente de asignación',
     };
 }
 
@@ -60,6 +60,7 @@ function preview(filas: FilaReporte[]): PreviewReporte {
 
 const props = {
     tipos,
+    estadosDeProduccion: ['Pendiente de asignación', 'En Curso', 'Pendiente de control de calidad'],
     filtros: {},
     preview: null as PreviewReporte | null,
 };
@@ -88,7 +89,7 @@ describe('Reportes Index page', () => {
         await wrapper.find('[data-testid="tipo"]').setValue('produccion');
         await wrapper.find('[data-testid="desde"]').setValue('2026-03-01');
         await wrapper.find('[data-testid="hasta"]').setValue('2026-03-31');
-        await wrapper.find('[data-testid="estado"]').setValue('Pendiente');
+        await wrapper.find('[data-testid="estado"]').setValue('Pendiente de asignación');
         await wrapper.find('form[data-testid="filtros-reporte"]').trigger('submit.prevent');
 
         // Assert
@@ -98,7 +99,7 @@ describe('Reportes Index page', () => {
                 tipo: 'produccion',
                 desde: '2026-03-01',
                 hasta: '2026-03-31',
-                estado: 'Pendiente',
+                estado: 'Pendiente de asignación',
             }),
             expect.any(Object),
         );
