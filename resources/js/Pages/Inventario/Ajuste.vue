@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import { formatearCantidad } from '@/lib/numeros';
@@ -27,17 +27,11 @@ interface PaginatedArticulos {
     total: number;
 }
 
-type SharedProps = {
-    flash: { success: string | null };
-};
-
 const props = defineProps<{
     articulos: PaginatedArticulos;
     motivos: string[];
     filtros: { buscar?: string | null };
 }>();
-
-const page = usePage<SharedProps>();
 
 const busqueda = ref(props.filtros.buscar ?? '');
 const drawerOpen = ref(false);
@@ -107,13 +101,6 @@ function labelDePagina(label: string): string {
                     Corrección manual del stock real por rotura, merma o auditoría. El sistema
                     calcula la diferencia, sobrescribe el stock físico y deja un registro inmutable.
                 </p>
-            </div>
-
-            <div
-                v-if="page.props.flash.success"
-                class="rounded-control border border-pine/20 bg-pine-wash px-4 py-2.5 text-sm text-pine"
-            >
-                {{ page.props.flash.success }}
             </div>
 
             <div class="rounded-panel border border-hairline bg-surface p-4 shadow-diffused">

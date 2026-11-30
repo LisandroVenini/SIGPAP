@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
 import { confirmar } from '@/composables/useConfirm';
@@ -41,16 +41,10 @@ interface LineaRecibida {
     cantidad: number;
 }
 
-type SharedProps = {
-    flash: { success: string | null };
-};
-
 const props = defineProps<{
     ordenesRecepcionables: OrdenRecepcionable[];
     ingresos: IngresoRegistrado[];
 }>();
-
-const page = usePage<SharedProps>();
 
 const form = useForm<{
     numero_oc: string;
@@ -124,13 +118,6 @@ async function anularIngreso(ingreso: IngresoRegistrado): Promise<void> {
                     Registrá la recepción física de una orden de compra pendiente y actualizá el
                     stock de los artículos.
                 </p>
-            </div>
-
-            <div
-                v-if="page.props.flash.success"
-                class="rounded-control border border-pine/20 bg-pine-wash px-4 py-2.5 text-sm text-pine"
-            >
-                {{ page.props.flash.success }}
             </div>
 
             <div

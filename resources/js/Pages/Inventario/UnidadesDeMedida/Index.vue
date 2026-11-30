@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
 import { confirmar } from '@/composables/useConfirm';
@@ -10,14 +10,7 @@ interface Unidad {
     articulos: number;
 }
 
-type SharedProps = {
-    flash: { success: string | null };
-    errors: Record<string, string>;
-};
-
 const props = defineProps<{ unidades: Unidad[] }>();
-
-const page = usePage<SharedProps>();
 
 const drawerOpen = ref(false);
 const modo = ref<'crear' | 'editar'>('crear');
@@ -108,20 +101,6 @@ async function eliminar(unidad: Unidad): Promise<void> {
                 >
                     Nueva unidad
                 </button>
-            </div>
-
-            <div
-                v-if="page.props.flash.success"
-                class="rounded-control border border-pine/20 bg-pine-wash px-4 py-2.5 text-sm text-pine"
-            >
-                {{ page.props.flash.success }}
-            </div>
-
-            <div
-                v-if="page.props.errors.unidad"
-                class="rounded-control border border-oxide/20 bg-oxide/5 px-4 py-2.5 text-sm text-oxide"
-            >
-                {{ page.props.errors.unidad }}
             </div>
 
             <div
