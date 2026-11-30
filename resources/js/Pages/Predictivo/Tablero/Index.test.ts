@@ -109,6 +109,47 @@ describe('Tablero Predictivo', () => {
         );
     });
 
+    it('lists each order with its progress and projected delay', () => {
+        const atrasada = {
+            ...fila,
+            orden_id: 8,
+            producto: 'Mesa',
+            fecha_entrega: '2026-11-03',
+            etapas: [
+                {
+                    etapa_id: 1,
+                    etapa: 'Corte',
+                    inicio: '2026-11-02',
+                    fin: '2026-11-05',
+                    inicio_en: '2026-11-02 08:00:00',
+                    fin_en: '2026-11-05 17:00:00',
+                    dias: 4,
+                    minutos: 480,
+                    segmentos: [],
+                    producida: 0,
+                    plan: null,
+                },
+            ],
+        };
+        const wrapper = mount(Tablero, {
+            props: props({
+                cronograma: {
+                    inicio: '2026-11-02',
+                    hoy: '2026-11-02',
+                    dias: 14,
+                    filas: [fila, atrasada],
+                },
+            }),
+        });
+
+        const filas = wrapper.findAll('[data-testid="fila-orden-riesgo"]');
+
+        expect(filas).toHaveLength(2);
+        expect(filas[0].text()).toContain('#8');
+        expect(filas[0].get('[data-testid="retraso"]').text()).toBe('+2 d');
+        expect(filas[1].get('[data-testid="retraso"]').text()).toBe('En fecha');
+    });
+
     it('renders the KPIs and the shared gantt', () => {
         const wrapper = mount(Tablero, { props: props() });
 

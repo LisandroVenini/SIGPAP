@@ -3,6 +3,7 @@ import { Deferred, Head, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import GanttHorario from '@/Components/Cronograma/GanttHorario.vue';
 import GanttTimeline from '@/Components/Cronograma/GanttTimeline.vue';
+import OrdenesConRiesgo from '@/Components/Predictivo/OrdenesConRiesgo.vue';
 import RecomendacionesDeReordenamiento from '@/Components/Predictivo/RecomendacionesDeReordenamiento.vue';
 import type { Recomendacion } from '@/Components/Predictivo/RecomendacionesDeReordenamiento.vue';
 import type { FilaCronograma, Horizonte } from '@/Components/Cronograma/gantt';
@@ -299,6 +300,8 @@ const tasaPromedio = (valor: number | null): string =>
                     />
                     <GanttHorario v-else :filas="cronograma.filas" :fecha="fechaDetalle" />
                 </section>
+
+                <OrdenesConRiesgo :filas="cronograma.filas" />
 
                 <section class="rounded-lg border border-hairline bg-white p-4">
                     <h2 class="text-sm font-semibold tracking-wider text-steel uppercase">
