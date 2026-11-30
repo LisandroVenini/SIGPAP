@@ -176,13 +176,6 @@ function labelDePagina(label: string): string {
                 </p>
             </div>
 
-            <div
-                v-if="page.props.flash.success"
-                class="rounded-control border border-pine/20 bg-pine-wash px-4 py-2.5 text-sm text-pine"
-            >
-                {{ page.props.flash.success }}
-            </div>
-
             <div class="rounded-panel border border-hairline bg-surface p-4 shadow-diffused">
                 <div class="flex flex-wrap items-end justify-between gap-3">
                     <form class="flex flex-wrap items-end gap-2" @submit.prevent="aplicarFiltros">

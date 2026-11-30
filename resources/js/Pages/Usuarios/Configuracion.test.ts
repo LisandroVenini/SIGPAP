@@ -103,19 +103,10 @@ describe('Configuracion page', () => {
         const wrapper = mount(Configuracion, { props: { parametros, puedeEditar: false } });
 
         // Assert
-        expect(wrapper.find('input#prod_tolerancia_desvio_dias').attributes('disabled')).toBeDefined();
+        expect(
+            wrapper.find('input#prod_tolerancia_desvio_dias').attributes('disabled'),
+        ).toBeDefined();
         expect(wrapper.text()).toContain('Solo lectura');
         expect(wrapper.find('button[type="submit"]').exists()).toBe(false);
-    });
-
-    it('renders the success flash message', () => {
-        // Arrange
-        hoisted.page.props.flash.success = 'Parámetros actualizados.';
-
-        // Act
-        const wrapper = mount(Configuracion, { props: { parametros, puedeEditar: true } });
-
-        // Assert
-        expect(wrapper.text()).toContain('Parámetros actualizados.');
     });
 });

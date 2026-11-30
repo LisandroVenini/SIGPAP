@@ -114,13 +114,6 @@ function guardar(): void {
                 </div>
             </div>
 
-            <div
-                v-if="page.props.flash.success"
-                class="rounded-control border border-pine/20 bg-pine-wash px-4 py-2.5 text-sm text-pine"
-            >
-                {{ page.props.flash.success }}
-            </div>
-
             <section
                 class="flex flex-col gap-3 rounded-control border border-hairline bg-workshop/50 p-3 lg:flex-row lg:items-center lg:justify-between"
             >
