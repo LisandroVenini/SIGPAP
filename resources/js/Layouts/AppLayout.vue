@@ -2,6 +2,7 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ConfirmDialog from '../Components/ConfirmDialog.vue';
+import ToastContainer from '../Components/ToastContainer.vue';
 
 interface AuthUser {
     id: number;
@@ -535,5 +536,6 @@ const mobileItemClass = (active: boolean): string =>
         </main>
 
         <ConfirmDialog />
+        <ToastContainer />
     </div>
 </template>
