@@ -68,14 +68,9 @@ class OrdenDeProduccionController
             $request->ip(),
         );
 
-        $mensaje = sprintf(
-            'Creadas: %d, pendientes por insumos: %d, omitidas: %d.',
-            $resultado['creadas'],
-            $resultado['pendientes'],
-            $resultado['omitidas'],
-        );
-
-        return redirect()->route('produccion.ordenes-de-produccion.index')->with('success', $mensaje);
+        return redirect()
+            ->route('produccion.ordenes-de-produccion.index')
+            ->with('success', $this->ordenes->resumirAlta($resultado));
     }
 
     public function update(UpdateOrdenDeProduccionRequest $request, OrdenDeProduccion $orden): RedirectResponse
@@ -152,6 +147,7 @@ class OrdenDeProduccionController
             (float) $datos['cantidad_rechazada'],
             $datos['motivo'] ?? null,
             $request->ip(),
+            $datos['etapa_id'] ?? null,
         );
 
         return redirect()->route('produccion.ordenes-de-produccion.index')->with('success', 'Control de calidad registrado.');
@@ -198,15 +194,11 @@ class OrdenDeProduccionController
 
         $resultado = $this->cierre->reanudar($actor, $orden, $request->ip());
 
-        if ($resultado['estado'] === EstadoOrdenProduccion::PendientePorInsumos->value) {
-            $mensaje = 'No hay stock suficiente para reanudar. Faltantes: '.collect($resultado['faltantes'])
-                ->map(fn (float $cantidad, int $articuloId): string => "#{$articuloId}: {$cantidad}")
-                ->implode(', ');
+        $resumen = $this->cierre->resumirReanudacion($resultado);
+        $redireccion = redirect()->route('produccion.ordenes-de-produccion.index');
 
-            return redirect()->route('produccion.ordenes-de-produccion.index')
-                ->withErrors(['insumos' => $mensaje]);
-        }
-
-        return redirect()->route('produccion.ordenes-de-produccion.index')->with('success', 'Orden reanudada.');
+        return $resumen['reanudada']
+            ? $redireccion->with('success', $resumen['mensaje'])
+            : $redireccion->withErrors(['insumos' => $resumen['mensaje']]);
     }
 }

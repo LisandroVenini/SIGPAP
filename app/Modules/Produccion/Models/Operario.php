@@ -34,9 +34,9 @@ class Operario extends Model
         $termino = addcslashes($termino, '%_\\');
 
         $query->where(function (Builder $query) use ($termino): void {
-            $query->where('nombre', 'like', "%{$termino}%")
-                ->orWhere('apellido', 'like', "%{$termino}%")
-                ->orWhere('especialidad', 'like', "%{$termino}%");
+            $query->where('nombre', 'ilike', "%{$termino}%")
+                ->orWhere('apellido', 'ilike', "%{$termino}%")
+                ->orWhere('especialidad', 'ilike', "%{$termino}%");
         });
     }
 

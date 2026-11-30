@@ -9,6 +9,7 @@ const hoisted = vi.hoisted(() => {
 
 vi.mock('@inertiajs/vue3', () => ({
     Head: { template: '<div />' },
+    Deferred: { template: '<div><slot /></div>' },
     router: { get: hoisted.get },
 }));
 
@@ -59,7 +60,7 @@ function props(overrides: Record<string, unknown> = {}) {
         alertas: [],
         abastecimiento: [],
         tasas: {},
-        estados: ['Pendiente', 'En Curso'],
+        estados: ['Pendiente de asignación', 'En Curso'],
         filtros: { estado: null, solo_riesgo: false },
         sinDatos: false,
         calendarioConfigurado: true,
@@ -70,6 +71,71 @@ function props(overrides: Record<string, unknown> = {}) {
 describe('Tablero Predictivo', () => {
     beforeEach(() => {
         hoisted.get.mockReset();
+    });
+
+    it('summarises the pending reorderings and links to the recommendation center', () => {
+        const wrapper = mount(Tablero, {
+            props: props({ reordenamientos: { cantidad: 2, dias_recuperables: 3 } }),
+        });
+
+        expect(wrapper.get('[data-testid="resumen-reordenamientos"]').text()).toContain(
+            'Hay 2 reordenamientos recomendados que recuperarían 3 días',
+        );
+        expect(wrapper.get('[data-testid="ver-reordenamientos"]').attributes('href')).toBe(
+            '/predictivo/recomendaciones?tipo=reordenar_cola',
+        );
+    });
+
+    it('says so when no reordering reduces the delays', () => {
+        const wrapper = mount(Tablero, {
+            props: props({ reordenamientos: { cantidad: 0, dias_recuperables: 0 } }),
+        });
+
+        expect(wrapper.get('[data-testid="recomendaciones"]').text()).toContain(
+            'No hay reordenamientos',
+        );
+        expect(wrapper.find('[data-testid="ver-reordenamientos"]').exists()).toBe(false);
+    });
+
+    it('lists each order with its progress and projected delay', () => {
+        const atrasada = {
+            ...fila,
+            orden_id: 8,
+            producto: 'Mesa',
+            fecha_entrega: '2026-11-03',
+            etapas: [
+                {
+                    etapa_id: 1,
+                    etapa: 'Corte',
+                    inicio: '2026-11-02',
+                    fin: '2026-11-05',
+                    inicio_en: '2026-11-02 08:00:00',
+                    fin_en: '2026-11-05 17:00:00',
+                    dias: 4,
+                    minutos: 480,
+                    segmentos: [],
+                    producida: 0,
+                    plan: null,
+                },
+            ],
+        };
+        const wrapper = mount(Tablero, {
+            props: props({
+                cronograma: {
+                    inicio: '2026-11-02',
+                    hoy: '2026-11-02',
+                    dias: 14,
+                    filas: [fila, atrasada],
+                },
+            }),
+        });
+
+        const filas = wrapper.findAll('[data-testid="fila-orden-riesgo"]');
+
+        expect(filas).toHaveLength(2);
+        expect(filas[0].text()).toContain('#8');
+        expect(filas[0].get('[data-testid="retraso"]').text()).toBe('+2 d');
+        expect(filas[1].get('[data-testid="retraso"]').text()).toBe('En fecha');
     });
 
     it('renders the KPIs and the shared gantt', () => {
@@ -163,6 +229,47 @@ describe('Tablero Predictivo', () => {
                 tono: 'riesgo',
             },
         ]);
+    });
+
+    it('shows the prudent order-by date and links to the recommendation', () => {
+        const item = {
+            articulo_id: 9,
+            articulo: 'Tabla de pino',
+            disponible: 80,
+            minimo: 20,
+            dias_hasta_quiebre: 16,
+            fecha_limite_pedido: '2026-11-05',
+            fecha_quiebre: '2026-12-10',
+            cantidad_sugerida: 120,
+            riesgo: 'alto',
+        };
+        const wrapper = mount(Tablero, {
+            props: props({
+                abastecimiento: [
+                    {
+                        ...item,
+                        recomendacion: {
+                            id: 4,
+                            urgencia: 'alta',
+                            urgencia_etiqueta: 'Alta',
+                            fecha_pedido_prudente: '2026-11-02',
+                            puede_decidir: true,
+                        },
+                    },
+                    { ...item, articulo_id: 10, articulo: 'Lija', recomendacion: null },
+                ],
+            }),
+        });
+
+        const filas = wrapper.findAll('[data-testid="fila-abastecimiento"]');
+
+        expect(filas[0].get('[data-testid="fecha-prudente"]').text()).toBe('2026-11-02');
+        expect(filas[0].get('[data-testid="decidir-pedido"]').text()).toBe('Pedir ahora');
+        expect(filas[0].get('[data-testid="decidir-pedido"]').attributes('href')).toBe(
+            '/predictivo/recomendaciones?tipo=pedir_insumo',
+        );
+        expect(filas[1].get('[data-testid="fecha-prudente"]').text()).toBe('—');
+        expect(filas[1].find('[data-testid="decidir-pedido"]').exists()).toBe(false);
     });
 
     it('shows the empty supply message', () => {

@@ -55,7 +55,7 @@ class CapturarLineaBaseServiceTest extends TestCase
 
         return OrdenDeProduccion::factory()->create([
             'articulo_id' => $producto->id,
-            'estado' => 'Pendiente',
+            'estado' => 'Pendiente de asignación',
             'cantidad_requerida' => 8,
             'fecha_entrega' => now()->addDays(30)->toDateString(),
         ]);
@@ -108,7 +108,7 @@ class CapturarLineaBaseServiceTest extends TestCase
 
         $orden = OrdenDeProduccion::factory()->create([
             'articulo_id' => $producto->id,
-            'estado' => 'Pendiente',
+            'estado' => 'Pendiente de asignación',
         ]);
 
         $capturadas = app(CapturarLineaBaseService::class)->capturar($orden->id);

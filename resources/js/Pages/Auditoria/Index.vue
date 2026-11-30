@@ -3,6 +3,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import DatePicker from '@/Components/DatePicker.vue';
+import { useFiltrosEnVivo } from '@/composables/useFiltrosEnVivo';
 
 interface EventoDeAuditoria {
     id: number;
@@ -71,6 +72,17 @@ function aplicarFiltros(): void {
         { preserveState: true, preserveScroll: true, replace: true },
     );
 }
+
+useFiltrosEnVivo(
+    () => [
+        usuarioFiltro.value,
+        accionFiltro.value,
+        ipFiltro.value,
+        fechaDesde.value,
+        fechaHasta.value,
+    ],
+    aplicarFiltros,
+);
 
 function usuarioNombre(usuarioId: number): string {
     return (

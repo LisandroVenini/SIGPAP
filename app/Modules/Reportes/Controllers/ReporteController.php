@@ -27,6 +27,7 @@ class ReporteController
 
         return Inertia::render('Reportes/Index', [
             'tipos' => $this->reportes->tiposDisponibles($actor),
+            'estadosDeProduccion' => $this->reportes->estadosDeProduccion(),
             'filtros' => $filtros,
             'preview' => isset($filtros['tipo'])
                 ? $this->reportes->generar($actor, $filtros['tipo'], $filtros)

@@ -193,4 +193,22 @@ class HojaDeRutaQuery
             ])->values()->all())
             ->all();
     }
+
+    /**
+     * Return the names of the route stages of a product that none of the given machines can carry out.
+     *
+     * @param  array<int, int>  $maquinariaIds
+     * @return array<int, string>
+     */
+    public function etapasSinMaquinaria(int $articuloId, array $maquinariaIds): array
+    {
+        return AsignacionDeEtapa::query()
+            ->where('articulo_id', $articuloId)
+            ->whereDoesntHave('etapa.maquinarias', fn ($query) => $query->whereIn('maquinarias.id', $maquinariaIds))
+            ->ordenadas()
+            ->with('etapa:id,nombre')
+            ->get()
+            ->map(fn (AsignacionDeEtapa $asignacion): string => $asignacion->etapa->nombre)
+            ->all();
+    }
 }

@@ -76,7 +76,7 @@ class ProduccionSeeder extends Seeder
 
         $ordenes = $this->sembrarOrdenes($productos, $planificaciones);
         $this->asignarRecursos($ordenes, $operarios, $maquinarias);
-        $this->sembrarAvance($ordenes, $maquinarias, $actor);
+        $this->sembrarAvance($ordenes, $actor);
         $this->sembrarPrioridades($ordenes, $actor);
 
         $this->command?->info('Producción sembrada: '.count($ordenes).' órdenes, '.count($etapas).' etapas.');
@@ -85,7 +85,7 @@ class ProduccionSeeder extends Seeder
     /**
      * @return array<string, Etapa>
      */
-    private function sembrarEtapas(): array
+    protected function sembrarEtapas(): array
     {
         $definiciones = [
             'Corte' => 'Corte de tableros y piezas según plano.',
@@ -133,7 +133,7 @@ class ProduccionSeeder extends Seeder
      * Resolve an etapa by name ignoring case and soft deletes, because the
      * database enforces a unique index on lower(nombre).
      */
-    private function resolverEtapa(string $nombre): Etapa
+    protected function resolverEtapa(string $nombre): Etapa
     {
         $etapa = Etapa::withTrashed()
             ->whereRaw('lower(nombre) = lower(?)', [$nombre])
@@ -145,7 +145,7 @@ class ProduccionSeeder extends Seeder
     /**
      * @return array<int, Operario>
      */
-    private function sembrarOperarios(): array
+    protected function sembrarOperarios(): array
     {
         $definiciones = [
             ['Ana', 'Gómez', 'Corte'],
@@ -191,13 +191,17 @@ class ProduccionSeeder extends Seeder
     /**
      * @return array<string, Maquinaria>
      */
-    private function sembrarMaquinarias(): array
+    protected function sembrarMaquinarias(): array
     {
         $definiciones = [
             'Sierra circular' => ['tipo' => 'Corte', 'estado' => EstadoMaquinaria::Disponible, 'desgaste' => 120],
-            'Lijadora orbital' => ['tipo' => 'Lijado', 'estado' => EstadoMaquinaria::Disponible, 'desgaste' => 640],
+            'Lijadora orbital' => ['tipo' => 'Lijado', 'estado' => EstadoMaquinaria::Disponible, 'desgaste' => 380],
             'Encoladora' => ['tipo' => 'Encolado', 'estado' => EstadoMaquinaria::EnMantenimiento, 'desgaste' => 480],
             'Compresor de pintura' => ['tipo' => 'Lacado', 'estado' => EstadoMaquinaria::Bloqueada, 'desgaste' => 180],
+            'Prensa neumática' => ['tipo' => 'Encolado', 'estado' => EstadoMaquinaria::Disponible, 'desgaste' => 90],
+            'Atornilladora neumática' => ['tipo' => 'Armado', 'estado' => EstadoMaquinaria::Disponible, 'desgaste' => 60],
+            'Engrapadora neumática' => ['tipo' => 'Tapizado', 'estado' => EstadoMaquinaria::Disponible, 'desgaste' => 40],
+            'Pistola de lacado' => ['tipo' => 'Lacado', 'estado' => EstadoMaquinaria::Disponible, 'desgaste' => 70],
         ];
 
         $maquinarias = [];
@@ -211,6 +215,13 @@ class ProduccionSeeder extends Seeder
                     'desgaste_acumulado' => $datos['desgaste'],
                 ],
             );
+
+            // Every machine can be used in the stage that matches its type.
+            $etapa = Etapa::query()->conNombre($datos['tipo'])->first();
+
+            if ($etapa !== null) {
+                $maquinarias[$nombre]->etapas()->syncWithoutDetaching([$etapa->id]);
+            }
         }
 
         return $maquinarias;
@@ -249,7 +260,7 @@ class ProduccionSeeder extends Seeder
      * @param  array<string, array{id: int, codigo_sku: string, descripcion: string}>  $productos
      * @param  array<string, Etapa>  $etapas
      */
-    private function sembrarHojaDeRuta(array $productos, array $etapas): void
+    protected function sembrarHojaDeRuta(array $productos, array $etapas): void
     {
         $rutas = [
             'PT-002' => [['Corte', 8], ['Encolado', 6], ['Lijado', 5], ['Armado', 10], ['Lacado', 7]],
@@ -366,6 +377,9 @@ class ProduccionSeeder extends Seeder
             ['PT-001', 'Semana próxima', EstadoOrdenProduccion::PendientePorInsumos, 34.0, 8, 10, null],
             ['PT-004', 'Semana próxima', EstadoOrdenProduccion::Pospuesta, 36.0, 16, 11, null],
             ['PT-004', 'Semana actual', EstadoOrdenProduccion::EnCurso, 38.0, 6, 4, -4],
+            // Every stage is done and only the quality control is left: the
+            // daily-part service moves it to "Pendiente de control de calidad".
+            ['PT-001', 'Semana actual', EstadoOrdenProduccion::EnCurso, 6.0, 7, 5, -3],
         ];
 
         $ordenes = [];
@@ -406,7 +420,7 @@ class ProduccionSeeder extends Seeder
      * @param  array<int, Operario>  $operarios
      * @param  array<string, Maquinaria>  $maquinarias
      */
-    private function asignarRecursos(array $ordenes, array $operarios, array $maquinarias): void
+    protected function asignarRecursos(array $ordenes, array $operarios, array $maquinarias): void
     {
         $asignables = [
             EstadoOrdenProduccion::Asignada->value,
@@ -428,23 +442,53 @@ class ProduccionSeeder extends Seeder
             $orden->operarios()->syncWithoutDetaching(array_values(array_unique($operariosDeLaOrden)));
         }
 
-        $conMaquinaria = [16.0, 18.0, 38.0, 20.0, 26.0];
-
         foreach ($ordenes as $orden) {
-            if (! in_array((float) $orden->cantidad_requerida, $conMaquinaria, true)) {
+            if (! in_array($orden->estado, $asignables, true)) {
                 continue;
             }
 
-            $ids = [$maquinarias['Sierra circular']->id, $maquinarias['Lijadora orbital']->id];
-            $orden->maquinarias()->syncWithoutDetaching($ids);
+            $orden->maquinarias()->syncWithoutDetaching($this->maquinariasQueCubrenLaRuta($orden));
         }
+    }
+
+    protected function maquinariaDeLaEtapa(OrdenDeProduccion $orden, int $etapaId): ?int
+    {
+        return $orden->maquinarias()
+            ->where('maquinarias.estado_operativo', EstadoMaquinaria::Disponible->value)
+            ->whereHas('etapas', fn ($query) => $query->whereKey($etapaId))
+            ->orderBy('maquinarias.id')
+            ->value('maquinarias.id');
+    }
+
+    /**
+     * One available machine per stage of the product route, so an order can
+     * actually be started and report daily parts.
+     *
+     * @return array<int, int>
+     */
+    private function maquinariasQueCubrenLaRuta(OrdenDeProduccion $orden): array
+    {
+        $etapaIds = AsignacionDeEtapa::query()
+            ->where('articulo_id', $orden->articulo_id)
+            ->ordenadas()
+            ->pluck('etapa_id');
+
+        return $etapaIds
+            ->map(fn (int $etapaId): ?int => Maquinaria::query()
+                ->disponible()
+                ->whereHas('etapas', fn ($query) => $query->whereKey($etapaId))
+                ->orderBy('id')
+                ->value('id'))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
     }
 
     /**
      * @param  array<int, OrdenDeProduccion>  $ordenes
-     * @param  array<string, Maquinaria>  $maquinarias
      */
-    private function sembrarAvance(array $ordenes, array $maquinarias, Usuario $actor): void
+    private function sembrarAvance(array $ordenes, Usuario $actor): void
     {
         $planes = [
             10.0 => ['completas' => 5, 'parcial' => null, 'calidadOrden' => true],
@@ -452,6 +496,7 @@ class ProduccionSeeder extends Seeder
             16.0 => ['completas' => 1, 'parcial' => 10.0, 'calidadParte' => true],
             18.0 => ['completas' => 1, 'parcial' => null, 'calidadOrden' => false],
             38.0 => ['completas' => 2, 'parcial' => null, 'calidadOrden' => true],
+            6.0 => ['completas' => 99, 'parcial' => null, 'calidadOrden' => false],
         ];
 
         $partes = app(GestionPartesDiariosService::class);
@@ -485,9 +530,6 @@ class ProduccionSeeder extends Seeder
                 ->values()
                 ->all();
 
-            $maquinariaId = $orden->maquinarias()
-                ->where('maquinarias.estado_operativo', EstadoMaquinaria::Disponible->value)
-                ->value('maquinarias.id');
             $cantidades = [];
 
             for ($indice = 0; $indice < $plan['completas'] && isset($etapas[$indice]); $indice++) {
@@ -505,7 +547,7 @@ class ProduccionSeeder extends Seeder
                     $actor,
                     $orden,
                     $etapas[$indice],
-                    $indice === 0 ? $maquinariaId : null,
+                    $this->maquinariaDeLaEtapa($orden, $etapas[$indice]),
                     now()->subDays(max(1, 5 - $indice))->toDateString(),
                     $cantidad,
                     $indice === 0 ? 'Avance de corte programado.' : null,
@@ -526,7 +568,7 @@ class ProduccionSeeder extends Seeder
         }
     }
 
-    private function reservarInsumos(GestionReservasService $reservas, OrdenDeProduccion $orden): void
+    protected function reservarInsumos(GestionReservasService $reservas, OrdenDeProduccion $orden): void
     {
         $receta = Receta::query()
             ->where('articulo_id', $orden->articulo_id)

@@ -8,6 +8,9 @@ use Illuminate\Support\Facades\DB;
 
 class LeadTimePorArticuloQuery
 {
+    /** Fewer deliveries than this make the 80th percentile unreliable, so the median is used. */
+    private const MIN_ENTREGAS_PARA_P80 = 5;
+
     /**
      * Statistical lead time per supplier, per quoted article and globally.
      *
@@ -16,9 +19,14 @@ class LeadTimePorArticuloQuery
      * median of the suppliers that quoted it recently; when that is unknown the
      * global median is used.
      *
+     * `lead_time_p80_dias` is the prudent counterpart (80th percentile of the
+     * real deliveries); `entregas` is the sample behind it and `p80_aproximado`
+     * tells that it fell back to the median for lack of deliveries.
+     *
      * @return array{
-     *     por_articulo: array<int, array{lead_time_dias: float|null, proveedor_ids: array<int, int>}>,
+     *     por_articulo: array<int, array{lead_time_dias: float|null, lead_time_p80_dias: float|null, entregas: int, p80_aproximado: bool, proveedor_ids: array<int, int>}>,
      *     global: float|null,
+     *     global_p80: float|null,
      *     por_proveedor: array<int, array{lead_time_dias: float, entregas: int}>,
      * }
      */
@@ -39,6 +47,11 @@ class LeadTimePorArticuloQuery
             ->all();
 
         $global = $this->mediana($desempenos->pluck('tiempo_entrega_real')->all());
+        $tiemposPorProveedor = $desempenos
+            ->groupBy(fn (DesempenoProveedor $entrega): int => (int) $entrega->proveedor_id)
+            ->map(fn ($grupo): array => $grupo->pluck('tiempo_entrega_real')->all())
+            ->all();
+        $tiemposGlobales = $desempenos->pluck('tiempo_entrega_real')->all();
 
         $cotizaciones = DB::table('lineas_de_cotizacion')
             ->join('cotizaciones', 'cotizaciones.id', '=', 'lineas_de_cotizacion.cotizacion_id')
@@ -57,8 +70,17 @@ class LeadTimePorArticuloQuery
                 $proveedorIds,
             )));
 
+            $muestras = array_merge(...array_map(
+                fn (int $proveedorId): array => $tiemposPorProveedor[$proveedorId] ?? [],
+                $proveedorIds,
+            ));
+            $prudente = $this->prudente($muestras !== [] ? $muestras : $tiemposGlobales);
+
             $porArticulo[(int) $articuloId] = [
                 'lead_time_dias' => $this->mediana($tiempos) ?? $global,
+                'lead_time_p80_dias' => $prudente['dias'],
+                'entregas' => $prudente['entregas'],
+                'p80_aproximado' => $prudente['aproximado'],
                 'proveedor_ids' => $proveedorIds,
             ];
         }
@@ -66,8 +88,47 @@ class LeadTimePorArticuloQuery
         return [
             'por_articulo' => $porArticulo,
             'global' => $global,
+            'global_p80' => $this->prudente($tiemposGlobales)['dias'],
             'por_proveedor' => $porProveedor,
         ];
+    }
+
+    /**
+     * @param  array<int, int|float|string>  $valores
+     * @return array{dias: float|null, entregas: int, aproximado: bool}
+     */
+    private function prudente(array $valores): array
+    {
+        $limpios = $this->positivos($valores);
+        $entregas = count($limpios);
+
+        if ($entregas === 0) {
+            return ['dias' => null, 'entregas' => 0, 'aproximado' => true];
+        }
+
+        if ($entregas < self::MIN_ENTREGAS_PARA_P80) {
+            return ['dias' => $this->mediana($limpios), 'entregas' => $entregas, 'aproximado' => true];
+        }
+
+        sort($limpios);
+        $posicion = 0.8 * ($entregas - 1);
+        $inferior = (int) floor($posicion);
+        $superior = (int) ceil($posicion);
+        $dias = $limpios[$inferior] + ($limpios[$superior] - $limpios[$inferior]) * ($posicion - $inferior);
+
+        return ['dias' => round($dias, 2), 'entregas' => $entregas, 'aproximado' => false];
+    }
+
+    /**
+     * @param  array<int, int|float|string>  $valores
+     * @return array<int, float>
+     */
+    private function positivos(array $valores): array
+    {
+        return array_values(array_filter(
+            array_map(fn ($valor): float => (float) $valor, $valores),
+            fn (float $numero): bool => $numero > 0,
+        ));
     }
 
     /**
@@ -75,15 +136,7 @@ class LeadTimePorArticuloQuery
      */
     private function mediana(array $valores): ?float
     {
-        $limpios = [];
-
-        foreach ($valores as $valor) {
-            $numero = (float) $valor;
-
-            if ($numero > 0) {
-                $limpios[] = $numero;
-            }
-        }
+        $limpios = $this->positivos($valores);
 
         if ($limpios === []) {
             return null;

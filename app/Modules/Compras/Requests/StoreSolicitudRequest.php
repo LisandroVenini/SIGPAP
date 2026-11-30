@@ -3,6 +3,7 @@
 namespace App\Modules\Compras\Requests;
 
 use App\Modules\Compras\Models\SolicitudDeCotizacion;
+use App\Modules\Inventario\Rules\CantidadSegunUnidad;
 use Carbon\Carbon;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -32,7 +33,7 @@ class StoreSolicitudRequest extends FormRequest
             ],
             'lineas' => ['required', 'array', 'min:1'],
             'lineas.*.articulo_id' => ['required', 'integer', 'exists:articulos,id'],
-            'lineas.*.cantidad_solicitada' => ['required', 'numeric', 'gt:0', 'max:9999999999.99'],
+            'lineas.*.cantidad_solicitada' => ['required', 'numeric', 'gt:0', 'max:9999999999.99', CantidadSegunUnidad::delArticuloDeLaLinea()],
             'proveedores' => ['required', 'array', 'min:1'],
             'proveedores.*' => ['required', 'integer', 'distinct', 'exists:proveedores,id'],
         ];

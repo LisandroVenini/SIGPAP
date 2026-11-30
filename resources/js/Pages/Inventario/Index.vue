@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import { formatearCantidad } from '@/lib/numeros';
+import { pasoDeCantidad } from '@/lib/unidades';
 import DatePicker from '@/Components/DatePicker.vue';
 import { hoyISO } from '@/lib/fechas';
 import { confirmar } from '@/composables/useConfirm';
+import { useFiltrosEnVivo } from '@/composables/useFiltrosEnVivo';
 
 const hoy = hoyISO();
 
@@ -43,11 +45,8 @@ interface PaginatedArticulos {
 interface Unidad {
     id: number;
     nombre: string;
+    permite_decimales: boolean;
 }
-
-type SharedProps = {
-    flash: { success: string | null };
-};
 
 const props = defineProps<{
     articulos: PaginatedArticulos;
@@ -57,8 +56,6 @@ const props = defineProps<{
     unidades: Unidad[];
     filtros: { buscar?: string | null; tipo?: string | null; estado?: string | null };
 }>();
-
-const page = usePage<SharedProps>();
 
 const busqueda = ref(props.filtros.buscar ?? '');
 const tipoFiltro = ref(props.filtros.tipo ?? '');
@@ -79,6 +76,14 @@ const form = useForm({
     fecha_vencimiento: '',
 });
 
+const pasoDelFormulario = computed(() => {
+    const unidad = props.unidades.find(
+        (candidata) => String(candidata.id) === String(form.unidad_de_medida_id),
+    );
+
+    return pasoDeCantidad(unidad?.nombre, unidad?.permite_decimales);
+});
+
 const esProductoTerminado = computed(() => form.tipo === 'Producto Terminado');
 
 function aplicarFiltros(): void {
@@ -92,6 +97,8 @@ function aplicarFiltros(): void {
         { preserveState: true, preserveScroll: true, replace: true },
     );
 }
+
+useFiltrosEnVivo(() => [busqueda.value, tipoFiltro.value, estadoFiltro.value], aplicarFiltros);
 
 function abrirCrear(): void {
     modo.value = 'crear';
@@ -193,13 +200,6 @@ function labelDePagina(label: string): string {
                 </p>
             </div>
 
-            <div
-                v-if="page.props.flash.success"
-                class="rounded-control border border-pine/20 bg-pine-wash px-4 py-2.5 text-sm text-pine"
-            >
-                {{ page.props.flash.success }}
-            </div>
-
             <div class="rounded-panel border border-hairline bg-surface p-4 shadow-diffused">
                 <div class="flex flex-wrap items-end justify-between gap-3">
                     <form class="flex flex-wrap items-end gap-2" @submit.prevent="aplicarFiltros">
@@ -222,7 +222,6 @@ function labelDePagina(label: string): string {
                                 id="tipo"
                                 v-model="tipoFiltro"
                                 class="rounded-control border border-hairline bg-surface px-3 py-2 text-sm text-ink focus:ring-2 focus:ring-teja/40 focus:outline-none"
-                                @change="aplicarFiltros"
                             >
                                 <option value="">Todos los tipos</option>
                                 <option v-for="tipo in props.tipos" :key="tipo" :value="tipo">
@@ -239,7 +238,6 @@ function labelDePagina(label: string): string {
                                 id="estado"
                                 v-model="estadoFiltro"
                                 class="rounded-control border border-hairline bg-surface px-3 py-2 text-sm text-ink focus:ring-2 focus:ring-teja/40 focus:outline-none"
-                                @change="aplicarFiltros"
                             >
                                 <option value="">Todos los estados</option>
                                 <option value="Activo">Activo</option>
@@ -580,7 +578,7 @@ function labelDePagina(label: string): string {
                                 v-model="form.stock_minimo"
                                 type="number"
                                 min="0"
-                                step="0.01"
+                                :step="pasoDelFormulario"
                                 class="rounded-control border border-hairline bg-surface px-3 py-2 font-mono text-sm text-ink focus:ring-2 focus:ring-teja/40 focus:outline-none"
                             />
                             <p v-if="form.errors.stock_minimo" class="text-xs text-oxide">
@@ -597,7 +595,7 @@ function labelDePagina(label: string): string {
                                 v-model="form.stock_maximo"
                                 type="number"
                                 min="0"
-                                step="0.01"
+                                :step="pasoDelFormulario"
                                 class="rounded-control border border-hairline bg-surface px-3 py-2 font-mono text-sm text-ink focus:ring-2 focus:ring-teja/40 focus:outline-none"
                             />
                             <p v-if="form.errors.stock_maximo" class="text-xs text-oxide">

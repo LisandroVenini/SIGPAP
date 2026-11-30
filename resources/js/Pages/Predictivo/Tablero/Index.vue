@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Deferred, Head, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import GanttHorario from '@/Components/Cronograma/GanttHorario.vue';
 import GanttTimeline from '@/Components/Cronograma/GanttTimeline.vue';
+import OrdenesConRiesgo from '@/Components/Predictivo/OrdenesConRiesgo.vue';
+import RecomendacionesDeReordenamiento from '@/Components/Predictivo/RecomendacionesDeReordenamiento.vue';
+import type { ResumenDeReordenamientos } from '@/Components/Predictivo/RecomendacionesDeReordenamiento.vue';
 import type { FilaCronograma, Horizonte } from '@/Components/Cronograma/gantt';
 import { HORIZONTES, lunesDe } from '@/Components/Cronograma/gantt';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { sumarDias } from '@/lib/fechas';
+import { useFiltrosEnVivo } from '@/composables/useFiltrosEnVivo';
 
 interface Cronograma {
     inicio: string;
@@ -40,6 +44,13 @@ interface AbastecimientoItem {
     fecha_quiebre: string | null;
     cantidad_sugerida: number;
     riesgo: string;
+    recomendacion?: {
+        id: number;
+        urgencia: string;
+        urgencia_etiqueta: string;
+        fecha_pedido_prudente: string | null;
+        puede_decidir: boolean;
+    } | null;
 }
 
 interface Filtros {
@@ -52,6 +63,7 @@ const props = defineProps<{
     kpis: Kpis;
     alertas: AlertaResumen[];
     abastecimiento: AbastecimientoItem[];
+    reordenamientos?: ResumenDeReordenamientos;
     tasas: Record<string, { valor: number; desviacion: number; fecha_calculo: string | null }>;
     estados: string[];
     filtros: Filtros;
@@ -87,6 +99,8 @@ function aplicarFiltros(): void {
     );
 }
 
+useFiltrosEnVivo(() => [filtroEstado.value, soloRiesgo.value], aplicarFiltros);
+
 function moverSemana(semanas: number): void {
     desde.value = sumarDias(desde.value, semanas * 7);
 }
@@ -106,9 +120,9 @@ const tasaPromedio = (valor: number | null): string =>
 </script>
 
 <template>
-    <Head title="Tablero Predictivo" />
-
     <AppLayout title="Tablero Predictivo">
+        <Head title="Tablero Predictivo" />
+
         <div class="space-y-6 p-6">
             <header class="flex flex-wrap items-start justify-between gap-4">
                 <div>
@@ -219,6 +233,18 @@ const tasaPromedio = (valor: number | null): string =>
                 </div>
             </section>
 
+            <Deferred data="reordenamientos">
+                <template #fallback>
+                    <div
+                        class="h-24 animate-pulse rounded-lg border border-hairline bg-workshop"
+                        data-testid="recomendaciones-cargando"
+                    ></div>
+                </template>
+                <RecomendacionesDeReordenamiento
+                    :resumen="reordenamientos ?? { cantidad: 0, dias_recuperables: 0 }"
+                />
+            </Deferred>
+
             <section class="rounded-lg border border-hairline bg-white p-4">
                 <div class="flex flex-wrap items-end gap-4">
                     <label class="flex flex-col gap-1 text-sm text-steel">
@@ -284,6 +310,8 @@ const tasaPromedio = (valor: number | null): string =>
                     <GanttHorario v-else :filas="cronograma.filas" :fecha="fechaDetalle" />
                 </section>
 
+                <OrdenesConRiesgo :filas="cronograma.filas" />
+
                 <section class="rounded-lg border border-hairline bg-white p-4">
                     <h2 class="text-sm font-semibold tracking-wider text-steel uppercase">
                         Alertas de cuello de botella
@@ -328,8 +356,12 @@ const tasaPromedio = (valor: number | null): string =>
                                 <th class="px-2 py-2 font-medium">Disponible</th>
                                 <th class="px-2 py-2 font-medium">Quiebre</th>
                                 <th class="px-2 py-2 font-medium">Pedir antes</th>
+                                <th class="px-2 py-2 font-medium">Fecha prudente</th>
                                 <th class="px-2 py-2 font-medium">Sugerido</th>
                                 <th class="px-2 py-2 font-medium">Riesgo</th>
+                                <th class="px-2 py-2 font-medium">
+                                    <span class="sr-only">Acción</span>
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
@@ -352,6 +384,9 @@ const tasaPromedio = (valor: number | null): string =>
                                 >
                                     {{ item.fecha_limite_pedido ?? '—' }}
                                 </td>
+                                <td class="num px-2 py-2 text-steel" data-testid="fecha-prudente">
+                                    {{ item.recomendacion?.fecha_pedido_prudente ?? '—' }}
+                                </td>
                                 <td class="num px-2 py-2 text-steel">
                                     {{ item.cantidad_sugerida }}
                                 </td>
@@ -366,6 +401,20 @@ const tasaPromedio = (valor: number | null): string =>
                                     >
                                         {{ item.riesgo }}
                                     </span>
+                                </td>
+                                <td class="px-2 py-2">
+                                    <a
+                                        v-if="item.recomendacion"
+                                        href="/predictivo/recomendaciones?tipo=pedir_insumo"
+                                        data-testid="decidir-pedido"
+                                        class="text-xs text-steel underline"
+                                    >
+                                        {{
+                                            item.recomendacion.puede_decidir
+                                                ? 'Pedir ahora'
+                                                : 'Ver recomendación'
+                                        }}
+                                    </a>
                                 </td>
                             </tr>
                         </tbody>

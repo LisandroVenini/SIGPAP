@@ -32,6 +32,7 @@ class GestionPartesDiariosService
         private readonly AvancePorEtapasQuery $avancePorEtapas,
         private readonly GestionArticulosService $articulos,
         private readonly CalidadQuery $calidad,
+        private readonly GestionEstadoDeProduccionService $estadoDeProduccion,
     ) {}
 
     public function puedeGestionar(Usuario $actor): bool
@@ -42,13 +43,13 @@ class GestionPartesDiariosService
     /**
      * Orders in progress with everything the daily-part panel needs to render.
      *
-     * @return array<int, array{id:int, producto: array<string, mixed>|null, cantidad_requerida:float, etapas: array<int, array{etapa_id:int, nombre:string, producida:float, rechazadas:float, faltante:float}>, maquinarias: array<int, array{id:int, nombre:string}>, partes_hoy: array<int, mixed>, partes_historial: array<int, mixed>, controles: array<int, array{id:int, fecha:string|null, etapa:string|null, aprobada:float, rechazada:float, motivo:string|null}>}>
+     * @return array<int, array{id:int, producto: array<string, mixed>|null, cantidad_requerida:float, etapas: array<int, array{etapa_id:int, nombre:string, producida:float, rechazadas:float, faltante:float, controlada:bool}>, maquinarias: array<int, array{id:int, nombre:string, etapa_ids: array<int, int>}>, partes_hoy: array<int, mixed>, partes_historial: array<int, mixed>, controles: array<int, array{id:int, fecha:string|null, etapa:string|null, aprobada:float, rechazada:float, motivo:string|null}>}>
      */
     public function ordenesEnCursoParaCarga(string $fecha): array
     {
         $ordenes = OrdenDeProduccion::query()
             ->where('estado', EstadoOrdenProduccion::EnCurso->value)
-            ->with('maquinarias')
+            ->with('maquinarias.etapas:id')
             ->orderBy('fecha_entrega')
             ->orderBy('id')
             ->get();
@@ -71,6 +72,10 @@ class GestionPartesDiariosService
         $historialPorOrden = $this->query->porOrdenes($ordenIds);
         $controlesPorOrden = $this->calidad->controlesPorOrdenes($ordenIds);
 
+        // An order with no units left to produce in any stage has nothing to load.
+        $ordenes = $ordenes->filter(fn (OrdenDeProduccion $orden): bool => collect($etapasPorOrden[$orden->id] ?? [])
+            ->contains(fn (array $etapa): bool => $etapa['faltante'] > 0));
+
         return $ordenes->map(fn (OrdenDeProduccion $orden): array => [
             'id' => $orden->id,
             'producto' => $resumenes[$orden->articulo_id] ?? null,
@@ -81,6 +86,7 @@ class GestionPartesDiariosService
                 ->map(fn (Maquinaria $maquinaria): array => [
                     'id' => $maquinaria->id,
                     'nombre' => $maquinaria->nombre,
+                    'etapa_ids' => $maquinaria->etapas->pluck('id')->values()->all(),
                 ])
                 ->values()
                 ->all(),
@@ -121,16 +127,26 @@ class GestionPartesDiariosService
                 ]);
             }
 
-            if ($maquinariaId !== null) {
-                $asignada = $orden->maquinarias()
-                    ->where('maquinarias.id', $maquinariaId)
-                    ->exists();
+            $maquinariasDeLaEtapa = $orden->maquinarias()
+                ->whereHas('etapas', fn ($query) => $query->whereKey($etapaId))
+                ->pluck('maquinarias.id');
 
-                if (! $asignada) {
-                    throw ValidationException::withMessages([
-                        'maquinaria' => 'La maquinaria no está asignada a la orden.',
-                    ]);
-                }
+            if ($maquinariasDeLaEtapa->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'maquinaria' => 'La etapa no tiene maquinaria asignada a la orden: no se puede registrar el parte.',
+                ]);
+            }
+
+            if ($maquinariaId === null) {
+                throw ValidationException::withMessages([
+                    'maquinaria' => 'Seleccioná la maquinaria con la que se produjo.',
+                ]);
+            }
+
+            if (! $maquinariasDeLaEtapa->contains($maquinariaId)) {
+                throw ValidationException::withMessages([
+                    'maquinaria' => 'La maquinaria no está asignada a la orden para esta etapa.',
+                ]);
             }
 
             if ($cantidad <= 0) {
@@ -225,6 +241,8 @@ class GestionPartesDiariosService
                 ParteDiario::class,
                 $parte->id,
             );
+
+            $this->estadoDeProduccion->sincronizar($actor, $orden, $direccionIp);
 
             return $parte;
         });

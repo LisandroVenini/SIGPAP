@@ -11,7 +11,6 @@ use App\Modules\Produccion\Enums\MotivoCambioPrioridad;
 use App\Modules\Produccion\Models\LineaBaseDeCronograma;
 use App\Modules\Produccion\Models\OrdenDeProduccion;
 use App\Modules\Produccion\Models\RegistroPrioridad;
-use App\Modules\Produccion\Queries\CronogramaQuery;
 use App\Modules\Produccion\Queries\HojaDeRutaQuery;
 use App\Modules\Produccion\Queries\PartesDiariosQuery;
 use App\Modules\Usuarios\Models\Usuario;
@@ -29,7 +28,6 @@ class GestionCronogramaService
     public function __construct(
         private readonly AuditoriaService $auditoria,
         private readonly CalendarioLaboral $calendario,
-        private readonly CronogramaQuery $query,
         private readonly GestionArticulosService $articulos,
         private readonly HojaDeRutaQuery $hojaDeRuta,
         private readonly PartesDiariosQuery $partesDiarios,
@@ -39,16 +37,31 @@ class GestionCronogramaService
 
     /**
      * @param  Collection<int, OrdenDeSimulacion>|null  $ordenesExtra
+     * @param  int  $posicionExtra  1-based place of the simulated orders in the queue
+     * @param  array<int, int>|null  $ordenDeIds  hypothetical queue order of real orders
      * @return array{inicio: string, hoy: string, dias: int, filas: array<int, array{orden_id:int, producto:string, estado:string, prioridad:int, fecha_entrega:string|null, reubicable:bool, conflicto_entrega:bool, cantidad_requerida:float, etapa_actual:string|null, avance:float, dias_totales:int, etapas: array<int, array{etapa_id:int, etapa:string, inicio:string, fin:string, inicio_en:string, fin_en:string, dias:int, minutos:int, segmentos: array<int, array{inicio:string, fin:string}>, producida:float, plan: array{inicio:string, fin:string}|null}>, historial: array<int, array{prioridad_anterior:int|null, prioridad_nueva:int, motivo:string, detalle:string|null, fecha:string|null, usuario:string|null}>}>}
      */
-    public function proyectar(?Collection $ordenesExtra = null): array
+    public function proyectar(?Collection $ordenesExtra = null, int $posicionExtra = 1, ?array $ordenDeIds = null): array
     {
         $inicio = Carbon::today();
-        $ordenes = $this->query->ordenesActivas();
+        $ordenes = OrdenDeProduccion::query()->activasEnElCronograma()->get();
+
+        if ($ordenDeIds !== null) {
+            // Hypothetical queue: the listed orders go first, in that order.
+            $posiciones = array_flip($ordenDeIds);
+            $ordenes = $ordenes
+                ->sortBy(fn (OrdenDeProduccion $orden): int => $posiciones[$orden->id] ?? PHP_INT_MAX)
+                ->values();
+        }
 
         if ($ordenesExtra !== null && $ordenesExtra->isNotEmpty()) {
-            // A simulated order jumps the queue: priority 1 wins over the rest.
-            $ordenes = $ordenesExtra->concat($ordenes);
+            // A simulated order takes the requested place in the queue; by
+            // default it jumps ahead of every real order.
+            $indice = max(0, $posicionExtra - 1);
+            $ordenes = $ordenes->take($indice)
+                ->concat($ordenesExtra)
+                ->concat($ordenes->slice($indice))
+                ->values();
         }
 
         $filas = $this->construirFilas($ordenes);
@@ -96,7 +109,7 @@ class GestionCronogramaService
         DB::transaction(function () use ($actor, $orden, $nuevaPrioridad, $motivo, $detalle, $confirmarConflicto, $direccionIp): void {
             $orden = OrdenDeProduccion::query()->whereKey($orden->getKey())->lockForUpdate()->firstOrFail();
 
-            if ($orden->estado === EstadoOrdenProduccion::EnCurso->value) {
+            if (in_array($orden->estado, EstadoOrdenProduccion::enProduccion(), true)) {
                 throw ValidationException::withMessages([
                     'estado' => 'Las órdenes En Curso no pueden reubicarse.',
                 ]);
@@ -139,6 +152,152 @@ class GestionCronogramaService
     }
 
     /**
+     * Moves an order to a place of the queue.
+     *
+     * The queue is sorted by priority, then delivery date, then id, and in
+     * practice many orders share the same priority, so changing only the moved
+     * order cannot always land it where it was asked. The orders that would end
+     * up out of place get the smallest priority that keeps the new sequence;
+     * the others keep theirs. Every change is registered and audited, and the
+     * orders already in production never move.
+     *
+     * @param  int  $posicion  1-based place among the active orders
+     */
+    public function moverEnLaCola(
+        Usuario $actor,
+        int $ordenId,
+        int $posicion,
+        string $motivo,
+        ?string $detalle,
+        bool $confirmarConflicto,
+        ?string $direccionIp = null,
+    ): void {
+        if (! in_array($motivo, MotivoCambioPrioridad::values(), true)) {
+            throw ValidationException::withMessages([
+                'motivo' => 'El motivo del cambio de prioridad no es válido.',
+            ]);
+        }
+
+        DB::transaction(function () use ($actor, $ordenId, $posicion, $motivo, $detalle, $confirmarConflicto, $direccionIp): void {
+            $cola = OrdenDeProduccion::query()->activasEnElCronograma()->lockForUpdate()->get()->values();
+            $movida = $cola->firstWhere('id', $ordenId);
+
+            if ($movida === null) {
+                throw ValidationException::withMessages([
+                    'orden' => 'La orden ya no está en la cola de producción.',
+                ]);
+            }
+
+            if (in_array($movida->estado, EstadoOrdenProduccion::enProduccion(), true)) {
+                throw ValidationException::withMessages([
+                    'estado' => 'Las órdenes En Curso no pueden reubicarse.',
+                ]);
+            }
+
+            $secuencia = $cola->reject(fn (OrdenDeProduccion $orden): bool => $orden->id === $ordenId)->values();
+            $secuencia->splice(max(0, min($posicion, $cola->count()) - 1), 0, [$movida]);
+
+            $nuevas = $this->prioridadesParaSecuencia($secuencia, $ordenId);
+            $cambios = $secuencia->filter(fn (OrdenDeProduccion $orden): bool => $nuevas[$orden->id] !== (int) $orden->prioridad_actual);
+
+            if ($cambios->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'posicion' => 'La orden ya está en esa posición de la cola.',
+                ]);
+            }
+
+            if ($cambios->contains(fn (OrdenDeProduccion $orden): bool => in_array($orden->estado, EstadoOrdenProduccion::enProduccion(), true))) {
+                throw ValidationException::withMessages([
+                    'estado' => 'Mover la orden obligaría a reubicar una orden En Curso.',
+                ]);
+            }
+
+            $conflictosPrevios = $this->conflictos($this->proyectar()['filas']);
+
+            foreach ($cambios as $orden) {
+                $anterior = (int) $orden->prioridad_actual;
+                $orden->prioridad_actual = $nuevas[$orden->id];
+                $orden->save();
+                $esLaMovida = $orden->id === $ordenId;
+                $texto = $esLaMovida ? $detalle : trim(($detalle !== null ? $detalle.' ' : '')."(Renumerada al mover la orden #{$ordenId}.)");
+
+                RegistroPrioridad::create([
+                    'orden_de_produccion_id' => $orden->id,
+                    'usuario_id' => $actor->id,
+                    'prioridad_anterior' => $anterior,
+                    'prioridad_nueva' => $nuevas[$orden->id],
+                    'fecha_cambio' => now(),
+                    'motivo' => $motivo,
+                    'detalle' => $texto,
+                ]);
+
+                $this->auditoria->registrarEvento(
+                    $actor->id,
+                    'reordenar_orden_produccion',
+                    ['prioridad_actual' => $anterior],
+                    ['prioridad_actual' => $nuevas[$orden->id], 'motivo' => $motivo, 'detalle' => $texto],
+                    $direccionIp,
+                    OrdenDeProduccion::class,
+                    $orden->id,
+                );
+            }
+
+            $conflictosNuevos = array_values(array_diff($this->conflictos($this->proyectar()['filas']), $conflictosPrevios));
+
+            if ($conflictosNuevos !== [] && ! $confirmarConflicto) {
+                throw ValidationException::withMessages([
+                    'conflicto' => 'El reordenamiento incumple la fecha de entrega de las órdenes: '.implode(', ', $conflictosNuevos).'.',
+                ]);
+            }
+        });
+    }
+
+    /**
+     * Smallest priorities that make the queue sort exactly as the sequence.
+     *
+     * The moved order takes the lowest value that fits after the one before it,
+     * so it is the one that visibly changes; the followers only move when they
+     * would otherwise end up ahead of it.
+     *
+     * @param  Collection<int, OrdenDeProduccion>  $secuencia
+     * @return array<int, int> priority per order id
+     */
+    private function prioridadesParaSecuencia(Collection $secuencia, int $movidaId): array
+    {
+        $asignadas = [];
+        $previa = null;
+        $previaAsignada = 0;
+
+        foreach ($secuencia as $orden) {
+            $actual = (int) $orden->prioridad_actual;
+
+            $minimo = $previa === null
+                ? 1
+                : ($this->ordenaDespues($orden, $previa) ? $previaAsignada : $previaAsignada + 1);
+
+            $asignada = $orden->id === $movidaId ? $minimo : max($actual, $minimo);
+
+            $asignadas[$orden->id] = $asignada;
+            $previa = $orden;
+            $previaAsignada = $asignada;
+        }
+
+        return $asignadas;
+    }
+
+    /**
+     * Tie-break of the queue when two orders share a priority: delivery date,
+     * then id.
+     */
+    private function ordenaDespues(OrdenDeProduccion $orden, OrdenDeProduccion $otra): bool
+    {
+        $fecha = $orden->fecha_entrega?->toDateString() ?? '9999-12-31';
+        $fechaOtra = $otra->fecha_entrega?->toDateString() ?? '9999-12-31';
+
+        return $fecha === $fechaOtra ? $orden->id > $otra->id : $fecha > $fechaOtra;
+    }
+
+    /**
      * @param  Collection<int, OrdenDeProduccion|OrdenDeSimulacion>  $ordenes
      * @return array<int, array{orden_id:int, producto:string, estado:string, prioridad:int, fecha_entrega:string|null, reubicable:bool, conflicto_entrega:bool, cantidad_requerida:float, etapa_actual:string|null, avance:float, dias_totales:int, etapas: array<int, array{etapa_id:int, etapa:string, inicio:string, fin:string, inicio_en:string, fin_en:string, dias:int, minutos:int, segmentos: array<int, array{inicio:string, fin:string}>, producida:float, plan: array{inicio:string, fin:string}|null}>, historial: array<int, array{prioridad_anterior:int|null, prioridad_nueva:int, motivo:string, detalle:string|null, fecha:string|null, usuario:string|null}>}>
      */
@@ -164,7 +323,7 @@ class GestionCronogramaService
             $conformadoPorEtapa = $conformado[$orden->id] ?? [];
             $rutaDelProducto = $rutas[$orden->articulo_id] ?? [];
 
-            if ($orden->estado === EstadoOrdenProduccion::EnCurso->value) {
+            if (in_array($orden->estado, EstadoOrdenProduccion::enProduccion(), true)) {
                 $primeraEtapaId = $primerasEtapas[$orden->articulo_id] ?? null;
                 $conformadoPrimera = $primeraEtapaId !== null
                     ? ($conformado[$orden->id][$primeraEtapaId] ?? 0.0)
@@ -261,7 +420,7 @@ class GestionCronogramaService
                 'estado' => $orden->estado,
                 'prioridad' => (int) $orden->prioridad_actual,
                 'fecha_entrega' => $fechaEntrega,
-                'reubicable' => $orden->estado !== EstadoOrdenProduccion::EnCurso->value,
+                'reubicable' => ! in_array($orden->estado, EstadoOrdenProduccion::enProduccion(), true),
                 'conflicto_entrega' => $fechaEntrega !== null
                     && $ultimoFin !== null
                     && $ultimoFin->startOfDay()->greaterThan(Carbon::parse($fechaEntrega)->startOfDay()),

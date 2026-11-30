@@ -10,7 +10,9 @@ use App\Modules\Inventario\Models\Articulo;
 use App\Modules\Inventario\Models\Reserva;
 use App\Modules\Produccion\Enums\EstadoMaquinaria;
 use App\Modules\Produccion\Enums\EstadoOrdenProduccion;
+use App\Modules\Produccion\Models\AsignacionDeEtapa;
 use App\Modules\Produccion\Models\ComponenteDeReceta;
+use App\Modules\Produccion\Models\Etapa;
 use App\Modules\Produccion\Models\Maquinaria;
 use App\Modules\Produccion\Models\Operario;
 use App\Modules\Produccion\Models\OrdenDeProduccion;
@@ -277,5 +279,78 @@ class GestionRecursosDeOrdenServiceTest extends TestCase
         $this->expectException(ValidationException::class);
 
         $this->service()->iniciar($actor, $orden, '127.0.0.1');
+    }
+
+    public function test_starting_is_blocked_when_a_stage_has_no_assigned_machinery(): void
+    {
+        // Arrange
+        $actor = $this->actor();
+        $producto = $this->productoFabricado();
+        $corte = Etapa::factory()->create(['nombre' => 'Corte']);
+        $lijado = Etapa::factory()->create(['nombre' => 'Lijado']);
+        AsignacionDeEtapa::factory()->create(['articulo_id' => $producto->id, 'etapa_id' => $corte->id, 'orden' => 1]);
+        AsignacionDeEtapa::factory()->create(['articulo_id' => $producto->id, 'etapa_id' => $lijado->id, 'orden' => 2]);
+        $orden = OrdenDeProduccion::factory()->create([
+            'articulo_id' => $producto->id,
+            'estado' => EstadoOrdenProduccion::Asignada->value,
+        ]);
+        $sierra = Maquinaria::factory()->create();
+        $sierra->etapas()->attach($corte->id);
+        $orden->operarios()->attach(Operario::factory()->create());
+        $orden->maquinarias()->attach($sierra);
+
+        // Act
+        try {
+            $this->service()->iniciar($actor, $orden, '127.0.0.1');
+            $this->fail('Expected a ValidationException.');
+        } catch (ValidationException $e) {
+            // Assert
+            $this->assertStringContainsString('Lijado', $e->errors()['recursos'][0]);
+            $this->assertStringNotContainsString('Corte', $e->errors()['recursos'][0]);
+        }
+
+        $this->assertSame(EstadoOrdenProduccion::Asignada->value, $orden->refresh()->estado);
+    }
+
+    public function test_starting_succeeds_when_every_stage_has_assigned_machinery(): void
+    {
+        // Arrange
+        $actor = $this->actor();
+        $producto = $this->productoFabricado();
+        $corte = Etapa::factory()->create();
+        $lijado = Etapa::factory()->create();
+        AsignacionDeEtapa::factory()->create(['articulo_id' => $producto->id, 'etapa_id' => $corte->id, 'orden' => 1]);
+        AsignacionDeEtapa::factory()->create(['articulo_id' => $producto->id, 'etapa_id' => $lijado->id, 'orden' => 2]);
+        $orden = OrdenDeProduccion::factory()->create([
+            'articulo_id' => $producto->id,
+            'estado' => EstadoOrdenProduccion::Asignada->value,
+        ]);
+        $universal = Maquinaria::factory()->create();
+        $universal->etapas()->attach([$corte->id, $lijado->id]);
+        $orden->operarios()->attach(Operario::factory()->create());
+        $orden->maquinarias()->attach($universal);
+
+        // Act
+        $this->service()->iniciar($actor, $orden, '127.0.0.1');
+
+        // Assert
+        $this->assertSame(EstadoOrdenProduccion::EnCurso->value, $orden->refresh()->estado);
+    }
+
+    public function test_available_machinery_exposes_the_stages_it_covers(): void
+    {
+        // Arrange
+        $corte = Etapa::factory()->create(['nombre' => 'Corte']);
+        $sierra = Maquinaria::factory()->create([
+            'estado_operativo' => EstadoMaquinaria::Disponible->value,
+        ]);
+        $sierra->etapas()->attach($corte->id);
+
+        // Act
+        $recursos = $this->service()->recursosDisponibles();
+
+        // Assert
+        $fila = collect($recursos['maquinarias'])->firstWhere('id', $sierra->id);
+        $this->assertSame(['Corte'], $fila['etapas']);
     }
 }

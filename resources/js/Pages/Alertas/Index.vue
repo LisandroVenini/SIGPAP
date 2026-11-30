@@ -2,6 +2,7 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import { useFiltrosEnVivo } from '@/composables/useFiltrosEnVivo';
 
 interface RolDeAlerta {
     name: string;
@@ -67,6 +68,8 @@ function filtrar(): void {
     );
 }
 
+useFiltrosEnVivo(() => [estado.value, severidad.value, tipo.value, soloNoLeidas.value], filtrar);
+
 function marcarLeida(alerta: Alerta): void {
     router.patch(`/alertas/${alerta.id}/leida`, {}, { preserveScroll: true });
 }
@@ -113,18 +116,14 @@ function contextoLegible(alerta: Alerta): string {
     const tipo = props.tipos.find((item) => item.clave === alerta.tipo);
 
     if (tipo?.detalle && placeholdersCompletos(tipo.detalle, contexto)) {
-        return tipo.detalle.replace(
-            /\{\{\s*([a-z_]+)\s*\}\}/g,
-            (_coincidencia, clave: string) => formatearValor(clave, contexto[clave]),
+        return tipo.detalle.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (_coincidencia, clave: string) =>
+            formatearValor(clave, contexto[clave]),
         );
     }
 
     return Object.entries(contexto)
         .filter(([clave, valor]) => !clave.endsWith('_id') && valor !== null && valor !== '')
-        .map(
-            ([clave, valor]) =>
-                `${etiquetaDeContexto(clave)}: ${formatearValor(clave, valor)}`,
-        )
+        .map(([clave, valor]) => `${etiquetaDeContexto(clave)}: ${formatearValor(clave, valor)}`)
         .join(' · ');
 }
 

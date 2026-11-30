@@ -9,31 +9,20 @@ use Illuminate\Support\Collection;
 class DashboardProduccionQuery
 {
     /**
-     * Order states that are still open and therefore count as active.
-     *
-     * @var array<int, string>
-     */
-    private const ESTADOS_ACTIVOS = [
-        EstadoOrdenProduccion::Pendiente->value,
-        EstadoOrdenProduccion::PendientePorInsumos->value,
-        EstadoOrdenProduccion::Asignada->value,
-        EstadoOrdenProduccion::EnCurso->value,
-        EstadoOrdenProduccion::Pospuesta->value,
-    ];
-
-    /**
      * Aggregate the active order counters in a single query.
      *
      * @return array{activas: int, en_curso: int, pendientes_por_insumos: int, atrasadas: int}
      */
     public function agregados(string $hoy): array
     {
-        $estados = self::ESTADOS_ACTIVOS;
+        $estados = EstadoOrdenProduccion::activos();
+        $enProduccion = EstadoOrdenProduccion::enProduccion();
+        $marcadoresEnProduccion = implode(', ', array_fill(0, count($enProduccion), '?'));
         $marcadores = implode(', ', array_fill(0, count($estados), '?'));
 
         $fila = OrdenDeProduccion::query()
             ->selectRaw("count(*) filter (where estado in ({$marcadores})) as activas", $estados)
-            ->selectRaw('count(*) filter (where estado = ?) as en_curso', [EstadoOrdenProduccion::EnCurso->value])
+            ->selectRaw("count(*) filter (where estado in ({$marcadoresEnProduccion})) as en_curso", $enProduccion)
             ->selectRaw('count(*) filter (where estado = ?) as pendientes_por_insumos', [EstadoOrdenProduccion::PendientePorInsumos->value])
             ->selectRaw(
                 "count(*) filter (where estado in ({$marcadores}) and fecha_entrega < ?) as atrasadas",
@@ -57,7 +46,7 @@ class DashboardProduccionQuery
     public function proximasEntregas(int $limite, string $hoy): Collection
     {
         return OrdenDeProduccion::query()
-            ->whereIn('estado', self::ESTADOS_ACTIVOS)
+            ->whereIn('estado', EstadoOrdenProduccion::activos())
             ->whereDate('fecha_entrega', '>=', $hoy)
             ->orderBy('fecha_entrega')
             ->orderBy('id')

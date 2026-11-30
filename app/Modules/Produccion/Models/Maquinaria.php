@@ -34,8 +34,8 @@ class Maquinaria extends Model
         $termino = addcslashes($termino, '%_\\');
 
         $query->where(function (Builder $query) use ($termino): void {
-            $query->where('nombre', 'like', "%{$termino}%")
-                ->orWhere('tipo', 'like', "%{$termino}%");
+            $query->where('nombre', 'ilike', "%{$termino}%")
+                ->orWhere('tipo', 'ilike', "%{$termino}%");
         });
     }
 
@@ -57,6 +57,14 @@ class Maquinaria extends Model
     public function ordenesDeProduccion(): BelongsToMany
     {
         return $this->belongsToMany(OrdenDeProduccion::class, 'orden_de_produccion_maquinaria');
+    }
+
+    /**
+     * Stages this machine can be used in.
+     */
+    public function etapas(): BelongsToMany
+    {
+        return $this->belongsToMany(Etapa::class, 'etapa_maquinaria');
     }
 
     public function planesDeMantenimiento(): HasMany

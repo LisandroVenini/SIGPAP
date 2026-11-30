@@ -2,6 +2,7 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
+import { useFiltrosEnVivo } from '@/composables/useFiltrosEnVivo';
 
 interface Producto {
     id: number;
@@ -25,6 +26,8 @@ function aplicarFiltros(): void {
         { preserveState: true, preserveScroll: true, replace: true },
     );
 }
+
+useFiltrosEnVivo(() => [busqueda.value], aplicarFiltros);
 </script>
 
 <template>

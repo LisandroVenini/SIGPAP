@@ -18,7 +18,7 @@ class AvancePorEtapasQuery
      *
      * @param  array<int, int>  $articuloIdPorOrden
      * @param  array<int, float>  $requeridaPorOrden
-     * @return array<int, array<int, array{etapa_id:int, nombre:string, producida:float, rechazadas:float, faltante:float}>>
+     * @return array<int, array<int, array{etapa_id:int, nombre:string, producida:float, rechazadas:float, faltante:float, controlada:bool}>>
      */
     public function porOrdenes(array $articuloIdPorOrden, array $requeridaPorOrden): array
     {
@@ -32,16 +32,18 @@ class AvancePorEtapasQuery
         );
         $conformadoPorOrden = $this->partes->conformadoPorOrdenes($ordenIds);
         $rechazadasPorOrden = $this->partes->rechazadasPorOrdenes($ordenIds);
+        $controlesPorOrden = $this->partes->controlesPorEtapaDeOrdenes($ordenIds);
 
         $resultado = [];
 
         foreach ($articuloIdPorOrden as $ordenId => $articuloId) {
             $conformadoPorEtapa = $conformadoPorOrden[$ordenId] ?? [];
             $rechazadasPorEtapa = $rechazadasPorOrden[$ordenId] ?? [];
+            $controlesPorEtapa = $controlesPorOrden[$ordenId] ?? [];
             $requerida = (float) ($requeridaPorOrden[$ordenId] ?? 0.0);
 
             $resultado[$ordenId] = array_map(
-                function (array $etapa) use ($conformadoPorEtapa, $rechazadasPorEtapa, $requerida): array {
+                function (array $etapa) use ($conformadoPorEtapa, $rechazadasPorEtapa, $controlesPorEtapa, $requerida): array {
                     $producida = (float) ($conformadoPorEtapa[$etapa['id']] ?? 0.0);
                     $rechazadas = (float) ($rechazadasPorEtapa[$etapa['id']] ?? 0.0);
 
@@ -51,6 +53,7 @@ class AvancePorEtapasQuery
                         'producida' => round($producida, 2),
                         'rechazadas' => round($rechazadas, 2),
                         'faltante' => round(max(0.0, $requerida + $rechazadas - $producida), 2),
+                        'controlada' => ($controlesPorEtapa[$etapa['id']] ?? 0) > 0,
                     ];
                 },
                 $etapasPorArticulo[$articuloId] ?? [],

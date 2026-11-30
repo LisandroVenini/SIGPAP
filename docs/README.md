@@ -117,7 +117,7 @@ El repositorio implementa el sistema descrito en `0-propuesta` y `1-requisitos` 
 | Compras (cotizaciones, OC, ranking, informe multicriterio) | Implementado salvo CU-COM-19/20 | PRs #96, #98 |
 | Reportes y tablero | Implementado | PRs #100, #101 |
 | Alertas por rol (shared kernel) | Implementado | PRs #109, #110 |
-| Análisis predictivo (CU-PRED-01…05) | **No implementado** | Módulo vacío; issues #2, #5, #6, #7, #9 |
-| Disponibilidad de compra (CU-COM-19/20) | **No implementado** | Solo esquema de datos; issues #28, #31 |
+| Análisis predictivo (CU-PRED-01…05) | Implementado | Motor ML en Python (`MLEngine`), predicción de tiempos, simulador de escenarios, tablero predictivo y recomendaciones de reordenamiento; reentrenamiento semanal con detección de drift |
+| Disponibilidad de compra (CU-COM-19/20) | Implementado | Flujo de disponibilidad con evaluación predictiva del riesgo de suministro |
 
-Los módulos operativos cubren RF-01, RF-02, RF-03, RF-06 y RF-07. RF-04 queda parcial (alertas operativas, cálculo predictivo pendiente) y RF-05 no está implementado.
+Los módulos operativos cubren RF-01, RF-02, RF-03, RF-06 y RF-07. RF-04 y RF-05 quedan cubiertos por el módulo predictivo y el subsistema de alertas.

@@ -39,6 +39,8 @@ class UpdateEtapaRequest extends FormRequest
                 },
             ],
             'descripcion' => ['nullable', 'string'],
+            'maquinarias' => ['sometimes', 'array'],
+            'maquinarias.*' => ['integer', 'distinct', 'exists:maquinarias,id'],
         ];
     }
 }

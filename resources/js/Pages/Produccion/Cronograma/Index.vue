@@ -2,9 +2,11 @@
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
+import GanttHorario from '@/Components/Cronograma/GanttHorario.vue';
 import GanttTimeline from '@/Components/Cronograma/GanttTimeline.vue';
 import type { FilaCronograma, Horizonte } from '@/Components/Cronograma/gantt';
 import { sumarDias } from '@/lib/fechas';
+import { enProduccion } from '@/lib/estadosDeOrden';
 import { HORIZONTES, lunesDe, numeroSemana, rangoVisible } from '@/Components/Cronograma/gantt';
 
 interface Cronograma {
@@ -27,6 +29,37 @@ const page = usePage<{
 const desde = ref(lunesDe(props.cronograma.hoy));
 const horizonte = ref<Horizonte>(14);
 const estadoFiltro = ref('');
+const vista = ref<'dias' | 'horas'>('dias');
+const fechaDetalle = ref(props.cronograma.hoy);
+
+type FiltroRapido = 'todas' | 'insumos' | 'asignadas' | 'en_curso' | 'atrasadas';
+
+const filtroRapido = ref<FiltroRapido>('todas');
+
+const FILTROS_RAPIDOS: {
+    clave: FiltroRapido;
+    etiqueta: string;
+    coincide: (fila: FilaCronograma) => boolean;
+}[] = [
+    { clave: 'todas', etiqueta: 'Todas', coincide: () => true },
+    {
+        clave: 'insumos',
+        etiqueta: 'Pendientes de insumos',
+        coincide: (fila) => fila.estado === 'Pendiente por Insumos',
+    },
+    { clave: 'asignadas', etiqueta: 'Asignadas', coincide: (fila) => fila.estado === 'Asignada' },
+    { clave: 'en_curso', etiqueta: 'En curso', coincide: (fila) => enProduccion(fila.estado) },
+    { clave: 'atrasadas', etiqueta: 'Atrasadas', coincide: (fila) => fila.conflicto_entrega },
+];
+
+const conteoRapido = computed(() =>
+    Object.fromEntries(
+        FILTROS_RAPIDOS.map((filtro) => [
+            filtro.clave,
+            props.cronograma.filas.filter(filtro.coincide).length,
+        ]),
+    ),
+);
 
 const drawerOpen = ref(false);
 const filaActiva = ref<FilaCronograma | null>(null);
@@ -35,11 +68,15 @@ const motivo = ref('');
 const detalle = ref('');
 const confirmar = ref(false);
 
-const filasVisibles = computed(() =>
-    estadoFiltro.value === ''
-        ? props.cronograma.filas
-        : props.cronograma.filas.filter((fila) => fila.estado === estadoFiltro.value),
-);
+const filasVisibles = computed(() => {
+    const rapido = FILTROS_RAPIDOS.find((filtro) => filtro.clave === filtroRapido.value);
+
+    return props.cronograma.filas.filter(
+        (fila) =>
+            (estadoFiltro.value === '' || fila.estado === estadoFiltro.value) &&
+            (rapido?.coincide(fila) ?? true),
+    );
+});
 
 const conflictos = computed(() => filasVisibles.value.filter((fila) => fila.conflicto_entrega));
 
@@ -114,13 +151,6 @@ function guardar(): void {
                 </div>
             </div>
 
-            <div
-                v-if="page.props.flash.success"
-                class="rounded-control border border-pine/20 bg-pine-wash px-4 py-2.5 text-sm text-pine"
-            >
-                {{ page.props.flash.success }}
-            </div>
-
             <section
                 class="flex flex-col gap-3 rounded-control border border-hairline bg-workshop/50 p-3 lg:flex-row lg:items-center lg:justify-between"
             >
@@ -170,6 +200,46 @@ function guardar(): void {
                         class="inline-flex overflow-hidden rounded-control border border-hairline bg-surface text-xs"
                     >
                         <button
+                            type="button"
+                            data-testid="vista-dias"
+                            class="px-2.5 py-1.5 font-medium transition-colors"
+                            :class="
+                                vista === 'dias'
+                                    ? 'bg-teja text-white'
+                                    : 'text-steel hover:bg-canvas'
+                            "
+                            @click="vista = 'dias'"
+                        >
+                            Días
+                        </button>
+                        <button
+                            type="button"
+                            data-testid="vista-horas"
+                            class="px-2.5 py-1.5 font-medium transition-colors"
+                            :class="
+                                vista === 'horas'
+                                    ? 'bg-teja text-white'
+                                    : 'text-steel hover:bg-canvas'
+                            "
+                            @click="vista = 'horas'"
+                        >
+                            Horas
+                        </button>
+                    </div>
+
+                    <input
+                        v-if="vista === 'horas'"
+                        v-model="fechaDetalle"
+                        type="date"
+                        data-testid="fecha-detalle"
+                        class="rounded-control border border-hairline bg-surface px-2.5 py-1.5 text-xs text-ink"
+                    />
+
+                    <div
+                        v-if="vista === 'dias'"
+                        class="inline-flex overflow-hidden rounded-control border border-hairline bg-surface text-xs"
+                    >
+                        <button
                             v-for="opcion in HORIZONTES"
                             :key="opcion"
                             type="button"
@@ -200,6 +270,26 @@ function guardar(): void {
                     </select>
                 </div>
             </section>
+
+            <div class="flex flex-wrap items-center gap-2" data-testid="filtros-rapidos">
+                <button
+                    v-for="filtro in FILTROS_RAPIDOS"
+                    :key="filtro.clave"
+                    type="button"
+                    :data-testid="`filtro-rapido-${filtro.clave}`"
+                    :aria-pressed="filtroRapido === filtro.clave"
+                    class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors"
+                    :class="
+                        filtroRapido === filtro.clave
+                            ? 'border-teja bg-teja-wash text-teja-deep'
+                            : 'border-hairline bg-surface text-steel hover:bg-canvas'
+                    "
+                    @click="filtroRapido = filtro.clave"
+                >
+                    {{ filtro.etiqueta }}
+                    <span class="num">{{ conteoRapido[filtro.clave] }}</span>
+                </button>
+            </div>
 
             <div
                 class="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-control border border-hairline bg-surface px-3 py-2 text-[0.6875rem] text-steel"
@@ -245,12 +335,17 @@ function guardar(): void {
                 class="overflow-hidden rounded-panel border border-hairline bg-surface shadow-diffused"
             >
                 <GanttTimeline
-                    v-if="filasVisibles.length > 0"
+                    v-if="filasVisibles.length > 0 && vista === 'dias'"
                     :filas="filasVisibles"
                     :desde="desde"
                     :dias="horizonte"
                     :hoy="props.cronograma.hoy"
                     @reordenar="abrir"
+                />
+                <GanttHorario
+                    v-else-if="filasVisibles.length > 0"
+                    :filas="filasVisibles"
+                    :fecha="fechaDetalle"
                 />
 
                 <div v-else class="px-4 py-10 text-center text-sm text-steel">

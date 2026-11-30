@@ -3,6 +3,7 @@
 namespace Tests\Feature\Modules\Reportes;
 
 use App\Modules\Inventario\Models\Articulo;
+use App\Modules\Produccion\Enums\EstadoOrdenProduccion;
 use App\Modules\Produccion\Models\OrdenDeProduccion;
 use App\Modules\Usuarios\Enums\Rol;
 use App\Modules\Usuarios\Models\Usuario;
@@ -48,7 +49,7 @@ class ReporteControllerTest extends TestCase
 
         return OrdenDeProduccion::factory()->create([
             'articulo_id' => $articulo->id,
-            'estado' => 'Pendiente',
+            'estado' => 'Pendiente de asignación',
             'fecha_entrega' => '2026-03-10',
         ]);
     }
@@ -91,6 +92,7 @@ class ReporteControllerTest extends TestCase
                 'inventario' => 'Inventario',
                 'compras' => 'Compras',
             ])
+            ->where('estadosDeProduccion', EstadoOrdenProduccion::values())
             ->where('preview', null)
             ->where('filtros', [])
         );

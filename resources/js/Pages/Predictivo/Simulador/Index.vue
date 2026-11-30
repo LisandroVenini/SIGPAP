@@ -1,5 +1,10 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import GanttTimeline from '@/Components/Cronograma/GanttTimeline.vue';
+import type { FilaCronograma } from '@/Components/Cronograma/gantt';
+import { lunesDe } from '@/Components/Cronograma/gantt';
+import AplicarRecomendacionDialog from '@/Components/Predictivo/AplicarRecomendacionDialog.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 
 interface Producto {
@@ -26,20 +31,68 @@ interface Resultado {
         cantidad: number;
         fecha_limite: string;
         fecha_fin_proyectada: string | null;
+        posicion: number;
     };
     retrasos: Retraso[];
     impacto_proyectado: number;
+    cronograma: { inicio: string; hoy: string; dias: number; filas: FilaCronograma[] } | null;
+}
+
+interface Veredicto {
+    veredicto: 'aceptar' | 'aceptar_con_condiciones' | 'rechazar' | 'no_evaluable';
+    titulo: string;
+    mensaje: string;
+    posicion_evaluada: number;
+    mejor_posicion: number | null;
+    fecha_minima_viable: string | null;
+    ordenes_a_renegociar: {
+        orden_id: number;
+        producto: string;
+        fecha_entrega: string | null;
+        dias_retraso: number;
+    }[];
+    impacto_dias: number;
+    tolerancia_dias: number;
+    recomendacion_id: number | null;
 }
 
 interface Filtros {
     articulo_id: number | string | null;
     cantidad: number | string | null;
     fecha_limite: string | null;
+    posicion: number | string | null;
+}
+
+interface OrdenEnCola {
+    posicion: number;
+    orden_id: number;
+    producto: string;
+}
+
+interface Reordenamiento {
+    id: number;
+    titulo: string;
+    mensaje: string;
+    urgencia: string;
+    urgencia_etiqueta: string;
+    impacto_dias: number | null;
+    evidencia: {
+        posicion_actual?: number;
+        posicion_sugerida?: number;
+        dias_retraso_antes?: number;
+        dias_retraso_despues?: number;
+        ordenes_perjudicadas?: { orden_id: number; producto: string; dias_extra: number }[];
+    };
+    motivos_al_aplicar: string[];
+    puede_decidir: boolean;
 }
 
 const props = defineProps<{
     productos: Producto[];
+    reordenamientos?: Reordenamiento[];
     resultado: Resultado | null;
+    veredicto?: Veredicto | null;
+    cola: OrdenEnCola[];
     filtros: Filtros;
 }>();
 
@@ -47,10 +100,48 @@ const form = useForm({
     articulo_id: props.filtros.articulo_id ?? '',
     cantidad: props.filtros.cantidad ?? '',
     fecha_limite: props.filtros.fecha_limite ?? '',
+    posicion: props.filtros.posicion ?? 1,
 });
+
+const formAplicar = useForm({ motivo: '', detalle: '' });
+const aplicando = ref<Reordenamiento | null>(null);
+const erroresAplicar = computed(() => Object.values(formAplicar.errors));
+
+function abrirAplicar(reordenamiento: Reordenamiento): void {
+    formAplicar.reset();
+    formAplicar.clearErrors();
+    formAplicar.motivo = reordenamiento.motivos_al_aplicar[0] ?? '';
+    formAplicar.detalle = '';
+    aplicando.value = reordenamiento;
+}
+
+function confirmarAplicar(): void {
+    if (aplicando.value === null) {
+        return;
+    }
+
+    formAplicar.post(`/predictivo/recomendaciones/${aplicando.value.id}/aplicar`, {
+        preserveScroll: true,
+        onSuccess: () => {
+            aplicando.value = null;
+        },
+    });
+}
 
 function simular(): void {
     form.post('/predictivo/simulador', { preserveScroll: true });
+}
+
+const clasesDelVeredicto: Record<Veredicto['veredicto'], string> = {
+    aceptar: 'border-pine/30 bg-pine-wash text-pine',
+    aceptar_con_condiciones: 'border-amber-300 bg-amber-50 text-amber-800',
+    rechazar: 'border-oxide/40 bg-oxide/5 text-oxide',
+    no_evaluable: 'border-hairline bg-workshop text-steel',
+};
+
+function probarPosicion(posicion: number): void {
+    form.posicion = posicion;
+    simular();
 }
 
 function motivoInviable(resultado: Resultado): string {
@@ -61,9 +152,9 @@ function motivoInviable(resultado: Resultado): string {
 </script>
 
 <template>
-    <Head title="Simulador Predictivo" />
-
     <AppLayout title="Simulador Predictivo">
+        <Head title="Simulador Predictivo" />
+
         <div class="space-y-6 p-6">
             <header>
                 <h1 class="text-2xl font-semibold text-pine">Simulador Predictivo</h1>
@@ -121,6 +212,27 @@ function motivoInviable(resultado: Resultado): string {
                         </span>
                     </label>
 
+                    <label class="flex flex-col gap-1 text-sm text-steel">
+                        Posición en la cola
+                        <select
+                            v-model="form.posicion"
+                            data-testid="posicion"
+                            class="rounded-md border border-hairline px-2 py-1.5 text-sm"
+                        >
+                            <option :value="1">Al principio (antes de todas)</option>
+                            <option
+                                v-for="orden in cola"
+                                :key="orden.orden_id"
+                                :value="orden.posicion + 1"
+                            >
+                                Después de #{{ orden.orden_id }} · {{ orden.producto }}
+                            </option>
+                        </select>
+                        <span v-if="form.errors.posicion" class="text-xs text-oxide">
+                            {{ form.errors.posicion }}
+                        </span>
+                    </label>
+
                     <div class="flex items-end">
                         <button
                             type="submit"
@@ -132,6 +244,74 @@ function motivoInviable(resultado: Resultado): string {
                         </button>
                     </div>
                 </form>
+            </section>
+
+            <section
+                v-if="(reordenamientos ?? []).length > 0"
+                class="rounded-lg border border-hairline bg-white p-4"
+                data-testid="reordenamientos"
+            >
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 class="text-sm font-semibold tracking-wider text-steel uppercase">
+                        Reordenar la cola
+                    </h2>
+                    <a
+                        href="/predictivo/recomendaciones?tipo=reordenar_cola"
+                        class="text-xs text-steel underline"
+                    >
+                        Ver en el Centro de recomendaciones
+                    </a>
+                </div>
+
+                <ul class="mt-3 space-y-3">
+                    <li
+                        v-for="reordenamiento in reordenamientos"
+                        :key="reordenamiento.id"
+                        class="rounded-md border border-hairline p-3"
+                        data-testid="reordenamiento"
+                    >
+                        <p class="text-sm font-medium text-ink">{{ reordenamiento.titulo }}</p>
+                        <p class="mt-1 text-sm text-steel">{{ reordenamiento.mensaje }}</p>
+                        <p class="num mt-1 text-xs text-steel">
+                            Posición {{ reordenamiento.evidencia.posicion_actual }} →
+                            {{ reordenamiento.evidencia.posicion_sugerida }} · retraso
+                            {{ reordenamiento.evidencia.dias_retraso_antes }} →
+                            {{ reordenamiento.evidencia.dias_retraso_despues }} días
+                        </p>
+                        <p
+                            v-if="(reordenamiento.evidencia.ordenes_perjudicadas ?? []).length > 0"
+                            class="mt-1 text-xs text-oxide"
+                            data-testid="perjudicadas"
+                        >
+                            Retrasa:
+                            <span
+                                v-for="otra in reordenamiento.evidencia.ordenes_perjudicadas"
+                                :key="otra.orden_id"
+                                class="mr-2"
+                            >
+                                #{{ otra.orden_id }} {{ otra.producto }} (+{{ otra.dias_extra }} d)
+                            </span>
+                        </p>
+                        <div class="mt-2">
+                            <button
+                                v-if="reordenamiento.puede_decidir"
+                                type="button"
+                                data-testid="aplicar-reordenamiento"
+                                class="rounded-md bg-teja px-3 py-1.5 text-sm font-medium text-white hover:bg-teja-deep"
+                                @click="abrirAplicar(reordenamiento)"
+                            >
+                                Aplicar
+                            </button>
+                            <p
+                                v-else
+                                class="text-xs text-steel"
+                                data-testid="sin-permiso-reordenar"
+                            >
+                                Lo aplica quien gestiona la producción.
+                            </p>
+                        </div>
+                    </li>
+                </ul>
             </section>
 
             <section
@@ -162,12 +342,88 @@ function motivoInviable(resultado: Resultado): string {
                     <p class="mt-1 text-sm text-steel">
                         <template v-if="resultado.viable">
                             El pedido se proyecta para el
-                            {{ resultado.pedido.fecha_fin_proyectada }}.
+                            {{ resultado.pedido.fecha_fin_proyectada }}, en la posición
+                            {{ resultado.pedido.posicion }} de la cola.
                         </template>
                         <template v-else>
                             {{ motivoInviable(resultado) }}
                         </template>
                     </p>
+                </section>
+
+                <section
+                    v-if="veredicto"
+                    class="rounded-lg border p-4"
+                    :class="clasesDelVeredicto[veredicto.veredicto]"
+                    data-testid="veredicto"
+                >
+                    <p class="text-xs font-semibold tracking-wider uppercase">Veredicto</p>
+                    <h2 class="mt-1 text-lg font-semibold" data-testid="veredicto-titulo">
+                        {{ veredicto.titulo }}
+                    </h2>
+                    <p class="mt-1 text-sm text-ink">{{ veredicto.mensaje }}</p>
+
+                    <p
+                        v-if="veredicto.fecha_minima_viable"
+                        class="num mt-2 text-sm text-ink"
+                        data-testid="fecha-minima"
+                    >
+                        Fecha mínima viable: {{ veredicto.fecha_minima_viable }}
+                    </p>
+
+                    <ul
+                        v-if="veredicto.ordenes_a_renegociar.length > 0"
+                        class="mt-2 list-disc space-y-0.5 pl-5 text-sm text-ink"
+                        data-testid="ordenes-a-renegociar"
+                    >
+                        <li v-for="orden in veredicto.ordenes_a_renegociar" :key="orden.orden_id">
+                            #{{ orden.orden_id }} · {{ orden.producto }}: entrega
+                            {{ orden.fecha_entrega }}, +{{ orden.dias_retraso }} d
+                        </li>
+                    </ul>
+
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <button
+                            v-if="veredicto.mejor_posicion !== null"
+                            type="button"
+                            data-testid="probar-posicion"
+                            class="rounded-md bg-teja px-3 py-1.5 text-sm font-medium text-white hover:bg-teja-deep disabled:opacity-60"
+                            :disabled="form.processing"
+                            @click="probarPosicion(veredicto.mejor_posicion)"
+                        >
+                            Probar la posición {{ veredicto.mejor_posicion }}
+                        </button>
+                        <a
+                            v-if="veredicto.recomendacion_id !== null"
+                            href="/predictivo/recomendaciones"
+                            data-testid="ir-al-centro"
+                            class="rounded-md border border-hairline bg-white px-3 py-1.5 text-sm text-ink hover:bg-workshop"
+                        >
+                            Decidir en el Centro de recomendaciones
+                        </a>
+                    </div>
+                </section>
+
+                <section
+                    v-if="resultado.cronograma !== null"
+                    class="rounded-lg border border-hairline bg-white p-4"
+                    data-testid="cronograma-simulado"
+                >
+                    <h2 class="text-sm font-semibold tracking-wider text-steel uppercase">
+                        Cronograma con el pedido simulado
+                    </h2>
+                    <p class="mt-1 text-xs text-steel">
+                        El pedido simulado entra en la posición {{ resultado.pedido.posicion }}; las
+                        órdenes siguientes se corren según su duración.
+                    </p>
+                    <div class="mt-3">
+                        <GanttTimeline
+                            :filas="resultado.cronograma.filas"
+                            :desde="lunesDe(resultado.cronograma.hoy)"
+                            :dias="14"
+                            :hoy="resultado.cronograma.hoy"
+                        />
+                    </div>
                 </section>
 
                 <section class="rounded-lg border border-hairline bg-white p-4">
@@ -216,5 +472,16 @@ function motivoInviable(resultado: Resultado): string {
                 </section>
             </template>
         </div>
+        <AplicarRecomendacionDialog
+            v-if="aplicando !== null"
+            v-model:motivo="formAplicar.motivo"
+            v-model:detalle="formAplicar.detalle"
+            :mensaje="aplicando.mensaje"
+            :motivos="aplicando.motivos_al_aplicar"
+            :errores="erroresAplicar"
+            :procesando="formAplicar.processing"
+            @confirmar="confirmarAplicar"
+            @cancelar="aplicando = null"
+        />
     </AppLayout>
 </template>

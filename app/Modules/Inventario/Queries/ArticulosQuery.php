@@ -34,6 +34,7 @@ class ArticulosQuery
                 'estado' => $articulo->estado,
                 'unidad_de_medida_id' => $articulo->unidad_de_medida_id,
                 'unidad' => $articulo->unidadDeMedida?->nombre,
+                'permite_decimales' => $articulo->unidadDeMedida?->permite_decimales ?? true,
                 'stock_fisico' => (float) $articulo->stock_fisico,
                 'stock_comprometido' => (float) ($articulo->stock_comprometido ?? 0),
                 'stock_disponible' => (float) $articulo->stock_fisico - (float) ($articulo->stock_comprometido ?? 0),

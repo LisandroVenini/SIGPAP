@@ -48,8 +48,8 @@ class PlanDeMantenimiento extends Model
 
         $query->where(function (Builder $query) use ($termino): void {
             $query->whereHas('maquinaria', function (Builder $query) use ($termino): void {
-                $query->where('nombre', 'like', "%{$termino}%");
-            })->orWhere('descripcion', 'like', "%{$termino}%");
+                $query->where('nombre', 'ilike', "%{$termino}%");
+            })->orWhere('descripcion', 'ilike', "%{$termino}%");
         });
     }
 }

@@ -1,14 +1,21 @@
 <script setup lang="ts">
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
 import { confirmar } from '@/composables/useConfirm';
+import { useFiltrosEnVivo } from '@/composables/useFiltrosEnVivo';
+
+interface MaquinariaDeEtapa {
+    id: number;
+    nombre: string;
+}
 
 interface Etapa {
     id: number;
     nombre: string;
     descripcion: string | null;
     asignaciones: number;
+    maquinarias: MaquinariaDeEtapa[];
 }
 
 interface PaginationLink {
@@ -25,17 +32,11 @@ interface PaginatedEtapas {
     total: number;
 }
 
-type SharedProps = {
-    flash: { success: string | null };
-    errors: Record<string, string>;
-};
-
 const props = defineProps<{
     etapas: PaginatedEtapas;
+    maquinariasDisponibles: MaquinariaDeEtapa[];
     filtros: { buscar?: string | null };
 }>();
-
-const page = usePage<SharedProps>();
 
 const busqueda = ref(props.filtros.buscar ?? '');
 const drawerOpen = ref(false);
@@ -45,6 +46,7 @@ const etapaEditando = ref<Etapa | null>(null);
 const form = useForm({
     nombre: '',
     descripcion: '',
+    maquinarias: [] as number[],
 });
 
 function aplicarFiltros(): void {
@@ -54,6 +56,8 @@ function aplicarFiltros(): void {
         { preserveState: true, preserveScroll: true, replace: true },
     );
 }
+
+useFiltrosEnVivo(() => [busqueda.value], aplicarFiltros);
 
 function abrirCrear(): void {
     modo.value = 'crear';
@@ -69,6 +73,7 @@ function abrirEditar(etapa: Etapa): void {
     form.clearErrors();
     form.nombre = etapa.nombre;
     form.descripcion = etapa.descripcion ?? '';
+    form.maquinarias = etapa.maquinarias.map((maquinaria) => maquinaria.id);
     drawerOpen.value = true;
 }
 
@@ -152,20 +157,6 @@ function labelDePagina(label: string): string {
                 </button>
             </div>
 
-            <div
-                v-if="page.props.flash.success"
-                class="rounded-control border border-pine/20 bg-pine-wash px-4 py-2.5 text-sm text-pine"
-            >
-                {{ page.props.flash.success }}
-            </div>
-
-            <div
-                v-if="page.props.errors.etapa"
-                class="rounded-control border border-oxide/20 bg-oxide/5 px-4 py-2.5 text-sm text-oxide"
-            >
-                {{ page.props.errors.etapa }}
-            </div>
-
             <div class="rounded-panel border border-hairline bg-surface p-4 shadow-diffused">
                 <form class="flex flex-wrap items-end gap-2" @submit.prevent="aplicarFiltros">
                     <div class="flex flex-1 flex-col gap-1">
@@ -207,6 +198,11 @@ function labelDePagina(label: string): string {
                                     Descripción
                                 </th>
                                 <th
+                                    class="px-4 py-2.5 text-[0.6875rem] font-semibold tracking-wider text-steel uppercase"
+                                >
+                                    Maquinaria
+                                </th>
+                                <th
                                     class="px-4 py-2.5 text-right text-[0.6875rem] font-semibold tracking-wider text-steel uppercase"
                                 >
                                     Productos
@@ -229,6 +225,16 @@ function labelDePagina(label: string): string {
                                 </td>
                                 <td class="px-4 py-2.5 text-sm text-steel">
                                     {{ etapa.descripcion ?? '—' }}
+                                </td>
+                                <td
+                                    class="px-4 py-2.5 text-sm text-steel"
+                                    :data-testid="`maquinarias-etapa-${etapa.id}`"
+                                >
+                                    {{
+                                        etapa.maquinarias.length > 0
+                                            ? etapa.maquinarias.map((m) => m.nombre).join(', ')
+                                            : 'Sin maquinaria'
+                                    }}
                                 </td>
                                 <td class="px-4 py-2.5 text-right font-mono text-xs text-steel">
                                     {{ etapa.asignaciones }}
@@ -347,6 +353,39 @@ function labelDePagina(label: string): string {
                             {{ form.errors.descripcion }}
                         </p>
                     </div>
+
+                    <fieldset class="flex flex-col gap-1.5">
+                        <legend class="text-xs font-medium text-steel">
+                            Maquinaria de la etapa
+                        </legend>
+                        <p class="text-xs text-clay">
+                            Una orden no puede iniciar sin maquinaria asignada para cada etapa de su
+                            hoja de ruta.
+                        </p>
+                        <p
+                            v-if="props.maquinariasDisponibles.length === 0"
+                            class="text-xs text-steel"
+                        >
+                            No hay maquinaria registrada.
+                        </p>
+                        <label
+                            v-for="maquinaria in props.maquinariasDisponibles"
+                            :key="maquinaria.id"
+                            class="flex items-center gap-2 text-sm text-ink"
+                        >
+                            <input
+                                v-model="form.maquinarias"
+                                type="checkbox"
+                                :value="maquinaria.id"
+                                :data-testid="`maquinaria-${maquinaria.id}`"
+                                class="rounded border-hairline text-teja focus:ring-teja/40"
+                            />
+                            {{ maquinaria.nombre }}
+                        </label>
+                        <p v-if="form.errors.maquinarias" class="text-xs text-oxide">
+                            {{ form.errors.maquinarias }}
+                        </p>
+                    </fieldset>
 
                     <div class="flex justify-end gap-2 border-t border-hairline pt-3">
                         <button

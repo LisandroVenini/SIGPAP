@@ -71,6 +71,9 @@ class ParteDiarioControllerTest extends TestCase
         ]);
     }
 
+    /**
+     * @return array{0: OrdenDeProduccion, 1: Etapa, 2: Maquinaria}
+     */
     private function ordenConHojaDeRuta(): array
     {
         $insumo = $this->insumo(['stock_fisico' => 100]);
@@ -89,9 +92,15 @@ class ParteDiarioControllerTest extends TestCase
             'cantidad_requerida' => 10,
         ]);
 
+        $maquinaria = Maquinaria::factory()->create([
+            'estado_operativo' => EstadoMaquinaria::Disponible->value,
+        ]);
+        $maquinaria->etapas()->attach($corte->id);
+        $orden->maquinarias()->attach($maquinaria->id);
+
         app(GestionReservasService::class)->reservar($orden->id, [$insumo->id => 20]);
 
-        return [$orden, $corte];
+        return [$orden, $corte, $maquinaria];
     }
 
     public function test_guests_are_redirected_to_login(): void
@@ -131,14 +140,14 @@ class ParteDiarioControllerTest extends TestCase
     {
         // Arrange
         $usuario = $this->usuarioConRol(Rol::SupervisorProduccion);
-        [$orden, $corte] = $this->ordenConHojaDeRuta();
+        [$orden, $corte, $maquinaria] = $this->ordenConHojaDeRuta();
 
         // Act
         $response = $this->actingAs($usuario)
             ->from('/produccion/partes-diarios')
             ->post("/produccion/ordenes-de-produccion/{$orden->id}/partes", [
                 'etapa_id' => $corte->id,
-                'maquinaria_id' => null,
+                'maquinaria_id' => $maquinaria->id,
                 'fecha' => now()->toDateString(),
                 'cantidad' => 5,
                 'observaciones' => 'Inicio de corte',
@@ -151,19 +160,37 @@ class ParteDiarioControllerTest extends TestCase
             'orden_de_produccion_id' => $orden->id,
             'etapa_id' => $corte->id,
             'fecha' => now()->toDateString(),
+            'maquinaria_id' => $maquinaria->id,
             'cantidad_conformada' => 5,
         ]);
+    }
+
+    public function test_a_parte_requires_the_machine_of_the_stage(): void
+    {
+        // Arrange
+        $usuario = $this->usuarioConRol(Rol::SupervisorProduccion);
+        [$orden, $corte] = $this->ordenConHojaDeRuta();
+
+        // Act
+        $response = $this->actingAs($usuario)
+            ->from('/produccion/partes-diarios')
+            ->post("/produccion/ordenes-de-produccion/{$orden->id}/partes", [
+                'etapa_id' => $corte->id,
+                'maquinaria_id' => null,
+                'fecha' => now()->toDateString(),
+                'cantidad' => 5,
+            ]);
+
+        // Assert
+        $response->assertSessionHasErrors('maquinaria_id');
+        $this->assertDatabaseCount('partes_diarios', 0);
     }
 
     public function test_supervisor_can_register_a_parte_with_machine(): void
     {
         // Arrange
         $usuario = $this->usuarioConRol(Rol::SupervisorProduccion);
-        [$orden, $corte] = $this->ordenConHojaDeRuta();
-        $maquinaria = Maquinaria::factory()->create([
-            'estado_operativo' => EstadoMaquinaria::Disponible->value,
-        ]);
-        $orden->maquinarias()->attach($maquinaria->id);
+        [$orden, $corte, $maquinaria] = $this->ordenConHojaDeRuta();
 
         // Act
         $response = $this->actingAs($usuario)
@@ -205,6 +232,29 @@ class ParteDiarioControllerTest extends TestCase
 
         // Assert
         $response->assertForbidden();
+    }
+
+    public function test_orders_with_every_stage_finished_are_not_listed_for_loading(): void
+    {
+        // Arrange
+        $usuario = $this->usuarioConRol(Rol::SupervisorProduccion);
+        [$orden, $corte] = $this->ordenConHojaDeRuta();
+        ParteDiario::factory()->create([
+            'orden_de_produccion_id' => $orden->id,
+            'etapa_id' => $corte->id,
+            'maquinaria_id' => null,
+            'fecha' => now()->toDateString(),
+            'cantidad_conformada' => 10,
+        ]);
+
+        // Act
+        $response = $this->actingAs($usuario)->get('/produccion/partes-diarios');
+
+        // Assert
+        $response->assertOk();
+        $response->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Produccion/ParteDiario/Index')
+            ->has('ordenes', 0));
     }
 
     public function test_supervisor_sees_in_progress_orders_with_stage_progress_and_todays_partes(): void
@@ -280,6 +330,26 @@ class ParteDiarioControllerTest extends TestCase
 
         // Assert
         $response->assertSessionHasErrors('etapa_id');
+        $this->assertDatabaseCount('partes_diarios', 0);
+    }
+
+    public function test_a_decimal_quantity_is_rejected_on_a_parte(): void
+    {
+        // Arrange
+        $usuario = $this->usuarioConRol(Rol::SupervisorProduccion);
+        [$orden, $corte] = $this->ordenConHojaDeRuta();
+
+        // Act
+        $response = $this->actingAs($usuario)
+            ->from('/produccion/partes-diarios')
+            ->post("/produccion/ordenes-de-produccion/{$orden->id}/partes", [
+                'etapa_id' => $corte->id,
+                'fecha' => now()->toDateString(),
+                'cantidad' => 2.5,
+            ]);
+
+        // Assert
+        $response->assertSessionHasErrors('cantidad');
         $this->assertDatabaseCount('partes_diarios', 0);
     }
 }

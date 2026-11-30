@@ -313,14 +313,19 @@ describe('Compras SolicitudesDeCotizacion page', () => {
 
     it('clears the filters through the router', async () => {
         // Arrange
+        vi.useFakeTimers();
         const wrapper = mount(Solicitudes, { props, attachTo: document.body });
         await wrapper.find('[data-testid="filtro-estado"]').setValue('Enviada');
 
         // Act
         const limpiar = wrapper.findAll('button').find((button) => button.text() === 'Limpiar');
         await limpiar?.trigger('click');
+        hoisted.routerGet.mockClear();
+        vi.advanceTimersByTime(300);
+        vi.useRealTimers();
 
         // Assert
+        expect(hoisted.routerGet).toHaveBeenCalledTimes(1);
         expect(hoisted.routerGet).toHaveBeenCalledWith(
             '/compras/solicitudes-de-cotizacion',
             {
@@ -329,6 +334,26 @@ describe('Compras SolicitudesDeCotizacion page', () => {
                 fecha_desde: undefined,
                 fecha_hasta: undefined,
             },
+            expect.objectContaining({ preserveState: true }),
+        );
+    });
+
+    it('filters while typing, without pressing the search button', async () => {
+        // Arrange
+        vi.useFakeTimers();
+        const wrapper = mount(Solicitudes, { props });
+        hoisted.routerGet.mockClear();
+
+        // Act
+        await wrapper.find('[data-testid="filtro-proveedor"]').setValue('Maderas');
+        vi.advanceTimersByTime(300);
+        vi.useRealTimers();
+
+        // Assert
+        expect(hoisted.routerGet).toHaveBeenCalledTimes(1);
+        expect(hoisted.routerGet).toHaveBeenCalledWith(
+            '/compras/solicitudes-de-cotizacion',
+            expect.objectContaining({ proveedor: 'Maderas' }),
             expect.objectContaining({ preserveState: true }),
         );
     });

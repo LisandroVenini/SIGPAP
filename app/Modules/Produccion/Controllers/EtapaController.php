@@ -24,6 +24,7 @@ class EtapaController
         return Inertia::render('Produccion/Etapas/Index', [
             'etapas' => $this->etapas->listar($filtros),
             'filtros' => $filtros,
+            'maquinariasDisponibles' => $this->etapas->opcionesDeMaquinaria(),
         ]);
     }
 

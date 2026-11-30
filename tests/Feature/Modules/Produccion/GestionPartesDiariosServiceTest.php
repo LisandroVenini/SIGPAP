@@ -36,6 +36,11 @@ class GestionPartesDiariosServiceTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * Machine that can carry out every stage created by the route sheet helper.
+     */
+    private ?Maquinaria $maquinaria = null;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -113,6 +118,11 @@ class GestionPartesDiariosServiceTest extends TestCase
             'orden' => 2,
         ]);
 
+        $this->maquinaria = Maquinaria::factory()->create([
+            'estado_operativo' => EstadoMaquinaria::Disponible->value,
+        ]);
+        $this->maquinaria->etapas()->attach([$corte->id, $ensamble->id]);
+
         return [$corte, $ensamble];
     }
 
@@ -120,13 +130,19 @@ class GestionPartesDiariosServiceTest extends TestCase
     {
         $planificacion = PlanificacionDeProduccion::factory()->create();
 
-        return OrdenDeProduccion::factory()->create([
+        $orden = OrdenDeProduccion::factory()->create([
             'articulo_id' => $producto->id,
             'planificacion_de_produccion_id' => $planificacion->id,
             'estado' => EstadoOrdenProduccion::EnCurso->value,
             'cantidad_requerida' => 10,
             'cantidad_producida' => 0,
         ]);
+
+        if ($this->maquinaria !== null) {
+            $orden->maquinarias()->attach($this->maquinaria->id);
+        }
+
+        return $orden;
     }
 
     public function test_registers_parte_in_first_stage_and_consumes_insulation(): void
@@ -145,7 +161,7 @@ class GestionPartesDiariosServiceTest extends TestCase
             $actor,
             $orden,
             $corte->id,
-            null,
+            $this->maquinaria->id,
             '2026-11-01',
             6,
             null,
@@ -202,7 +218,7 @@ class GestionPartesDiariosServiceTest extends TestCase
             $actor,
             $orden,
             $ensamble->id,
-            null,
+            $this->maquinaria->id,
             '2026-11-01',
             5,
             null,
@@ -237,7 +253,7 @@ class GestionPartesDiariosServiceTest extends TestCase
             $actor,
             $orden,
             $corte->id,
-            null,
+            $this->maquinaria->id,
             '2026-11-01',
             4,
             null,
@@ -249,7 +265,7 @@ class GestionPartesDiariosServiceTest extends TestCase
             $actor,
             $orden,
             $corte->id,
-            null,
+            $this->maquinaria->id,
             '2026-11-01',
             3,
             null,
@@ -285,6 +301,7 @@ class GestionPartesDiariosServiceTest extends TestCase
             'estado_operativo' => EstadoMaquinaria::Disponible->value,
             'desgaste_acumulado' => 12.5,
         ]);
+        $maquinaria->etapas()->attach($corte->id);
         $orden->maquinarias()->attach($maquinaria->id);
         app(GestionReservasService::class)->reservar($orden->id, [$insumo->id => 20]);
 
@@ -321,7 +338,7 @@ class GestionPartesDiariosServiceTest extends TestCase
                 $actor,
                 $orden,
                 $corte->id,
-                null,
+                $this->maquinaria->id,
                 '2026-11-01',
                 11,
                 null,
@@ -352,7 +369,7 @@ class GestionPartesDiariosServiceTest extends TestCase
                 $actor,
                 $orden,
                 $etapaExterna->id,
-                null,
+                $this->maquinaria->id,
                 '2026-11-01',
                 1,
                 null,
@@ -411,7 +428,7 @@ class GestionPartesDiariosServiceTest extends TestCase
             $actor,
             $orden,
             $corte->id,
-            null,
+            $this->maquinaria->id,
             '2026-11-01',
             8,
             null,
@@ -431,7 +448,7 @@ class GestionPartesDiariosServiceTest extends TestCase
             $actor,
             $orden,
             $corte->id,
-            null,
+            $this->maquinaria->id,
             '2026-11-02',
             4,
             null,
@@ -463,7 +480,7 @@ class GestionPartesDiariosServiceTest extends TestCase
                 $actor,
                 $orden,
                 $corte->id,
-                null,
+                $this->maquinaria->id,
                 '2026-11-01',
                 1,
                 null,
@@ -482,7 +499,7 @@ class GestionPartesDiariosServiceTest extends TestCase
         [$corte] = $this->hojaDeRutaDeDosEtapas($producto);
         $orden = $this->ordenEnCurso($producto);
 
-        $this->service()->registrar($actor, $orden, $corte->id, null, '2026-11-10', 5.0, null);
+        $this->service()->registrar($actor, $orden, $corte->id, $this->maquinaria->id, '2026-11-10', 5.0, null);
 
         Queue::assertPushed(RecalcularTiempoProduccionJob::class, function (RecalcularTiempoProduccionJob $job) use ($orden, $corte): bool {
             return $job->ordenDeProduccionId === $orden->id
@@ -518,6 +535,7 @@ class GestionPartesDiariosServiceTest extends TestCase
             'estado_operativo' => EstadoMaquinaria::Disponible->value,
             'desgaste_acumulado' => 400,
         ]);
+        $maquinaria->etapas()->attach($corte->id);
         $orden->maquinarias()->attach($maquinaria->id);
         PlanDeMantenimientoFactory::new()->create([
             'maquinaria_id' => $maquinaria->id,
@@ -563,6 +581,7 @@ class GestionPartesDiariosServiceTest extends TestCase
             'estado_operativo' => EstadoMaquinaria::Disponible->value,
             'desgaste_acumulado' => 100,
         ]);
+        $maquinaria->etapas()->attach($corte->id);
         $orden->maquinarias()->attach($maquinaria->id);
         PlanDeMantenimientoFactory::new()->create([
             'maquinaria_id' => $maquinaria->id,
@@ -603,6 +622,7 @@ class GestionPartesDiariosServiceTest extends TestCase
             'estado_operativo' => EstadoMaquinaria::Disponible->value,
             'desgaste_acumulado' => 0,
         ]);
+        $maquinaria->etapas()->attach($corte->id);
         $orden->maquinarias()->attach($maquinaria->id);
 
         // Act
@@ -645,6 +665,10 @@ class GestionPartesDiariosServiceTest extends TestCase
             'orden' => 2,
         ]);
 
+        $this->maquinaria = Maquinaria::factory()->create([
+            'estado_operativo' => EstadoMaquinaria::Disponible->value,
+        ]);
+        $this->maquinaria->etapas()->attach([$primera->id, $segunda->id]);
         $orden = $this->ordenEnCurso($producto);
         app(GestionReservasService::class)->reservar($orden->id, [$insumo->id => 20]);
 
@@ -653,7 +677,7 @@ class GestionPartesDiariosServiceTest extends TestCase
             $actor,
             $orden,
             $primera->id,
-            null,
+            $this->maquinaria->id,
             '2026-11-01',
             6,
             null,
@@ -693,7 +717,7 @@ class GestionPartesDiariosServiceTest extends TestCase
                 $actor,
                 $orden,
                 $ensamble->id,
-                null,
+                $this->maquinaria->id,
                 '2026-11-01',
                 5,
                 null,
@@ -753,5 +777,61 @@ class GestionPartesDiariosServiceTest extends TestCase
             'orden_de_produccion_id' => $orden->id,
             'etapa_id' => $etapa->id,
         ]);
+    }
+
+    public function test_rejects_a_stage_without_machinery_assigned_to_the_order(): void
+    {
+        // Arrange
+        $actor = $this->actor();
+        $producto = $this->productoFabricado();
+        [$corte] = $this->hojaDeRutaDeDosEtapas($producto);
+        $orden = $this->ordenEnCurso($producto);
+        $orden->maquinarias()->detach();
+
+        // Act / Assert
+        try {
+            $this->service()->registrar($actor, $orden, $corte->id, $this->maquinaria->id, '2026-11-01', 1, null, '127.0.0.1');
+            $this->fail('Expected ValidationException was not thrown.');
+        } catch (ValidationException $e) {
+            $this->assertStringContainsString('no tiene maquinaria', $e->errors()['maquinaria'][0]);
+        }
+
+        $this->assertDatabaseCount('partes_diarios', 0);
+    }
+
+    public function test_rejects_a_part_without_choosing_the_machine(): void
+    {
+        // Arrange
+        $actor = $this->actor();
+        $producto = $this->productoFabricado();
+        [$corte] = $this->hojaDeRutaDeDosEtapas($producto);
+        $orden = $this->ordenEnCurso($producto);
+
+        // Act / Assert
+        try {
+            $this->service()->registrar($actor, $orden, $corte->id, null, '2026-11-01', 1, null, '127.0.0.1');
+            $this->fail('Expected ValidationException was not thrown.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('maquinaria', $e->errors());
+        }
+    }
+
+    public function test_rejects_a_machine_that_does_not_belong_to_the_stage(): void
+    {
+        // Arrange
+        $actor = $this->actor();
+        $producto = $this->productoFabricado();
+        [$corte] = $this->hojaDeRutaDeDosEtapas($producto);
+        $orden = $this->ordenEnCurso($producto);
+        $otra = Maquinaria::factory()->create(['estado_operativo' => EstadoMaquinaria::Disponible->value]);
+        $orden->maquinarias()->attach($otra->id);
+
+        // Act / Assert
+        try {
+            $this->service()->registrar($actor, $orden, $corte->id, $otra->id, '2026-11-01', 1, null, '127.0.0.1');
+            $this->fail('Expected ValidationException was not thrown.');
+        } catch (ValidationException $e) {
+            $this->assertStringContainsString('para esta etapa', $e->errors()['maquinaria'][0]);
+        }
     }
 }

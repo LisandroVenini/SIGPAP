@@ -4,6 +4,7 @@ namespace Tests\Feature\Modules\Produccion;
 
 use App\Modules\Produccion\Models\AsignacionDeEtapa;
 use App\Modules\Produccion\Models\Etapa;
+use App\Modules\Produccion\Models\Maquinaria;
 use App\Modules\Produccion\Models\ParteDiario;
 use App\Modules\Produccion\Services\GestionEtapasService;
 use App\Modules\Usuarios\Enums\Rol;
@@ -50,7 +51,7 @@ class GestionEtapasServiceTest extends TestCase
         Etapa::factory()->create(['nombre' => 'Pintado']);
 
         // Act
-        $resultados = app(GestionEtapasService::class)->listar(['buscar' => 'Pint']);
+        $resultados = app(GestionEtapasService::class)->listar(['buscar' => 'PINT']);
 
         // Assert
         $this->assertCount(1, $resultados->items());
@@ -117,5 +118,84 @@ class GestionEtapasServiceTest extends TestCase
             // Assert
             $this->assertArrayHasKey('etapa', $excepcion->errors());
         }
+    }
+
+    public function test_creates_an_etapa_with_its_machinery(): void
+    {
+        // Arrange
+        $actor = $this->actor();
+        $sierra = Maquinaria::factory()->create();
+        $lijadora = Maquinaria::factory()->create();
+
+        // Act
+        $etapa = app(GestionEtapasService::class)->crear(
+            $actor,
+            ['nombre' => 'Corte', 'descripcion' => null, 'maquinarias' => [$sierra->id, $lijadora->id]],
+            '127.0.0.1',
+        );
+
+        // Assert
+        $this->assertEqualsCanonicalizing(
+            [$sierra->id, $lijadora->id],
+            $etapa->maquinarias()->pluck('maquinarias.id')->all(),
+        );
+    }
+
+    public function test_updating_the_machinery_replaces_the_previous_links(): void
+    {
+        // Arrange
+        $actor = $this->actor();
+        $vieja = Maquinaria::factory()->create();
+        $nueva = Maquinaria::factory()->create();
+        $etapa = Etapa::factory()->create();
+        $etapa->maquinarias()->attach($vieja->id);
+
+        // Act
+        app(GestionEtapasService::class)->actualizar(
+            $actor,
+            $etapa,
+            ['nombre' => $etapa->nombre, 'descripcion' => null, 'maquinarias' => [$nueva->id]],
+            '127.0.0.1',
+        );
+
+        // Assert
+        $this->assertSame([$nueva->id], $etapa->maquinarias()->pluck('maquinarias.id')->all());
+    }
+
+    public function test_updating_without_the_machinery_key_keeps_the_links(): void
+    {
+        // Arrange
+        $actor = $this->actor();
+        $maquinaria = Maquinaria::factory()->create();
+        $etapa = Etapa::factory()->create();
+        $etapa->maquinarias()->attach($maquinaria->id);
+
+        // Act
+        app(GestionEtapasService::class)->actualizar(
+            $actor,
+            $etapa,
+            ['nombre' => 'Otro nombre', 'descripcion' => null],
+            '127.0.0.1',
+        );
+
+        // Assert
+        $this->assertSame([$maquinaria->id], $etapa->maquinarias()->pluck('maquinarias.id')->all());
+    }
+
+    public function test_lists_each_etapa_with_its_machinery(): void
+    {
+        // Arrange
+        $maquinaria = Maquinaria::factory()->create(['nombre' => 'Sierra circular']);
+        $etapa = Etapa::factory()->create();
+        $etapa->maquinarias()->attach($maquinaria->id);
+
+        // Act
+        $resultados = app(GestionEtapasService::class)->listar([]);
+
+        // Assert
+        $this->assertSame(
+            [['id' => $maquinaria->id, 'nombre' => 'Sierra circular']],
+            $resultados->items()[0]['maquinarias'],
+        );
     }
 }

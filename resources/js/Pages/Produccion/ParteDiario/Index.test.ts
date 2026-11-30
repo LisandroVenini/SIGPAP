@@ -63,10 +63,27 @@ const ordenA = {
     producto: productoA,
     cantidad_requerida: 10,
     etapas: [
-        { etapa_id: 10, nombre: 'Corte', producida: 4, rechazadas: 0, faltante: 6 },
-        { etapa_id: 11, nombre: 'Lijado', producida: 0, rechazadas: 0, faltante: 10 },
+        {
+            etapa_id: 10,
+            nombre: 'Corte',
+            producida: 4,
+            rechazadas: 0,
+            faltante: 6,
+            controlada: false,
+        },
+        {
+            etapa_id: 11,
+            nombre: 'Lijado',
+            producida: 0,
+            rechazadas: 0,
+            faltante: 10,
+            controlada: false,
+        },
     ],
-    maquinarias: [{ id: 1, nombre: 'Lijadora orbital' }],
+    maquinarias: [
+        { id: 1, nombre: 'Lijadora orbital', etapa_ids: [11] },
+        { id: 3, nombre: 'Sierra circular', etapa_ids: [10] },
+    ],
     partes_hoy: [
         {
             id: 100,
@@ -106,10 +123,24 @@ const ordenB = {
     producto: productoB,
     cantidad_requerida: 5,
     etapas: [
-        { etapa_id: 20, nombre: 'Armado', producida: 5, rechazadas: 0, faltante: 0 },
-        { etapa_id: 21, nombre: 'Pintura', producida: 1, rechazadas: 0, faltante: 4 },
+        {
+            etapa_id: 20,
+            nombre: 'Armado',
+            producida: 5,
+            rechazadas: 0,
+            faltante: 0,
+            controlada: false,
+        },
+        {
+            etapa_id: 21,
+            nombre: 'Pintura',
+            producida: 1,
+            rechazadas: 0,
+            faltante: 4,
+            controlada: false,
+        },
     ],
-    maquinarias: [{ id: 2, nombre: 'Compresor' }],
+    maquinarias: [{ id: 2, nombre: 'Compresor', etapa_ids: [21] }],
     partes_hoy: [],
     partes_historial: [],
     controles: [],
@@ -156,6 +187,19 @@ describe('Produccion ParteDiario page', () => {
         expect(filas[0].text()).toContain('6');
     });
 
+    it('does not offer the stages that are already finished', async () => {
+        // Arrange
+        const wrapper = mount(ParteDiario, { props: { ...props, ordenSeleccionadaId: 2 } });
+
+        // Act
+        const opciones = wrapper.findAll('#etapa_id option');
+
+        // Assert
+        expect(opciones).toHaveLength(1);
+        expect(opciones[0].text()).toContain('Pintura');
+        expect(wrapper.find('#etapa_id').text()).not.toContain('Armado');
+    });
+
     it('swaps the stage table and resets the form when the selected order changes', async () => {
         // Arrange
         const wrapper = mount(ParteDiario, { props });
@@ -173,6 +217,35 @@ describe('Produccion ParteDiario page', () => {
 
         expect((wrapper.find('#etapa_id').element as HTMLSelectElement).value).toBe('21');
         expect((wrapper.find('#cantidad').element as HTMLInputElement).value).toBe('');
+    });
+
+    it('lists only the machinery of the selected stage', async () => {
+        // Arrange
+        const wrapper = mount(ParteDiario, { props });
+
+        // Act
+        await wrapper.find('#etapa_id').setValue('11');
+
+        // Assert
+        const opciones = wrapper.findAll('#maquinaria_id option').map((opcion) => opcion.text());
+        expect(opciones).toContain('Lijadora orbital');
+        expect(opciones).not.toContain('Sierra circular');
+        expect((wrapper.find('#maquinaria_id').element as HTMLSelectElement).value).toBe('1');
+    });
+
+    it('blocks the registration when the stage has no machinery', async () => {
+        // Arrange
+        const sinMaquinaria = {
+            ...props,
+            ordenes: [{ ...ordenA, maquinarias: [] }, ordenB],
+        };
+        const wrapper = mount(ParteDiario, { props: sinMaquinaria });
+
+        // Assert
+        expect(wrapper.find('[data-testid="etapa-sin-maquinaria"]').exists()).toBe(true);
+        expect(
+            wrapper.find('[data-testid="parte-form"] button[type="submit"]').attributes('disabled'),
+        ).toBeDefined();
     });
 
     it('posts the part to the registration endpoint with the expected payload', async () => {
@@ -245,17 +318,6 @@ describe('Produccion ParteDiario page', () => {
         });
 
         expect(sinOrdenes.text()).toContain('No hay órdenes En Curso');
-    });
-
-    it('renders the flash success banner', () => {
-        // Arrange
-        hoisted.page.props.flash.success = 'Parte diario registrado.';
-
-        // Act
-        const wrapper = mount(ParteDiario, { props });
-
-        // Assert
-        expect(wrapper.text()).toContain('Parte diario registrado.');
     });
 
     it('shows the full parts history and the quality controls of the selected order', () => {

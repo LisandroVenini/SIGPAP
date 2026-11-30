@@ -32,7 +32,7 @@ class UsuariosQueryTest extends TestCase
         $query = new UsuariosQuery;
 
         // Act / Assert
-        $this->assertSame(1, $query->listar(['buscar' => 'Laura'])->total());
+        $this->assertSame(1, $query->listar(['buscar' => 'LAURA'])->total());
         $this->assertSame(1, $query->listar(['rol' => Rol::EncargadoStock->value])->total());
         $this->assertSame(1, $query->listar(['estado' => EstadoUsuario::Inhabilitado->value])->total());
         $this->assertSame(3, $query->listar()->total());

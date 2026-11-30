@@ -167,17 +167,4 @@ describe('Usuarios Index page', () => {
             expect.any(Object),
         );
     });
-
-    it('renders the success flash message', () => {
-        // Arrange
-        hoisted.page.props.flash.success = 'Usuario creado.';
-
-        // Act
-        const wrapper = mount(Index, { props });
-
-        // Assert
-        expect(wrapper.text()).toContain('Usuario creado.');
-
-        hoisted.page.props.flash.success = null;
-    });
 });

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
 import { confirmar } from '@/composables/useConfirm';
+import { useFiltrosEnVivo } from '@/composables/useFiltrosEnVivo';
 
 interface Operario {
     id: number;
@@ -25,17 +26,10 @@ interface PaginatedOperarios {
     total: number;
 }
 
-type SharedProps = {
-    flash: { success: string | null };
-    errors: Record<string, string>;
-};
-
 const props = defineProps<{
     operarios: PaginatedOperarios;
     filtros: { buscar?: string | null };
 }>();
-
-const page = usePage<SharedProps>();
 
 const busqueda = ref(props.filtros.buscar ?? '');
 const drawerOpen = ref(false);
@@ -55,6 +49,8 @@ function aplicarFiltros(): void {
         { preserveState: true, preserveScroll: true, replace: true },
     );
 }
+
+useFiltrosEnVivo(() => [busqueda.value], aplicarFiltros);
 
 function abrirCrear(): void {
     modo.value = 'crear';
@@ -150,20 +146,6 @@ function labelDePagina(label: string): string {
                 >
                     Registrar operario
                 </button>
-            </div>
-
-            <div
-                v-if="page.props.flash.success"
-                class="rounded-control border border-pine/20 bg-pine-wash px-4 py-2.5 text-sm text-pine"
-            >
-                {{ page.props.flash.success }}
-            </div>
-
-            <div
-                v-if="page.props.errors.operario"
-                class="rounded-control border border-oxide/20 bg-oxide/5 px-4 py-2.5 text-sm text-oxide"
-            >
-                {{ page.props.errors.operario }}
             </div>
 
             <div class="rounded-panel border border-hairline bg-surface p-4 shadow-diffused">

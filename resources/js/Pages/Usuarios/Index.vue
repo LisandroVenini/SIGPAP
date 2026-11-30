@@ -2,6 +2,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import { useFiltrosEnVivo } from '@/composables/useFiltrosEnVivo';
 
 interface Role {
     id: number;
@@ -95,6 +96,8 @@ function aplicarFiltros(): void {
     );
 }
 
+useFiltrosEnVivo(() => [busqueda.value, rolFiltro.value, estadoFiltro.value], aplicarFiltros);
+
 function abrirCrear(): void {
     modo.value = 'crear';
     usuarioEditando.value = null;
@@ -173,13 +176,6 @@ function labelDePagina(label: string): string {
                 </p>
             </div>
 
-            <div
-                v-if="page.props.flash.success"
-                class="rounded-control border border-pine/20 bg-pine-wash px-4 py-2.5 text-sm text-pine"
-            >
-                {{ page.props.flash.success }}
-            </div>
-
             <div class="rounded-panel border border-hairline bg-surface p-4 shadow-diffused">
                 <div class="flex flex-wrap items-end justify-between gap-3">
                     <form class="flex flex-wrap items-end gap-2" @submit.prevent="aplicarFiltros">
@@ -202,7 +198,6 @@ function labelDePagina(label: string): string {
                                 id="rol"
                                 v-model="rolFiltro"
                                 class="rounded-control border border-hairline bg-surface px-3 py-2 text-sm text-ink focus:ring-2 focus:ring-teja/40 focus:outline-none"
-                                @change="aplicarFiltros"
                             >
                                 <option value="">Todos los roles</option>
                                 <option v-for="rol in props.roles" :key="rol" :value="rol">
@@ -219,7 +214,6 @@ function labelDePagina(label: string): string {
                                 id="estado"
                                 v-model="estadoFiltro"
                                 class="rounded-control border border-hairline bg-surface px-3 py-2 text-sm text-ink focus:ring-2 focus:ring-teja/40 focus:outline-none"
-                                @change="aplicarFiltros"
                             >
                                 <option value="">Todos los estados</option>
                                 <option value="Activo">Activo</option>

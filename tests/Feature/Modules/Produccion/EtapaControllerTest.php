@@ -4,6 +4,7 @@ namespace Tests\Feature\Modules\Produccion;
 
 use App\Modules\Produccion\Models\AsignacionDeEtapa;
 use App\Modules\Produccion\Models\Etapa;
+use App\Modules\Produccion\Models\Maquinaria;
 use App\Modules\Usuarios\Enums\Rol;
 use App\Modules\Usuarios\Models\Usuario;
 use Database\Seeders\PermissionSeeder;
@@ -61,7 +62,42 @@ class EtapaControllerTest extends TestCase
         $response->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Produccion/Etapas/Index')
             ->has('etapas.data')
+            ->has('maquinariasDisponibles')
             ->has('filtros'));
+    }
+
+    public function test_a_supervisor_can_create_an_etapa_with_machinery(): void
+    {
+        // Arrange
+        $usuario = $this->usuarioConRol(Rol::SupervisorProduccion);
+        $sierra = Maquinaria::factory()->create();
+
+        // Act
+        $response = $this->actingAs($usuario)->post('/produccion/etapas', [
+            'nombre' => 'Corte',
+            'descripcion' => null,
+            'maquinarias' => [$sierra->id],
+        ]);
+
+        // Assert
+        $response->assertRedirect('/produccion/etapas');
+        $this->assertDatabaseHas('etapa_maquinaria', ['maquinaria_id' => $sierra->id]);
+    }
+
+    public function test_an_unknown_machine_is_rejected(): void
+    {
+        // Arrange
+        $usuario = $this->usuarioConRol(Rol::SupervisorProduccion);
+
+        // Act
+        $response = $this->actingAs($usuario)->post('/produccion/etapas', [
+            'nombre' => 'Corte',
+            'maquinarias' => [999999],
+        ]);
+
+        // Assert
+        $response->assertSessionHasErrors('maquinarias.0');
+        $this->assertDatabaseMissing('etapas', ['nombre' => 'Corte']);
     }
 
     public function test_a_supervisor_can_create_an_etapa(): void

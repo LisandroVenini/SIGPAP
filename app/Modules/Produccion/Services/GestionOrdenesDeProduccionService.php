@@ -21,6 +21,7 @@ use App\Modules\Produccion\Queries\ReporteProduccionQuery;
 use App\Modules\Usuarios\Models\Usuario;
 use App\Modules\Usuarios\Services\UsuariosService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -63,6 +64,14 @@ class GestionOrdenesDeProduccionService
         return OrdenDeProduccion::query()->where('articulo_id', $articuloId)->exists()
             || Receta::query()->where('articulo_id', $articuloId)->exists()
             || ComponenteDeReceta::query()->where('articulo_id', $articuloId)->exists();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function estados(): array
+    {
+        return EstadoOrdenProduccion::values();
     }
 
     public function puedeGestionar(Usuario $actor): bool
@@ -150,6 +159,12 @@ class GestionOrdenesDeProduccionService
         $conformadoPorOrden = $this->partesDiarios->conformadoPorOrdenes($ordenIds);
         $controlesPorOrden = $this->calidad->controlesPorOrdenes($ordenIds);
         $aprobadasParaCierre = $this->calidad->aprobadoParaCierre($ordenIds, $ultimasEtapas);
+        $faltantesPorOrden = $this->faltantesDeOrdenes($resultados->getCollection()->filter(
+            fn (OrdenDeProduccion $orden): bool => $orden->estado === EstadoOrdenProduccion::PendientePorInsumos->value,
+        ));
+        $resumenesDeInsumos = $this->articulos->resumenesDeArticulos(
+            collect($faltantesPorOrden)->flatMap(fn (array $faltantes): array => array_keys($faltantes))->unique()->values()->all(),
+        );
         $etapasDetallePorOrden = $this->avancePorEtapas->porOrdenes(
             $resultados->pluck('articulo_id', 'id')->all(),
             $resultados->pluck('cantidad_requerida', 'id')
@@ -168,6 +183,8 @@ class GestionOrdenesDeProduccionService
             $controlesPorOrden,
             $aprobadasParaCierre,
             $etapasDetallePorOrden,
+            $faltantesPorOrden,
+            $resumenesDeInsumos,
         ): array {
             $partes = $partesPorOrden[$orden->id] ?? collect();
             $conformadoPorEtapa = $conformadoPorOrden[$orden->id] ?? [];
@@ -180,19 +197,15 @@ class GestionOrdenesDeProduccionService
                 ? ($conformadoPorEtapa[$ultimaEtapaId] ?? 0.0)
                 : 0.0;
 
-            // A unit only counts as produced once it passed every etapa, so the
-            // progress is the minimum conformed across the product's route.
+            // Progress is split evenly across the product's stages: each stage
+            // contributes the share of the required units it already conformed.
             $etapasDeLaRuta = $etapasConIdPorArticulo[$orden->articulo_id] ?? [];
-            $conformadoCompleto = $etapasDeLaRuta === []
-                ? 0.0
-                : (float) min(array_map(
-                    fn (array $etapa): float => $conformadoPorEtapa[$etapa['id']] ?? 0.0,
-                    $etapasDeLaRuta,
-                ));
-
             $requerida = (float) $orden->cantidad_requerida;
-            $avance = $requerida > 0
-                ? round(min(100.0, ($conformadoCompleto / $requerida) * 100), 2)
+            $avance = $requerida > 0 && $etapasDeLaRuta !== []
+                ? round(array_sum(array_map(
+                    fn (array $etapa): float => min($requerida, $conformadoPorEtapa[$etapa['id']] ?? 0.0) / $requerida,
+                    $etapasDeLaRuta,
+                )) / count($etapasDeLaRuta) * 100, 2)
                 : 0.0;
 
             $resumenCalidad = $aprobadasParaCierre[$orden->id] ?? ['aprobado' => null, 'tiene_control' => false];
@@ -219,6 +232,7 @@ class GestionOrdenesDeProduccionService
                 'etapas' => $etapasPorArticulo[$orden->articulo_id] ?? [],
                 'etapas_con_ids' => $etapasConIdPorArticulo[$orden->articulo_id] ?? [],
                 'etapas_detalle' => $etapasDetallePorOrden[$orden->id] ?? [],
+                'insumos_faltantes' => $this->describirFaltantes($faltantesPorOrden[$orden->id] ?? [], $resumenesDeInsumos),
                 'partes' => $partes->all(),
                 'controles' => $controlesPorOrden[$orden->id] ?? [],
                 'conformado_primera_etapa' => $conformadoPrimeraEtapa,
@@ -235,8 +249,15 @@ class GestionOrdenesDeProduccionService
      */
     public function necesidades(int $articuloId, float $cantidad): array
     {
-        $detalle = $this->recetas->detalle($articuloId);
-        $componentes = $detalle['componentes'] ?? [];
+        return $this->necesidadesDeComponentes($this->componentesDeReceta($articuloId), $cantidad);
+    }
+
+    /**
+     * @return array<int, array{articulo_id: int, cantidad: float|int|string}>
+     */
+    private function componentesDeReceta(int $articuloId): array
+    {
+        $componentes = $this->recetas->detalle($articuloId)['componentes'] ?? [];
 
         if ($componentes === []) {
             throw ValidationException::withMessages([
@@ -244,6 +265,15 @@ class GestionOrdenesDeProduccionService
             ]);
         }
 
+        return $componentes;
+    }
+
+    /**
+     * @param  array<int, array{articulo_id: int, cantidad: float|int|string}>  $componentes
+     * @return array<int, float>
+     */
+    private function necesidadesDeComponentes(array $componentes, float $cantidad): array
+    {
         $necesidades = [];
 
         foreach ($componentes as $componente) {
@@ -254,8 +284,117 @@ class GestionOrdenesDeProduccionService
     }
 
     /**
+     * Missing supplies of an order, one entry per article that falls short.
+     *
+     * @param  array<int, float>  $faltantes  articuloId => missing quantity
+     * @param  array<int, array{descripcion: string, unidad: string|null}>|null  $resumenes  already loaded article summaries, to avoid one query per order
+     * @return array<int, array{articulo: string, unidad: string|null, falta: float}>
+     */
+    public function describirFaltantes(array $faltantes, ?array $resumenes = null): array
+    {
+        if ($faltantes === []) {
+            return [];
+        }
+
+        $resumenes ??= $this->articulos->resumenesDeArticulos(array_keys($faltantes));
+
+        return collect($faltantes)
+            ->map(fn (float $falta, int $articuloId): array => [
+                'articulo' => $resumenes[$articuloId]['descripcion'] ?? "#{$articuloId}",
+                'unidad' => $resumenes[$articuloId]['unidad'] ?? null,
+                'falta' => round($falta, 2),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Missing supplies of every order waiting for them, against the stock available today.
+     *
+     * @param  Collection<int, OrdenDeProduccion>  $ordenes
+     * @return array<int, array<int, float>> ordenId => (articuloId => missing quantity)
+     */
+    private function faltantesDeOrdenes(Collection $ordenes): array
+    {
+        $necesidadesPorOrden = [];
+        $componentesPorArticulo = [];
+
+        foreach ($ordenes as $orden) {
+            try {
+                // One recipe lookup per product, however many orders share it.
+                $componentesPorArticulo[$orden->articulo_id] ??= $this->componentesDeReceta($orden->articulo_id);
+                $necesidadesPorOrden[$orden->id] = $this->necesidadesDeComponentes(
+                    $componentesPorArticulo[$orden->articulo_id],
+                    (float) $orden->cantidad_requerida,
+                );
+            } catch (ValidationException) {
+                $necesidadesPorOrden[$orden->id] = [];
+            }
+        }
+
+        $articuloIds = collect($necesidadesPorOrden)->flatMap(fn (array $necesidades): array => array_keys($necesidades))->unique()->values()->all();
+        $disponibles = $this->reservas->disponibles($articuloIds);
+
+        return collect($necesidadesPorOrden)
+            ->map(function (array $necesidades) use ($disponibles): array {
+                $faltantes = [];
+
+                foreach ($necesidades as $articuloId => $necesaria) {
+                    $falta = round($necesaria - ($disponibles[$articuloId] ?? 0.0), 2);
+
+                    if ($falta > 0) {
+                        $faltantes[$articuloId] = $falta;
+                    }
+                }
+
+                return $faltantes;
+            })
+            ->all();
+    }
+
+    /**
+     * Plain-language summary of an order creation, explaining every omitted order.
+     *
+     * @param  array{creadas: int, pendientes: int, omitidas: int, detalle_omitidas: array<int, array{producto: string, cantidad: float, faltantes: array<int, array{articulo: string, unidad: string|null, falta: float}>}>}  $resultado
+     */
+    public function resumirAlta(array $resultado): string
+    {
+        $mensaje = sprintf(
+            'Creadas: %d, pendientes por insumos: %d, omitidas: %d.',
+            $resultado['creadas'],
+            $resultado['pendientes'],
+            $resultado['omitidas'],
+        );
+
+        foreach ($resultado['detalle_omitidas'] as $omitida) {
+            $faltantes = collect($omitida['faltantes'])
+                ->map(fn (array $faltante): string => sprintf(
+                    '%s %s de %s',
+                    $this->formatearCantidad($faltante['falta']),
+                    $faltante['unidad'] ?? 'u.',
+                    $faltante['articulo'],
+                ))
+                ->implode(', ');
+
+            $mensaje .= sprintf(
+                ' Omitida %s (%s u.): faltan %s.',
+                $omitida['producto'],
+                $this->formatearCantidad($omitida['cantidad']),
+                $faltantes,
+            );
+        }
+
+        return $mensaje;
+    }
+
+    private function formatearCantidad(float $cantidad): string
+    {
+        return rtrim(rtrim(number_format($cantidad, 2, ',', '.'), '0'), ',');
+    }
+
+    /**
      * @param  array<int, array{articulo_id: int, cantidad: float}>  $lineas
-     * @return array{creadas: int, pendientes: int, omitidas: int}
+     * @return array{creadas: int, pendientes: int, omitidas: int, detalle_omitidas: array<int, array{producto: string, cantidad: float, faltantes: array<int, array{articulo: string, unidad: string|null, falta: float}>}>}
      */
     public function crear(
         Usuario $actor,
@@ -269,6 +408,7 @@ class GestionOrdenesDeProduccionService
             $creadas = 0;
             $pendientes = 0;
             $omitidas = 0;
+            $detalleOmitidas = [];
 
             foreach ($lineas as $linea) {
                 $articuloId = (int) $linea['articulo_id'];
@@ -308,6 +448,11 @@ class GestionOrdenesDeProduccionService
                     $this->reservas->liberar($orden->id);
                     $orden->delete();
                     $omitidas++;
+                    $detalleOmitidas[] = [
+                        'producto' => $this->articulos->resumenesDeArticulos([$articuloId])[$articuloId]['descripcion'] ?? "#{$articuloId}",
+                        'cantidad' => $cantidad,
+                        'faltantes' => $this->describirFaltantes($reserva['faltantes']),
+                    ];
 
                     continue;
                 } else {
@@ -333,6 +478,7 @@ class GestionOrdenesDeProduccionService
                 'creadas' => $creadas,
                 'pendientes' => $pendientes,
                 'omitidas' => $omitidas,
+                'detalle_omitidas' => $detalleOmitidas,
             ];
         });
     }

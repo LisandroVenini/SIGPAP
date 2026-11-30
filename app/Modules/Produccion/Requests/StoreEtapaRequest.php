@@ -30,6 +30,8 @@ class StoreEtapaRequest extends FormRequest
                 },
             ],
             'descripcion' => ['nullable', 'string'],
+            'maquinarias' => ['sometimes', 'array'],
+            'maquinarias.*' => ['integer', 'distinct', 'exists:maquinarias,id'],
         ];
     }
 }

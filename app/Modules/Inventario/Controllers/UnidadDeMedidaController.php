@@ -32,6 +32,7 @@ class UnidadDeMedidaController
         $this->unidades->crear(
             $actor,
             $request->validated('nombre'),
+            $request->boolean('permite_decimales'),
             $request->ip(),
         );
 
@@ -47,6 +48,7 @@ class UnidadDeMedidaController
             $actor,
             $unidad,
             $request->validated('nombre'),
+            $request->boolean('permite_decimales'),
             $request->ip(),
         );
 

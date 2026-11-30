@@ -12,6 +12,7 @@ const page = vi.hoisted(() => ({
             },
         },
         alertas_no_leidas: 0,
+        recomendaciones_nuevas: 0,
         alertas_recientes: [] as {
             id: number;
             tipo: string;
@@ -74,6 +75,40 @@ describe('AppLayout', () => {
 
         page.props.alertas_no_leidas = 0;
         page.props.alertas_recientes = [];
+    });
+
+    it('shows the number of new recommendations on the Predictivo menu and its entry', async () => {
+        // Arrange
+        page.props.recomendaciones_nuevas = 4;
+        const wrapper = mount(AppLayout, {
+            props: { title: 'Tablero' },
+            slots: { default: '<div />' },
+        });
+
+        // Act
+        const grupo = wrapper
+            .findAll('nav button')
+            .find((boton) => boton.text().includes('Predictivo'));
+        await grupo?.trigger('click');
+
+        // Assert
+        const badges = wrapper.findAll('[data-testid="nav-badge"]');
+        expect(badges.length).toBeGreaterThanOrEqual(2);
+        expect(badges[0].text()).toContain('4');
+        expect(wrapper.text()).toContain('4 recomendaciones nuevas');
+
+        page.props.recomendaciones_nuevas = 0;
+    });
+
+    it('shows no badge when there are no new recommendations', () => {
+        // Arrange / Act
+        const wrapper = mount(AppLayout, {
+            props: { title: 'Tablero' },
+            slots: { default: '<div />' },
+        });
+
+        // Assert
+        expect(wrapper.find('[data-testid="nav-badge"]').exists()).toBe(false);
     });
 
     it('renders the page title, the slot and the authenticated user chip', () => {

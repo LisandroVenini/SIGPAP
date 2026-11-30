@@ -85,6 +85,29 @@ describe('Inventario Ajuste page', () => {
         expect(wrapper.text()).toContain('Mostrando 1–2 de 2');
     });
 
+    it('asks for whole numbers when the unit counts discrete items', async () => {
+        // Arrange
+        const conUnidades = {
+            ...props,
+            articulos: {
+                ...props.articulos,
+                data: [{ ...props.articulos.data[0], unidad: 'Unidad' }, props.articulos.data[1]],
+            },
+        };
+        const wrapper = mount(Ajuste, { props: conUnidades, attachTo: document.body });
+
+        // Act
+        const ajustar = wrapper.findAll('button').filter((button) => button.text() === 'Ajustar');
+        await ajustar[0].trigger('click');
+        const pasoDiscreto = wrapper.find('#nuevo_stock').attributes('step');
+        await ajustar[1].trigger('click');
+        const pasoContinuo = wrapper.find('#nuevo_stock').attributes('step');
+
+        // Assert
+        expect(pasoDiscreto).toBe('1');
+        expect(pasoContinuo).toBe('0.01');
+    });
+
     it('opens the adjust drawer and patches the adjustment', async () => {
         // Arrange
         const wrapper = mount(Ajuste, { props, attachTo: document.body });

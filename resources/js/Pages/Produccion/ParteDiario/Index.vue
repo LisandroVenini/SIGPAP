@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
 import DatePicker from '@/Components/DatePicker.vue';
@@ -25,6 +25,7 @@ interface Etapa {
 interface Maquinaria {
     id: number;
     nombre: string;
+    etapa_ids: number[];
 }
 
 interface ParteHoy {
@@ -57,18 +58,11 @@ interface Orden {
     controles: ControlCalidad[];
 }
 
-type SharedProps = {
-    flash: { success: string | null };
-    errors: Record<string, string>;
-};
-
 const props = defineProps<{
     ordenes: Orden[];
     ordenSeleccionadaId: number | null;
     fechaHoy: string;
 }>();
-
-const page = usePage<SharedProps>();
 
 function primeraEtapaConFaltante(orden: Orden | null): number | '' {
     if (!orden) {
@@ -77,7 +71,7 @@ function primeraEtapaConFaltante(orden: Orden | null): number | '' {
 
     const etapa = orden.etapas.find((candidata) => candidata.faltante > 0);
 
-    return etapa?.etapa_id ?? orden.etapas[0]?.etapa_id ?? '';
+    return etapa?.etapa_id ?? '';
 }
 
 function resolverOrdenInicial(): number | null {
@@ -115,12 +109,36 @@ const etapaSeleccionada = computed<Etapa | null>(() => {
     );
 });
 
+const maquinariasDeLaEtapa = computed<Maquinaria[]>(() => {
+    if (!ordenActiva.value) {
+        return [];
+    }
+
+    return ordenActiva.value.maquinarias.filter((maquinaria) =>
+        maquinaria.etapa_ids.includes(Number(form.etapa_id)),
+    );
+});
+
+const etapasPendientes = computed<Etapa[]>(
+    () => ordenActiva.value?.etapas.filter((etapa) => etapa.faltante > 0) ?? [],
+);
+
 const faltanteMaximo = computed<number | undefined>(() => etapaSeleccionada.value?.faltante);
+
+function elegirMaquinariaUnica(): void {
+    const candidatas = maquinariasDeLaEtapa.value;
+
+    form.maquinaria_id = candidatas.length === 1 ? candidatas[0].id : '';
+}
+
+elegirMaquinariaUnica();
+
+watch(() => form.etapa_id, elegirMaquinariaUnica);
 
 watch(ordenActivaId, () => {
     form.clearErrors();
     form.etapa_id = primeraEtapaConFaltante(ordenActiva.value);
-    form.maquinaria_id = '';
+    elegirMaquinariaUnica();
     form.cantidad = '';
 });
 
@@ -188,13 +206,6 @@ function registrarParte(): void {
                 <p class="text-sm text-steel">
                     Cargá partes de producción y seguí el avance por etapas de las órdenes En Curso.
                 </p>
-            </div>
-
-            <div
-                v-if="page.props.flash.success"
-                class="rounded-control border border-pine/20 bg-pine-wash px-4 py-2.5 text-sm text-pine"
-            >
-                {{ page.props.flash.success }}
             </div>
 
             <div
@@ -366,7 +377,7 @@ function registrarParte(): void {
                                     class="rounded-control border border-hairline bg-surface px-3 py-2 text-sm text-ink focus:ring-2 focus:ring-teja/40 focus:outline-none"
                                 >
                                     <option
-                                        v-for="etapa in ordenActiva.etapas"
+                                        v-for="etapa in etapasPendientes"
                                         :key="etapa.etapa_id"
                                         :value="etapa.etapa_id"
                                     >
@@ -385,17 +396,27 @@ function registrarParte(): void {
                                 <select
                                     id="maquinaria_id"
                                     v-model="form.maquinaria_id"
-                                    class="rounded-control border border-hairline bg-surface px-3 py-2 text-sm text-ink focus:ring-2 focus:ring-teja/40 focus:outline-none"
+                                    required
+                                    :disabled="maquinariasDeLaEtapa.length === 0"
+                                    class="rounded-control border border-hairline bg-surface px-3 py-2 text-sm text-ink focus:ring-2 focus:ring-teja/40 focus:outline-none disabled:opacity-60"
                                 >
-                                    <option value="">Sin maquinaria</option>
+                                    <option value="" disabled>Seleccioná la maquinaria</option>
                                     <option
-                                        v-for="maquinaria in ordenActiva.maquinarias"
+                                        v-for="maquinaria in maquinariasDeLaEtapa"
                                         :key="maquinaria.id"
                                         :value="maquinaria.id"
                                     >
                                         {{ maquinaria.nombre }}
                                     </option>
                                 </select>
+                                <p
+                                    v-if="maquinariasDeLaEtapa.length === 0"
+                                    class="text-xs text-oxide"
+                                    data-testid="etapa-sin-maquinaria"
+                                >
+                                    La etapa no tiene maquinaria asignada a la orden: no se puede
+                                    registrar el parte.
+                                </p>
                                 <p v-if="form.errors.maquinaria_id" class="text-xs text-oxide">
                                     {{ form.errors.maquinaria_id }}
                                 </p>
@@ -419,8 +440,8 @@ function registrarParte(): void {
                                     id="cantidad"
                                     v-model="form.cantidad"
                                     type="number"
-                                    min="0.01"
-                                    step="0.01"
+                                    min="1"
+                                    step="1"
                                     :max="faltanteMaximo"
                                     required
                                     class="rounded-control border border-hairline bg-surface px-3 py-2 text-sm text-ink focus:ring-2 focus:ring-teja/40 focus:outline-none"
@@ -453,7 +474,7 @@ function registrarParte(): void {
                             <div class="flex justify-end border-t border-hairline pt-3">
                                 <button
                                     type="submit"
-                                    :disabled="form.processing"
+                                    :disabled="form.processing || maquinariasDeLaEtapa.length === 0"
                                     class="rounded-control bg-teja px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-teja-deep active:scale-[0.98] disabled:opacity-60"
                                 >
                                     {{ form.processing ? 'Registrando…' : 'Registrar parte' }}

@@ -85,9 +85,9 @@ class Articulo extends Model
         $buscar = addcslashes($buscar, '%_\\');
 
         $query->where(function (Builder $query) use ($buscar): void {
-            $query->where('codigo_sku', 'like', "%{$buscar}%")
-                ->orWhere('descripcion', 'like', "%{$buscar}%")
-                ->orWhere('tipo', 'like', "%{$buscar}%");
+            $query->where('codigo_sku', 'ilike', "%{$buscar}%")
+                ->orWhere('descripcion', 'ilike', "%{$buscar}%")
+                ->orWhere('tipo', 'ilike', "%{$buscar}%");
         });
     }
 

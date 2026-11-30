@@ -5,7 +5,6 @@ namespace App\Modules\Predictivo\Requests;
 use App\Modules\Inventario\Services\GestionArticulosService;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class SimularEscenarioRequest extends FormRequest
 {
@@ -20,9 +19,10 @@ class SimularEscenarioRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'articulo_id' => ['required', 'integer', Rule::exists('articulos', 'id')],
-            'cantidad' => ['required', 'numeric', 'gt:0', 'max:9999999'],
+            'articulo_id' => ['required', 'integer'],
+            'cantidad' => ['required', 'integer', 'min:1', 'max:9999999'],
             'fecha_limite' => ['required', 'date', 'after_or_equal:today'],
+            'posicion' => ['nullable', 'integer', 'min:1', 'max:1000'],
         ];
     }
 

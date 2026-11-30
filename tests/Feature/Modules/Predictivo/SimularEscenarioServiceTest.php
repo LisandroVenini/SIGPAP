@@ -63,7 +63,7 @@ class SimularEscenarioServiceTest extends TestCase
     {
         return OrdenDeProduccion::factory()->create([
             'articulo_id' => $producto->id,
-            'estado' => 'Pendiente',
+            'estado' => 'Pendiente de asignación',
             'cantidad_requerida' => 1,
             'fecha_entrega' => now()->addDays(30)->toDateString(),
             'prioridad_actual' => 1,
@@ -90,6 +90,91 @@ class SimularEscenarioServiceTest extends TestCase
         $this->assertSame('2026-11-05', $escenario->fecha_limite->toDateString());
     }
 
+    public function test_finishing_on_the_deadline_day_counts_as_meeting_it(): void
+    {
+        $producto = $this->productoConRuta();
+        $this->ordenEnCola($producto);
+
+        $resultado = $this->servicio()->simular($producto->id, 1, '2026-11-03', 2);
+
+        $this->assertSame('2026-11-03', $resultado['pedido']['fecha_fin_proyectada']);
+        $this->assertTrue($resultado['viable']);
+    }
+
+    public function test_calculating_does_not_keep_a_scenario_and_flags_the_deliveries_it_would_break(): void
+    {
+        $producto = $this->productoConRuta();
+        $existente = $this->ordenEnCola($producto);
+        $existente->update(['fecha_entrega' => '2026-11-02']);
+
+        $resultado = $this->servicio()->calcular($producto->id, 1, '2026-11-05');
+
+        $this->assertNull($resultado['escenario_id']);
+        $this->assertSame(0, EscenarioDeSimulacion::query()->count());
+        $this->assertTrue($resultado['retrasos'][0]['incumple_entrega']);
+        $this->assertNotNull($resultado['firma_cola']);
+    }
+
+    public function test_a_delivery_that_was_already_missed_is_not_flagged_as_newly_broken(): void
+    {
+        $producto = $this->productoConRuta();
+        $existente = $this->ordenEnCola($producto);
+        $existente->update(['fecha_entrega' => '2026-11-01']);
+
+        $resultado = $this->servicio()->calcular($producto->id, 1, '2026-11-05');
+
+        $this->assertFalse($resultado['retrasos'][0]['incumple_entrega']);
+    }
+
+    public function test_it_places_the_order_after_the_first_ones_and_only_delays_the_following(): void
+    {
+        $producto = $this->productoConRuta();
+        $primera = $this->ordenEnCola($producto);
+        $segunda = $this->ordenEnCola($producto);
+        $segunda->update(['prioridad_actual' => 2]);
+        $tercera = $this->ordenEnCola($producto);
+        $tercera->update(['prioridad_actual' => 3]);
+
+        $resultado = $this->servicio()->simular($producto->id, 1, '2026-11-30', 3);
+
+        $this->assertSame(3, $resultado['pedido']['posicion']);
+        $this->assertSame('2026-11-04', $resultado['pedido']['fecha_fin_proyectada']);
+        $this->assertSame([$tercera->id], array_column($resultado['retrasos'], 'orden_id'));
+        $this->assertSame(3, EscenarioDeSimulacion::query()->findOrFail($resultado['escenario_id'])->prioridad);
+        $this->assertNotContains($primera->id, array_column($resultado['retrasos'], 'orden_id'));
+    }
+
+    public function test_it_returns_the_simulated_schedule_with_the_order_in_its_position(): void
+    {
+        $producto = $this->productoConRuta();
+        $primera = $this->ordenEnCola($producto);
+        $segunda = $this->ordenEnCola($producto);
+        $segunda->update(['prioridad_actual' => 2]);
+
+        $resultado = $this->servicio()->simular($producto->id, 1, '2026-11-30', 2);
+
+        $ordenes = array_column($resultado['cronograma']['filas'], 'orden_id');
+        $this->assertSame([$primera->id, -1, $segunda->id], $ordenes);
+        $this->assertSame(
+            'Pedido simulado · Mesa de pino',
+            $resultado['cronograma']['filas'][1]['producto'],
+        );
+        $this->assertSame('2026-11-02', $resultado['cronograma']['hoy']);
+    }
+
+    public function test_it_lists_the_real_queue_to_pick_a_position(): void
+    {
+        $producto = $this->productoConRuta();
+        $primera = $this->ordenEnCola($producto);
+        $segunda = $this->ordenEnCola($producto);
+        $segunda->update(['prioridad_actual' => 2]);
+
+        $cola = $this->servicio()->cola();
+
+        $this->assertSame([$primera->id, $segunda->id], array_column($cola, 'orden_id'));
+        $this->assertSame([1, 2], array_column($cola, 'posicion'));
+    }
+
     public function test_it_does_not_modify_the_real_schedule(): void
     {
         $producto = $this->productoConRuta();
@@ -98,7 +183,7 @@ class SimularEscenarioServiceTest extends TestCase
         $this->servicio()->simular($producto->id, 1, '2026-11-05');
 
         $existente->refresh();
-        $this->assertSame('Pendiente', $existente->estado);
+        $this->assertSame('Pendiente de asignación', $existente->estado);
         $this->assertSame('2026-12-02', $existente->fecha_entrega->toDateString());
         $this->assertSame(1, OrdenDeProduccion::query()->count());
     }

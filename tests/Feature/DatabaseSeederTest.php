@@ -25,7 +25,7 @@ class DatabaseSeederTest extends TestCase
         $this->assertDatabaseHas('usuarios', ['email' => config('sigpap.admin.email')]);
     }
 
-    public function test_it_seeds_the_module_demo_data(): void
+    public function test_it_seeds_the_base_catalog_without_demo_orders(): void
     {
         // Arrange
         $this->app['env'] = 'local';
@@ -37,6 +37,8 @@ class DatabaseSeederTest extends TestCase
         $this->assertDatabaseHas('usuarios', ['email' => 'supervisor.demo@sigpap.local']);
         $this->assertDatabaseHas('articulos', ['codigo_sku' => 'MP-001']);
         $this->assertDatabaseHas('etapas', ['nombre' => 'Corte']);
-        $this->assertDatabaseCount('ordenes_de_produccion', 15);
+        $this->assertDatabaseHas('maquinarias', ['nombre' => 'Sierra circular']);
+        $this->assertDatabaseHas('operarios', ['nombre' => 'Ana', 'apellido' => 'Gómez']);
+        $this->assertDatabaseCount('ordenes_de_produccion', 0);
     }
 }

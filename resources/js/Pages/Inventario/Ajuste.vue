@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import { formatearCantidad } from '@/lib/numeros';
+import { pasoDeCantidad } from '@/lib/unidades';
+import { useFiltrosEnVivo } from '@/composables/useFiltrosEnVivo';
 
 interface Articulo {
     id: number;
@@ -10,6 +12,7 @@ interface Articulo {
     descripcion: string;
     stock_fisico: number;
     unidad: string | null;
+    permite_decimales?: boolean;
 }
 
 interface PaginationLink {
@@ -26,17 +29,11 @@ interface PaginatedArticulos {
     total: number;
 }
 
-type SharedProps = {
-    flash: { success: string | null };
-};
-
 const props = defineProps<{
     articulos: PaginatedArticulos;
     motivos: string[];
     filtros: { buscar?: string | null };
 }>();
-
-const page = usePage<SharedProps>();
 
 const busqueda = ref(props.filtros.buscar ?? '');
 const drawerOpen = ref(false);
@@ -54,6 +51,8 @@ function buscar(): void {
         { preserveState: true, preserveScroll: true, replace: true },
     );
 }
+
+useFiltrosEnVivo(() => [busqueda.value], buscar);
 
 function abrirAjuste(articulo: Articulo): void {
     articuloSeleccionado.value = articulo;
@@ -104,13 +103,6 @@ function labelDePagina(label: string): string {
                     Corrección manual del stock real por rotura, merma o auditoría. El sistema
                     calcula la diferencia, sobrescribe el stock físico y deja un registro inmutable.
                 </p>
-            </div>
-
-            <div
-                v-if="page.props.flash.success"
-                class="rounded-control border border-pine/20 bg-pine-wash px-4 py-2.5 text-sm text-pine"
-            >
-                {{ page.props.flash.success }}
             </div>
 
             <div class="rounded-panel border border-hairline bg-surface p-4 shadow-diffused">
@@ -290,7 +282,12 @@ function labelDePagina(label: string): string {
                             v-model="form.nuevo_stock"
                             type="number"
                             min="0"
-                            step="0.01"
+                            :step="
+                                pasoDeCantidad(
+                                    articuloSeleccionado?.unidad,
+                                    articuloSeleccionado?.permite_decimales,
+                                )
+                            "
                             required
                             class="rounded-control border border-hairline bg-surface px-3 py-2 font-mono text-sm text-ink focus:ring-2 focus:ring-teja/40 focus:outline-none"
                         />

@@ -17,7 +17,7 @@ class CerrarOrdenRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'unidades_finales' => ['required', 'numeric', 'gt:0'],
+            'unidades_finales' => ['required', 'integer', 'min:1'],
         ];
     }
 }

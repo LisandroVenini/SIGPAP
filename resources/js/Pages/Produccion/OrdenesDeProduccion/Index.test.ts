@@ -66,24 +66,26 @@ const maquinariaDisponible = {
     nombre: 'Lijadora orbital',
     estado: 'Disponible',
     seleccionable: true,
+    etapas: ['Corte'],
 };
 const maquinariaMantenimiento = {
     id: 2,
     nombre: 'Cepilladora',
     estado: 'En Mantenimiento',
     seleccionable: false,
+    etapas: [],
 };
 
 const etapasDetalle = [
-    { etapa_id: 10, nombre: 'Corte', producida: 4, rechazadas: 0, faltante: 6 },
-    { etapa_id: 11, nombre: 'Lijado', producida: 10, rechazadas: 1, faltante: 0 },
+    { etapa_id: 10, nombre: 'Corte', producida: 4, rechazadas: 0, faltante: 6, controlada: false },
+    { etapa_id: 11, nombre: 'Lijado', producida: 10, rechazadas: 1, faltante: 0, controlada: true },
 ];
 
 const ordenBase = {
     id: 1,
     producto: { id: 10, codigo_sku: 'PT-A', descripcion: 'Silla' },
     planificacion: 'Semana 12',
-    estado: 'Pendiente',
+    estado: 'Pendiente de asignación',
     cantidad_requerida: 10,
     cantidad_producida: 0,
     fecha_entrega: '2026-11-15',
@@ -100,6 +102,7 @@ const ordenBase = {
         { id: 11, nombre: 'Lijado' },
     ],
     etapas_detalle: etapasDetalle,
+    insumos_faltantes: [],
     partes: [],
     controles: [],
     conformado_primera_etapa: 0,
@@ -120,10 +123,11 @@ const props = {
     planificaciones: [planificacion],
     productos: [productoA, productoB],
     estados: [
-        'Pendiente',
+        'Pendiente de asignación',
         'Pendiente por Insumos',
         'Asignada',
         'En Curso',
+        'Pendiente de control de calidad',
         'Pospuesta',
         'Cerrada',
         'Anulada',
@@ -187,7 +191,36 @@ describe('Produccion OrdenesDeProduccion page', () => {
         // Assert
         expect(wrapper.text()).toContain('Silla');
         expect(wrapper.text()).toContain('PT-A');
-        expect(wrapper.text()).toContain('Pendiente');
+        expect(wrapper.text()).toContain('Pendiente de asignación');
+    });
+
+    it('opens the new-order drawer already filled in when it arrives from an accepted urgent order', async () => {
+        // Arrange
+        window.history.pushState(
+            {},
+            '',
+            '/produccion/ordenes-de-produccion?nueva=1&articulo_id=10&cantidad=3&fecha_entrega=2026-12-10',
+        );
+
+        // Act
+        const wrapper = mount(Ordenes, { props });
+        await nextTick();
+        window.history.pushState({}, '', '/');
+
+        // Assert
+        const form = wrapper.get('[data-testid="nueva-orden-form"]');
+        expect((form.get('input[type="number"]').element as HTMLInputElement).value).toBe('3');
+        expect((form.get('select:not(#planificacion)').element as HTMLSelectElement).value).toBe(
+            '10',
+        );
+    });
+
+    it('does not open the new-order drawer on its own without the marker', () => {
+        // Arrange / Act
+        const wrapper = mount(Ordenes, { props });
+
+        // Assert
+        expect(wrapper.find('[data-testid="nueva-orden-form"]').exists()).toBe(false);
     });
 
     it('renders assigned resources', () => {
@@ -207,6 +240,20 @@ describe('Produccion OrdenesDeProduccion page', () => {
 
         // Assert
         expect(wrapper.text()).toContain('No hay órdenes de producción registradas.');
+    });
+
+    it('only accepts whole numbers for the quantity of a new order', async () => {
+        // Arrange
+        const wrapper = mount(Ordenes, { props, attachTo: document.body });
+
+        // Act
+        const nuevo = wrapper.findAll('button').find((button) => button.text() === 'Nueva orden');
+        await nuevo?.trigger('click');
+
+        // Assert
+        const cantidad = wrapper.find('[data-testid="nueva-orden-form"] input[type="number"]');
+        expect(cantidad.attributes('step')).toBe('1');
+        expect(cantidad.attributes('min')).toBe('1');
     });
 
     it('posts a batch order with both lines and the chosen mode', async () => {
@@ -277,9 +324,11 @@ describe('Produccion OrdenesDeProduccion page', () => {
         // Act
         await ejecutarAccionDeOrden(wrapper, 'Modificar');
 
+        // The date picker rejects past dates, so the target date is relative to today.
+        const nuevaFecha = sumarDias(hoyISO(), 10);
         const form = wrapper.find('[data-testid="modificar-orden-form"]');
         await form.find('input[type="number"]').setValue('25');
-        await form.find('#fecha_entrega_modificar').setValue('2026-11-25');
+        await form.find('#fecha_entrega_modificar').setValue(nuevaFecha);
         await form.trigger('submit.prevent');
 
         // Assert
@@ -287,7 +336,7 @@ describe('Produccion OrdenesDeProduccion page', () => {
 
         const payload = hoisted.put.mock.calls[0][2];
         expect(Number(payload.cantidad)).toBe(25);
-        expect(payload.fecha_entrega).toBe('2026-11-25');
+        expect(payload.fecha_entrega).toBe(nuevaFecha);
         expect(hoisted.put).toHaveBeenCalledWith(
             '/produccion/ordenes-de-produccion/1',
             expect.objectContaining({ preserveScroll: true }),
@@ -350,6 +399,20 @@ describe('Produccion OrdenesDeProduccion page', () => {
         );
     });
 
+    it('warns about the route stages that no selected machine covers', async () => {
+        // Arrange
+        const wrapper = mount(Ordenes, { props, attachTo: document.body });
+
+        // Act
+        await ejecutarAccionDeOrden(wrapper, 'Asignar recursos');
+
+        // Assert
+        const aviso = wrapper.find('[data-testid="etapas-sin-maquinaria"]');
+        expect(aviso.exists()).toBe(true);
+        expect(aviso.text()).toContain('Lijado');
+        expect(aviso.text()).not.toContain('Corte');
+    });
+
     it('posts iniciar through the router', async () => {
         // Arrange
         const wrapper = mount(Ordenes, {
@@ -381,21 +444,6 @@ describe('Produccion OrdenesDeProduccion page', () => {
 
         // Assert
         expect(hoisted.routerPost).toHaveBeenCalledTimes(1);
-    });
-
-    it('shows the resources error returned by the backend', () => {
-        // Arrange
-        hoisted.page.props.errors = {
-            recursos: 'La orden no tiene operarios disponibles.',
-        };
-
-        // Act
-        const wrapper = mount(Ordenes, { props, attachTo: document.body });
-
-        // Assert
-        expect(wrapper.text()).toContain('La orden no tiene operarios disponibles.');
-
-        hoisted.page.props.errors = {};
     });
 
     it('disables unavailable machinery in the assignment drawer', async () => {
@@ -435,7 +483,8 @@ describe('Produccion OrdenesDeProduccion page', () => {
         const wrapper = mount(Ordenes, { props: enCursoProps });
 
         // Assert
-        expect(wrapper.text()).toContain('4 / 10');
+        expect(wrapper.text()).toContain('40%');
+        expect(wrapper.findAll('[data-testid="segmento-de-avance"]')).toHaveLength(2);
     });
 
     it('does not offer the cargar parte action anymore', async () => {
@@ -501,7 +550,14 @@ describe('Produccion OrdenesDeProduccion page', () => {
             estado: 'En Curso',
             etapas_detalle: [
                 ...etapasDetalle,
-                { etapa_id: 12, nombre: 'Pintura', producida: 0, rechazadas: 0, faltante: 5 },
+                {
+                    etapa_id: 12,
+                    nombre: 'Pintura',
+                    producida: 0,
+                    rechazadas: 0,
+                    faltante: 5,
+                    controlada: false,
+                },
             ],
         });
         const wrapper = mount(Ordenes, { props: conEtapasProps });
@@ -523,6 +579,39 @@ describe('Produccion OrdenesDeProduccion page', () => {
         expect(subtabla.text()).toContain('Completada');
         expect(subtabla.text()).toContain('Sin iniciar');
         expect(subtabla.text()).toContain('5');
+    });
+
+    it('lists the missing supplies of an order pending for them', async () => {
+        // Arrange
+        const wrapper = mount(Ordenes, {
+            props: ordenCon({
+                estado: 'Pendiente por Insumos',
+                insumos_faltantes: [
+                    { articulo: 'Barniz poliuretánico', unidad: 'Litro', falta: 153 },
+                ],
+            }),
+        });
+
+        // Act
+        await wrapper.find('[data-testid="expandir-orden-1"]').trigger('click');
+
+        // Assert
+        const faltantes = wrapper.find('[data-testid="insumos-faltantes-1"]');
+        expect(faltantes.exists()).toBe(true);
+        expect(faltantes.text()).toContain('Barniz poliuretánico');
+        expect(faltantes.text()).toContain('153');
+        expect(faltantes.text()).toContain('Litro');
+    });
+
+    it('shows no missing supplies block when nothing is missing', async () => {
+        // Arrange
+        const wrapper = mount(Ordenes, { props });
+
+        // Act
+        await wrapper.find('[data-testid="expandir-orden-1"]').trigger('click');
+
+        // Assert
+        expect(wrapper.find('[data-testid="insumos-faltantes-1"]').exists()).toBe(false);
     });
 
     it('shows rejected units per stage', async () => {
@@ -560,7 +649,14 @@ describe('Produccion OrdenesDeProduccion page', () => {
             id: 2,
             producto: productoB,
             etapas_detalle: [
-                { etapa_id: 20, nombre: 'Armado', producida: 2, rechazadas: 0, faltante: 3 },
+                {
+                    etapa_id: 20,
+                    nombre: 'Armado',
+                    producida: 2,
+                    rechazadas: 0,
+                    faltante: 3,
+                    controlada: false,
+                },
             ],
         };
         const dosOrdenes = {
@@ -647,7 +743,7 @@ describe('Produccion OrdenesDeProduccion page', () => {
         expect(wrapper.text()).toContain('Pospuesta');
     });
 
-    it('shows registrar calidad and cerrar orden only for en curso orders', async () => {
+    it('shows registrar calidad and cerrar orden for en curso orders', async () => {
         // Arrange
         const wrapper = mount(Ordenes, {
             props: ordenCon({ estado: 'En Curso' }),
@@ -658,6 +754,22 @@ describe('Produccion OrdenesDeProduccion page', () => {
         await abrirMenu(wrapper);
 
         // Assert
+        expect(wrapper.text()).toContain('Registrar calidad');
+        expect(wrapper.text()).toContain('Cerrar orden');
+    });
+
+    it('shows registrar calidad and cerrar orden while pending quality control', async () => {
+        // Arrange
+        const wrapper = mount(Ordenes, {
+            props: ordenCon({ estado: 'Pendiente de control de calidad' }),
+            attachTo: document.body,
+        });
+
+        // Act
+        await abrirMenu(wrapper);
+
+        // Assert
+        expect(wrapper.text()).toContain('Pendiente de control de calidad');
         expect(wrapper.text()).toContain('Registrar calidad');
         expect(wrapper.text()).toContain('Cerrar orden');
     });
@@ -728,24 +840,10 @@ describe('Produccion OrdenesDeProduccion page', () => {
         expect(wrapper.text()).not.toContain('Anular');
     });
 
-    it('opens the calidad drawer and posts the payload', async () => {
+    it('approves a whole stage with a single click and no rejections', async () => {
         // Arrange
-        const enCursoProps = ordenCon({
-            estado: 'En Curso',
-            partes: [
-                {
-                    id: 1,
-                    etapa_id: 10,
-                    etapa: 'Corte',
-                    fecha: '2026-10-30',
-                    cantidad: 4,
-                    maquinaria: null,
-                    observaciones: null,
-                },
-            ],
-        });
         const wrapper = mount(Ordenes, {
-            props: enCursoProps,
+            props: ordenCon({ estado: 'En Curso' }),
             attachTo: document.body,
         });
 
@@ -753,12 +851,12 @@ describe('Produccion OrdenesDeProduccion page', () => {
         await ejecutarAccionDeOrden(wrapper, 'Registrar calidad');
 
         const form = wrapper.find('[data-testid="calidad-form"]');
-        await form.find('#parte_diario_id').setValue('1');
-        await form.find('#cantidad_rechazada').setValue('1');
-        await form.find('#motivo_calidad').setValue('Defecto leve');
+        const boton = form.find('[data-testid="registrar-calidad"]');
         await form.trigger('submit.prevent');
 
         // Assert
+        expect(form.find('[data-testid="bloque-rechazos"]').exists()).toBe(false);
+        expect(boton.text()).toContain('Aprobar las 4 unidades');
         expect(hoisted.post).toHaveBeenCalledWith(
             '/produccion/ordenes-de-produccion/1/calidad',
             expect.objectContaining({ preserveScroll: true }),
@@ -766,9 +864,133 @@ describe('Produccion OrdenesDeProduccion page', () => {
         );
 
         const payload = hoisted.post.mock.calls[0][2];
-        expect(Number(payload.parte_diario_id)).toBe(1);
-        expect(Number(payload.cantidad_rechazada)).toBe(1);
-        expect(payload.motivo).toBe('Defecto leve');
+        expect(Number(payload.etapa_id)).toBe(10);
+        expect(Number(payload.cantidad_rechazada)).toBe(0);
+        expect(payload.motivo).toBe('');
+    });
+
+    it('loads rejections only after turning the switch on and requires a reason', async () => {
+        // Arrange
+        const wrapper = mount(Ordenes, {
+            props: ordenCon({ estado: 'En Curso' }),
+            attachTo: document.body,
+        });
+
+        // Act
+        await ejecutarAccionDeOrden(wrapper, 'Registrar calidad');
+
+        const form = wrapper.find('[data-testid="calidad-form"]');
+        await form.find('#hay_rechazos').trigger('click');
+        const boton = form.find('[data-testid="registrar-calidad"]');
+
+        // Assert
+        expect(form.find('[data-testid="bloque-rechazos"]').exists()).toBe(true);
+        expect(boton.attributes('disabled')).toBeDefined();
+
+        // Act
+        await form.find('#cantidad_rechazada').setValue('2');
+        const chip = form.findAll('button').find((boton) => boton.text() === 'Defecto de laca');
+        await chip?.trigger('click');
+        await form.find('#motivo_calidad').setValue('Patas flojas');
+
+        // Assert
+        expect(boton.attributes('disabled')).toBeUndefined();
+        expect(boton.text()).toContain('Registrar con 2 rechazadas');
+
+        // Act
+        await form.trigger('submit.prevent');
+
+        // Assert
+        const payload = hoisted.post.mock.calls[0][2];
+        expect(Number(payload.cantidad_rechazada)).toBe(2);
+        expect(payload.motivo).toBe('Defecto de laca: Patas flojas');
+    });
+
+    it('offers to close the order once the quality control is registered', async () => {
+        // Arrange
+        hoisted.post.mockImplementation((_url: string, options: { onSuccess?: () => void }) => {
+            options.onSuccess?.();
+        });
+        const wrapper = mount(Ordenes, {
+            props: ordenCon({
+                estado: 'Pendiente de control de calidad',
+                etapas_detalle: [
+                    {
+                        etapa_id: 10,
+                        nombre: 'Corte',
+                        producida: 10,
+                        rechazadas: 0,
+                        faltante: 0,
+                        controlada: false,
+                    },
+                ],
+            }),
+            attachTo: document.body,
+        });
+
+        // Act
+        await ejecutarAccionDeOrden(wrapper, 'Registrar calidad');
+        await wrapper.find('[data-testid="calidad-form"]').trigger('submit.prevent');
+
+        // Assert
+        expect(wrapper.text()).toContain('Control registrado');
+        expect(wrapper.find('[data-testid="calidad-form"]').exists()).toBe(false);
+
+        // Act
+        await wrapper.find('[data-testid="cerrar-orden-desde-calidad"]').trigger('click');
+
+        // Assert
+        expect(wrapper.text()).toContain('Unidades finales');
+    });
+
+    it('computes the approved units from the units not rejected before', async () => {
+        // Arrange
+        const wrapper = mount(Ordenes, {
+            props: ordenCon({
+                estado: 'En Curso',
+                etapas_detalle: [
+                    {
+                        etapa_id: 10,
+                        nombre: 'Corte',
+                        producida: 10,
+                        rechazadas: 3,
+                        faltante: 3,
+                        controlada: true,
+                    },
+                ],
+            }),
+            attachTo: document.body,
+        });
+
+        // Act
+        await ejecutarAccionDeOrden(wrapper, 'Registrar calidad');
+
+        const form = wrapper.find('[data-testid="calidad-form"]');
+        await form.find('#hay_rechazos').trigger('click');
+        await form.find('#cantidad_rechazada').setValue('2');
+
+        // Assert
+        expect(form.find('[data-testid="aprobadas"]').text()).toBe('5');
+        expect(form.find('#cantidad_rechazada').attributes('max')).toBe('7');
+    });
+
+    it('caps the rejected quantity at the conformed units of the stage', async () => {
+        // Arrange
+        const wrapper = mount(Ordenes, {
+            props: ordenCon({ estado: 'En Curso' }),
+            attachTo: document.body,
+        });
+
+        // Act
+        await ejecutarAccionDeOrden(wrapper, 'Registrar calidad');
+
+        const form = wrapper.find('[data-testid="calidad-form"]');
+        await form.find('#hay_rechazos').trigger('click');
+        await form.find('#cantidad_rechazada').setValue('50');
+
+        // Assert
+        expect(form.find('[data-testid="rechazadas"]').text()).toBe('4');
+        expect(form.find('#cantidad_rechazada').attributes('max')).toBe('4');
     });
 
     it('shows the quality control history and its summary in the calidad drawer', async () => {

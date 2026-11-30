@@ -14,7 +14,7 @@ class GestionUnidadesDeMedidaService
     public function __construct(private readonly AuditoriaService $auditoria) {}
 
     /**
-     * @return Collection<int, array{id:int, nombre:string, articulos:int}>
+     * @return Collection<int, array{id:int, nombre:string, permite_decimales:bool, articulos:int}>
      */
     public function listar(): Collection
     {
@@ -25,22 +25,23 @@ class GestionUnidadesDeMedidaService
             ->map(fn (UnidadDeMedida $unidad): array => [
                 'id' => $unidad->id,
                 'nombre' => $unidad->nombre,
+                'permite_decimales' => $unidad->permite_decimales,
                 'articulos' => (int) $unidad->articulos_count,
             ]);
     }
 
-    public function crear(Usuario $actor, string $nombre, ?string $direccionIp = null): UnidadDeMedida
+    public function crear(Usuario $actor, string $nombre, bool $permiteDecimales, ?string $direccionIp = null): UnidadDeMedida
     {
         $this->asegurarNombreDisponible($nombre);
 
-        return DB::transaction(function () use ($actor, $nombre, $direccionIp): UnidadDeMedida {
-            $unidad = UnidadDeMedida::create(['nombre' => $nombre]);
+        return DB::transaction(function () use ($actor, $nombre, $permiteDecimales, $direccionIp): UnidadDeMedida {
+            $unidad = UnidadDeMedida::create(['nombre' => $nombre, 'permite_decimales' => $permiteDecimales]);
 
             $this->auditoria->registrarEvento(
                 $actor->id,
                 'crear_unidad_de_medida',
                 null,
-                ['nombre' => $nombre],
+                ['nombre' => $nombre, 'permite_decimales' => $permiteDecimales],
                 $direccionIp,
                 UnidadDeMedida::class,
                 $unidad->id,
@@ -54,20 +55,25 @@ class GestionUnidadesDeMedidaService
         Usuario $actor,
         UnidadDeMedida $unidad,
         string $nombre,
+        bool $permiteDecimales,
         ?string $direccionIp = null,
     ): UnidadDeMedida {
         $this->asegurarNombreDisponible($nombre, $unidad->id);
 
-        return DB::transaction(function () use ($actor, $unidad, $nombre, $direccionIp): UnidadDeMedida {
-            $anterior = ['nombre' => $unidad->nombre];
+        return DB::transaction(function () use ($actor, $unidad, $nombre, $permiteDecimales, $direccionIp): UnidadDeMedida {
+            $anterior = ['nombre' => $unidad->nombre, 'permite_decimales' => $unidad->permite_decimales];
 
-            $unidad->update(['nombre' => $nombre]);
+            if ($unidad->permite_decimales && ! $permiteDecimales) {
+                $this->asegurarSinCantidadesDecimales($unidad);
+            }
+
+            $unidad->update(['nombre' => $nombre, 'permite_decimales' => $permiteDecimales]);
 
             $this->auditoria->registrarEvento(
                 $actor->id,
                 'actualizar_unidad_de_medida',
                 $anterior,
-                ['nombre' => $nombre],
+                ['nombre' => $nombre, 'permite_decimales' => $permiteDecimales],
                 $direccionIp,
                 UnidadDeMedida::class,
                 $unidad->id,
@@ -98,6 +104,23 @@ class GestionUnidadesDeMedidaService
 
             $unidad->delete();
         });
+    }
+
+    private function asegurarSinCantidadesDecimales(UnidadDeMedida $unidad): void
+    {
+        $conDecimales = $unidad->articulos()
+            ->where(function ($query): void {
+                foreach (['stock_fisico', 'stock_minimo', 'stock_maximo'] as $columna) {
+                    $query->orWhereRaw("{$columna} <> trunc({$columna})");
+                }
+            })
+            ->exists();
+
+        if ($conDecimales) {
+            throw ValidationException::withMessages([
+                'permite_decimales' => 'Hay artículos de esta unidad con stock o límites decimales: ajustalos antes de exigir cantidades enteras.',
+            ]);
+        }
     }
 
     private function asegurarNombreDisponible(string $nombre, ?int $ignorarId = null): void

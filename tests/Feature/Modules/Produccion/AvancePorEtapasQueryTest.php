@@ -72,6 +72,7 @@ class AvancePorEtapasQueryTest extends TestCase
                 'producida' => 6.0,
                 'rechazadas' => 2.0,
                 'faltante' => 6.0,
+                'controlada' => true,
             ],
             [
                 'etapa_id' => $lijado->id,
@@ -79,6 +80,7 @@ class AvancePorEtapasQueryTest extends TestCase
                 'producida' => 0.0,
                 'rechazadas' => 0.0,
                 'faltante' => 10.0,
+                'controlada' => false,
             ],
         ], $detalle[$orden->id]);
     }

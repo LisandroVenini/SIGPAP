@@ -49,12 +49,31 @@ import Etapas from './Index.vue';
 
 const props = {
     etapas: {
-        data: [{ id: 1, nombre: 'Lijado', descripcion: 'Lijado de madera', asignaciones: 0 }],
+        data: [
+            {
+                id: 1,
+                nombre: 'Lijado',
+                descripcion: 'Lijado de madera',
+                asignaciones: 0,
+                maquinarias: [{ id: 5, nombre: 'Lijadora orbital' }],
+            },
+            {
+                id: 2,
+                nombre: 'Corte',
+                descripcion: null,
+                asignaciones: 0,
+                maquinarias: [],
+            },
+        ],
         links: [],
         from: 1,
-        to: 1,
-        total: 1,
+        to: 2,
+        total: 2,
     },
+    maquinariasDisponibles: [
+        { id: 5, nombre: 'Lijadora orbital' },
+        { id: 6, nombre: 'Sierra circular' },
+    ],
     filtros: {},
 };
 
@@ -77,7 +96,31 @@ describe('Produccion Etapas page', () => {
         // Assert
         expect(wrapper.text()).toContain('Lijado');
         expect(wrapper.text()).toContain('Lijado de madera');
-        expect(wrapper.text()).toContain('Mostrando 1–1 de 1');
+        expect(wrapper.text()).toContain('Mostrando 1–2 de 2');
+    });
+
+    it('shows the machinery of each etapa', () => {
+        // Arrange / Act
+        const wrapper = mount(Etapas, { props });
+
+        // Assert
+        expect(wrapper.find('[data-testid="maquinarias-etapa-1"]').text()).toBe('Lijadora orbital');
+        expect(wrapper.find('[data-testid="maquinarias-etapa-2"]').text()).toBe('Sin maquinaria');
+    });
+
+    it('preselects the machinery of the etapa being edited', async () => {
+        // Arrange
+        const wrapper = mount(Etapas, { props, attachTo: document.body });
+
+        // Act
+        const editar = wrapper.findAll('button').find((button) => button.text() === 'Editar');
+        await editar?.trigger('click');
+
+        // Assert
+        const lijadora = wrapper.find<HTMLInputElement>('[data-testid="maquinaria-5"]');
+        const sierra = wrapper.find<HTMLInputElement>('[data-testid="maquinaria-6"]');
+        expect(lijadora.element.checked).toBe(true);
+        expect(sierra.element.checked).toBe(false);
     });
 
     it('opens the create drawer and posts a new etapa', async () => {

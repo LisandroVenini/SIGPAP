@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import { pasoDeCantidad } from '@/lib/unidades';
 import AppLayout from '../../../Layouts/AppLayout.vue';
 import { confirmar } from '@/composables/useConfirm';
 
@@ -9,6 +10,7 @@ interface ArticuloResumen {
     codigo_sku: string;
     descripcion: string;
     unidad: string | null;
+    permite_decimales?: boolean;
 }
 
 interface LineaOrden {
@@ -41,16 +43,10 @@ interface LineaRecibida {
     cantidad: number;
 }
 
-type SharedProps = {
-    flash: { success: string | null };
-};
-
 const props = defineProps<{
     ordenesRecepcionables: OrdenRecepcionable[];
     ingresos: IngresoRegistrado[];
 }>();
-
-const page = usePage<SharedProps>();
 
 const form = useForm<{
     numero_oc: string;
@@ -124,13 +120,6 @@ async function anularIngreso(ingreso: IngresoRegistrado): Promise<void> {
                     Registrá la recepción física de una orden de compra pendiente y actualizá el
                     stock de los artículos.
                 </p>
-            </div>
-
-            <div
-                v-if="page.props.flash.success"
-                class="rounded-control border border-pine/20 bg-pine-wash px-4 py-2.5 text-sm text-pine"
-            >
-                {{ page.props.flash.success }}
             </div>
 
             <div
@@ -265,7 +254,12 @@ async function anularIngreso(ingreso: IngresoRegistrado): Promise<void> {
                                             v-model.number="lineasRecibidas[indice].cantidad"
                                             type="number"
                                             min="0"
-                                            step="0.01"
+                                            :step="
+                                                pasoDeCantidad(
+                                                    linea.articulo.unidad,
+                                                    linea.articulo.permite_decimales,
+                                                )
+                                            "
                                             aria-label="Cantidad a recibir"
                                             class="w-28 rounded-control border border-hairline bg-surface px-3 py-1.5 text-right text-sm text-ink focus:ring-2 focus:ring-teja/40 focus:outline-none"
                                         />

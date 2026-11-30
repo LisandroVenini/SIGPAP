@@ -71,11 +71,11 @@ class ReporteProduccionServiceTest extends TestCase
     public function test_reporte_filters_by_estado_when_provided(): void
     {
         // Arrange
-        $pendiente = OrdenDeProduccion::factory()->create(['fecha_entrega' => '2026-03-10', 'estado' => 'Pendiente']);
+        $pendiente = OrdenDeProduccion::factory()->create(['fecha_entrega' => '2026-03-10', 'estado' => 'Pendiente de asignación']);
         OrdenDeProduccion::factory()->create(['fecha_entrega' => '2026-03-10', 'estado' => 'En Curso']);
 
         // Act
-        $filas = $this->service()->reportePorFechaDeEntrega('2026-03-01', '2026-03-31', 'Pendiente');
+        $filas = $this->service()->reportePorFechaDeEntrega('2026-03-01', '2026-03-31', 'Pendiente de asignación');
 
         // Assert
         $this->assertSame([$pendiente->id], array_column($filas, 'orden_id'));

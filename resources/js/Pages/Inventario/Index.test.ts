@@ -93,8 +93,8 @@ const props = {
     tipos: ['Materia Prima', 'Insumo Consumible', 'Producto Terminado'],
     origenes: ['Fabricado', 'Tercero'],
     unidades: [
-        { id: 1, nombre: 'Metro' },
-        { id: 2, nombre: 'Litro' },
+        { id: 1, nombre: 'Metro', permite_decimales: true },
+        { id: 2, nombre: 'Litro', permite_decimales: true },
     ],
     filtros: {},
 };

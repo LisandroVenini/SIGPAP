@@ -2,6 +2,7 @@
 
 namespace App\Modules\Produccion\Requests;
 
+use App\Modules\Inventario\Rules\CantidadSegunUnidad;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateComponenteDeRecetaRequest extends FormRequest
@@ -17,7 +18,7 @@ class UpdateComponenteDeRecetaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'cantidad' => ['required', 'numeric', 'gt:0', 'max:999999.99'],
+            'cantidad' => ['required', 'numeric', 'gt:0', 'max:999999.99', CantidadSegunUnidad::delArticulo($this->route('componente')?->articulo_id)],
         ];
     }
 }
