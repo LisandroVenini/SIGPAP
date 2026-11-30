@@ -100,6 +100,7 @@ const ordenBase = {
         { id: 11, nombre: 'Lijado' },
     ],
     etapas_detalle: etapasDetalle,
+    insumos_faltantes: [],
     partes: [],
     controles: [],
     conformado_primera_etapa: 0,
@@ -277,9 +278,11 @@ describe('Produccion OrdenesDeProduccion page', () => {
         // Act
         await ejecutarAccionDeOrden(wrapper, 'Modificar');
 
+        // The date picker rejects past dates, so the target date is relative to today.
+        const nuevaFecha = sumarDias(hoyISO(), 10);
         const form = wrapper.find('[data-testid="modificar-orden-form"]');
         await form.find('input[type="number"]').setValue('25');
-        await form.find('#fecha_entrega_modificar').setValue('2026-11-25');
+        await form.find('#fecha_entrega_modificar').setValue(nuevaFecha);
         await form.trigger('submit.prevent');
 
         // Assert
@@ -287,7 +290,7 @@ describe('Produccion OrdenesDeProduccion page', () => {
 
         const payload = hoisted.put.mock.calls[0][2];
         expect(Number(payload.cantidad)).toBe(25);
-        expect(payload.fecha_entrega).toBe('2026-11-25');
+        expect(payload.fecha_entrega).toBe(nuevaFecha);
         expect(hoisted.put).toHaveBeenCalledWith(
             '/produccion/ordenes-de-produccion/1',
             expect.objectContaining({ preserveScroll: true }),
@@ -523,6 +526,39 @@ describe('Produccion OrdenesDeProduccion page', () => {
         expect(subtabla.text()).toContain('Completada');
         expect(subtabla.text()).toContain('Sin iniciar');
         expect(subtabla.text()).toContain('5');
+    });
+
+    it('lists the missing supplies of an order pending for them', async () => {
+        // Arrange
+        const wrapper = mount(Ordenes, {
+            props: ordenCon({
+                estado: 'Pendiente por Insumos',
+                insumos_faltantes: [
+                    { articulo: 'Barniz poliuretánico', unidad: 'Litro', falta: 153 },
+                ],
+            }),
+        });
+
+        // Act
+        await wrapper.find('[data-testid="expandir-orden-1"]').trigger('click');
+
+        // Assert
+        const faltantes = wrapper.find('[data-testid="insumos-faltantes-1"]');
+        expect(faltantes.exists()).toBe(true);
+        expect(faltantes.text()).toContain('Barniz poliuretánico');
+        expect(faltantes.text()).toContain('153');
+        expect(faltantes.text()).toContain('Litro');
+    });
+
+    it('shows no missing supplies block when nothing is missing', async () => {
+        // Arrange
+        const wrapper = mount(Ordenes, { props });
+
+        // Act
+        await wrapper.find('[data-testid="expandir-orden-1"]').trigger('click');
+
+        // Assert
+        expect(wrapper.find('[data-testid="insumos-faltantes-1"]').exists()).toBe(false);
     });
 
     it('shows rejected units per stage', async () => {
