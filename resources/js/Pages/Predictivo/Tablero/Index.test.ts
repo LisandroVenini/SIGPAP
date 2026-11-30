@@ -73,40 +73,28 @@ describe('Tablero Predictivo', () => {
         hoisted.get.mockReset();
     });
 
-    it('lists the reordering recommendations with their effect', () => {
+    it('summarises the pending reorderings and links to the recommendation center', () => {
         const wrapper = mount(Tablero, {
-            props: props({
-                recomendaciones: [
-                    {
-                        orden_id: 4,
-                        producto: 'Mesa',
-                        posicion_actual: 3,
-                        posicion_sugerida: 1,
-                        fecha_entrega: '2026-11-03',
-                        inicio_sugerido: '2026-11-02',
-                        dias_retraso_antes: 2,
-                        dias_retraso_despues: 0,
-                        dias_netos_recuperados: 2,
-                        perjudicadas: [],
-                        mensaje: 'Adelantar la orden #4 (Mesa) a la posición 1.',
-                    },
-                ],
-            }),
+            props: props({ reordenamientos: { cantidad: 2, dias_recuperables: 3 } }),
         });
 
-        const items = wrapper.findAll('[data-testid="recomendacion"]');
-
-        expect(items).toHaveLength(1);
-        expect(items[0].text()).toContain('Adelantar la orden #4');
-        expect(items[0].text()).toContain('Posición 3 → 1');
+        expect(wrapper.get('[data-testid="resumen-reordenamientos"]').text()).toContain(
+            'Hay 2 reordenamientos recomendados que recuperarían 3 días',
+        );
+        expect(wrapper.get('[data-testid="ver-reordenamientos"]').attributes('href')).toBe(
+            '/predictivo/recomendaciones?tipo=reordenar_cola',
+        );
     });
 
     it('says so when no reordering reduces the delays', () => {
-        const wrapper = mount(Tablero, { props: props({ recomendaciones: [] }) });
+        const wrapper = mount(Tablero, {
+            props: props({ reordenamientos: { cantidad: 0, dias_recuperables: 0 } }),
+        });
 
         expect(wrapper.get('[data-testid="recomendaciones"]').text()).toContain(
             'No hay reordenamientos',
         );
+        expect(wrapper.find('[data-testid="ver-reordenamientos"]').exists()).toBe(false);
     });
 
     it('lists each order with its progress and projected delay', () => {

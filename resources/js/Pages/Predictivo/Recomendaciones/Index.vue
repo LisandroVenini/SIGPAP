@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
+import AplicarRecomendacionDialog from '@/Components/Predictivo/AplicarRecomendacionDialog.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 
 interface Opcion {
@@ -372,73 +373,17 @@ function textoDeEvidencia(valor: unknown): string {
             </dl>
         </aside>
 
-        <div
+        <AplicarRecomendacionDialog
             v-if="aplicando !== null"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-4"
-            data-testid="dialogo-aplicar"
-        >
-            <form
-                class="w-full max-w-md space-y-3 rounded-panel border border-hairline bg-surface p-5"
-                @submit.prevent="confirmarAplicar"
-            >
-                <h3 class="text-base font-semibold text-ink">Aplicar la recomendación</h3>
-                <p class="text-sm text-steel">{{ aplicando.mensaje }}</p>
-
-                <label
-                    v-if="aplicando.motivos_al_aplicar.length > 0"
-                    class="flex flex-col gap-1 text-sm text-steel"
-                >
-                    Motivo
-                    <select
-                        v-model="formAplicar.motivo"
-                        data-testid="motivo-aplicar"
-                        class="rounded-md border border-hairline px-2 py-1.5 text-sm"
-                    >
-                        <option
-                            v-for="motivo in aplicando.motivos_al_aplicar"
-                            :key="motivo"
-                            :value="motivo"
-                        >
-                            {{ motivo }}
-                        </option>
-                    </select>
-                </label>
-                <label class="flex flex-col gap-1 text-sm text-steel">
-                    Detalle (opcional)
-                    <textarea
-                        v-model="formAplicar.detalle"
-                        rows="2"
-                        class="rounded-md border border-hairline px-2 py-1.5 text-sm"
-                    />
-                </label>
-
-                <ul
-                    v-if="erroresAplicar.length > 0"
-                    class="text-sm text-oxide"
-                    data-testid="errores-aplicar"
-                >
-                    <li v-for="error in erroresAplicar" :key="error">{{ error }}</li>
-                </ul>
-
-                <div class="flex justify-end gap-2">
-                    <button
-                        type="button"
-                        class="rounded-md border border-hairline px-3 py-1.5 text-sm"
-                        @click="aplicando = null"
-                    >
-                        Cancelar
-                    </button>
-                    <button
-                        type="submit"
-                        data-testid="confirmar-aplicar"
-                        class="rounded-md bg-teja px-3 py-1.5 text-sm font-medium text-white hover:bg-teja-deep disabled:opacity-60"
-                        :disabled="formAplicar.processing"
-                    >
-                        Confirmar y aplicar
-                    </button>
-                </div>
-            </form>
-        </div>
+            v-model:motivo="formAplicar.motivo"
+            v-model:detalle="formAplicar.detalle"
+            :mensaje="aplicando.mensaje"
+            :motivos="aplicando.motivos_al_aplicar"
+            :errores="erroresAplicar"
+            :procesando="formAplicar.processing"
+            @confirmar="confirmarAplicar"
+            @cancelar="aplicando = null"
+        />
 
         <div
             v-if="descartando !== null"

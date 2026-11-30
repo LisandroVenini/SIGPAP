@@ -5,7 +5,7 @@ import GanttHorario from '@/Components/Cronograma/GanttHorario.vue';
 import GanttTimeline from '@/Components/Cronograma/GanttTimeline.vue';
 import OrdenesConRiesgo from '@/Components/Predictivo/OrdenesConRiesgo.vue';
 import RecomendacionesDeReordenamiento from '@/Components/Predictivo/RecomendacionesDeReordenamiento.vue';
-import type { Recomendacion } from '@/Components/Predictivo/RecomendacionesDeReordenamiento.vue';
+import type { ResumenDeReordenamientos } from '@/Components/Predictivo/RecomendacionesDeReordenamiento.vue';
 import type { FilaCronograma, Horizonte } from '@/Components/Cronograma/gantt';
 import { HORIZONTES, lunesDe } from '@/Components/Cronograma/gantt';
 import AppLayout from '@/Layouts/AppLayout.vue';
@@ -56,7 +56,7 @@ const props = defineProps<{
     kpis: Kpis;
     alertas: AlertaResumen[];
     abastecimiento: AbastecimientoItem[];
-    recomendaciones?: Recomendacion[];
+    reordenamientos?: ResumenDeReordenamientos;
     tasas: Record<string, { valor: number; desviacion: number; fecha_calculo: string | null }>;
     estados: string[];
     filtros: Filtros;
@@ -226,14 +226,16 @@ const tasaPromedio = (valor: number | null): string =>
                 </div>
             </section>
 
-            <Deferred data="recomendaciones">
+            <Deferred data="reordenamientos">
                 <template #fallback>
                     <div
                         class="h-24 animate-pulse rounded-lg border border-hairline bg-workshop"
                         data-testid="recomendaciones-cargando"
                     ></div>
                 </template>
-                <RecomendacionesDeReordenamiento :recomendaciones="recomendaciones ?? []" />
+                <RecomendacionesDeReordenamiento
+                    :resumen="reordenamientos ?? { cantidad: 0, dias_recuperables: 0 }"
+                />
             </Deferred>
 
             <section class="rounded-lg border border-hairline bg-white p-4">

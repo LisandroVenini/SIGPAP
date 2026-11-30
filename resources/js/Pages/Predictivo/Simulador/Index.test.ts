@@ -13,7 +13,11 @@ const hoisted = vi.hoisted(() => {
             cantidad: '',
             fecha_limite: '',
             posicion: 1,
+            motivo: '',
+            detalle: '',
             errors: {} as Record<string, string>,
+            reset: vi.fn(),
+            clearErrors: vi.fn(),
             processing: false,
             post,
         },
@@ -44,6 +48,7 @@ function props(overrides: Record<string, unknown> = {}) {
     return {
         productos,
         resultado: null,
+        reordenamientos: [],
         cola: [
             { posicion: 1, orden_id: 7, producto: 'Silla' },
             { posicion: 2, orden_id: 9, producto: 'Mesa' },
@@ -56,6 +61,68 @@ function props(overrides: Record<string, unknown> = {}) {
 describe('Simulador Predictivo', () => {
     beforeEach(() => {
         hoisted.post.mockReset();
+    });
+
+    function reordenamiento(overrides: Record<string, unknown> = {}) {
+        return {
+            id: 5,
+            titulo: 'Adelantar la orden #9 a la posición 1',
+            mensaje: 'Adelantar la orden #9 (Mesa) a la posición 1.',
+            urgencia: 'baja',
+            urgencia_etiqueta: 'Baja',
+            impacto_dias: 1,
+            evidencia: {
+                posicion_actual: 2,
+                posicion_sugerida: 1,
+                dias_retraso_antes: 1,
+                dias_retraso_despues: 0,
+                ordenes_perjudicadas: [{ orden_id: 7, producto: 'Silla', dias_extra: 1 }],
+            },
+            motivos_al_aplicar: ['Urgencia comercial', 'Decisión gerencial'],
+            puede_decidir: true,
+            ...overrides,
+        };
+    }
+
+    it('shows the queue reorderings and who they delay', () => {
+        const wrapper = mount(Simulador, { props: props({ reordenamientos: [reordenamiento()] }) });
+
+        const item = wrapper.get('[data-testid="reordenamiento"]');
+
+        expect(item.text()).toContain('Adelantar la orden #9');
+        expect(item.text()).toContain('Posición 2 → 1');
+        expect(wrapper.get('[data-testid="perjudicadas"]').text()).toContain('#7 Silla (+1 d)');
+    });
+
+    it('hides the reordering panel when there is nothing to reorder', () => {
+        const wrapper = mount(Simulador, { props: props() });
+
+        expect(wrapper.find('[data-testid="reordenamientos"]').exists()).toBe(false);
+    });
+
+    it('applies a reordering from the simulator with the chosen reason', async () => {
+        const wrapper = mount(Simulador, { props: props({ reordenamientos: [reordenamiento()] }) });
+
+        await wrapper.get('[data-testid="aplicar-reordenamiento"]').trigger('click');
+        await wrapper.get('[data-testid="motivo-aplicar"]').setValue('Decisión gerencial');
+        await wrapper.get('[data-testid="dialogo-aplicar"] form').trigger('submit');
+
+        expect(hoisted.post).toHaveBeenCalledWith('/predictivo/recomendaciones/5/aplicar', {
+            preserveScroll: true,
+            onSuccess: expect.any(Function),
+        });
+        expect(hoisted.form.motivo).toBe('Decisión gerencial');
+    });
+
+    it('only informs who cannot decide', () => {
+        const wrapper = mount(Simulador, {
+            props: props({ reordenamientos: [reordenamiento({ puede_decidir: false })] }),
+        });
+
+        expect(wrapper.find('[data-testid="aplicar-reordenamiento"]').exists()).toBe(false);
+        expect(wrapper.get('[data-testid="sin-permiso-reordenar"]').text()).toContain(
+            'gestiona la producción',
+        );
     });
 
     it('renders the form and sends the simulation', async () => {

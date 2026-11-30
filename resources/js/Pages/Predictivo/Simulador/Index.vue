@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 import GanttTimeline from '@/Components/Cronograma/GanttTimeline.vue';
 import type { FilaCronograma } from '@/Components/Cronograma/gantt';
 import { lunesDe } from '@/Components/Cronograma/gantt';
+import AplicarRecomendacionDialog from '@/Components/Predictivo/AplicarRecomendacionDialog.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 
 interface Producto {
@@ -67,8 +69,27 @@ interface OrdenEnCola {
     producto: string;
 }
 
+interface Reordenamiento {
+    id: number;
+    titulo: string;
+    mensaje: string;
+    urgencia: string;
+    urgencia_etiqueta: string;
+    impacto_dias: number | null;
+    evidencia: {
+        posicion_actual?: number;
+        posicion_sugerida?: number;
+        dias_retraso_antes?: number;
+        dias_retraso_despues?: number;
+        ordenes_perjudicadas?: { orden_id: number; producto: string; dias_extra: number }[];
+    };
+    motivos_al_aplicar: string[];
+    puede_decidir: boolean;
+}
+
 const props = defineProps<{
     productos: Producto[];
+    reordenamientos?: Reordenamiento[];
     resultado: Resultado | null;
     veredicto?: Veredicto | null;
     cola: OrdenEnCola[];
@@ -81,6 +102,31 @@ const form = useForm({
     fecha_limite: props.filtros.fecha_limite ?? '',
     posicion: props.filtros.posicion ?? 1,
 });
+
+const formAplicar = useForm({ motivo: '', detalle: '' });
+const aplicando = ref<Reordenamiento | null>(null);
+const erroresAplicar = computed(() => Object.values(formAplicar.errors));
+
+function abrirAplicar(reordenamiento: Reordenamiento): void {
+    formAplicar.reset();
+    formAplicar.clearErrors();
+    formAplicar.motivo = reordenamiento.motivos_al_aplicar[0] ?? '';
+    formAplicar.detalle = '';
+    aplicando.value = reordenamiento;
+}
+
+function confirmarAplicar(): void {
+    if (aplicando.value === null) {
+        return;
+    }
+
+    formAplicar.post(`/predictivo/recomendaciones/${aplicando.value.id}/aplicar`, {
+        preserveScroll: true,
+        onSuccess: () => {
+            aplicando.value = null;
+        },
+    });
+}
 
 function simular(): void {
     form.post('/predictivo/simulador', { preserveScroll: true });
@@ -198,6 +244,74 @@ function motivoInviable(resultado: Resultado): string {
                         </button>
                     </div>
                 </form>
+            </section>
+
+            <section
+                v-if="(reordenamientos ?? []).length > 0"
+                class="rounded-lg border border-hairline bg-white p-4"
+                data-testid="reordenamientos"
+            >
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 class="text-sm font-semibold tracking-wider text-steel uppercase">
+                        Reordenar la cola
+                    </h2>
+                    <a
+                        href="/predictivo/recomendaciones?tipo=reordenar_cola"
+                        class="text-xs text-steel underline"
+                    >
+                        Ver en el Centro de recomendaciones
+                    </a>
+                </div>
+
+                <ul class="mt-3 space-y-3">
+                    <li
+                        v-for="reordenamiento in reordenamientos"
+                        :key="reordenamiento.id"
+                        class="rounded-md border border-hairline p-3"
+                        data-testid="reordenamiento"
+                    >
+                        <p class="text-sm font-medium text-ink">{{ reordenamiento.titulo }}</p>
+                        <p class="mt-1 text-sm text-steel">{{ reordenamiento.mensaje }}</p>
+                        <p class="num mt-1 text-xs text-steel">
+                            Posición {{ reordenamiento.evidencia.posicion_actual }} →
+                            {{ reordenamiento.evidencia.posicion_sugerida }} · retraso
+                            {{ reordenamiento.evidencia.dias_retraso_antes }} →
+                            {{ reordenamiento.evidencia.dias_retraso_despues }} días
+                        </p>
+                        <p
+                            v-if="(reordenamiento.evidencia.ordenes_perjudicadas ?? []).length > 0"
+                            class="mt-1 text-xs text-oxide"
+                            data-testid="perjudicadas"
+                        >
+                            Retrasa:
+                            <span
+                                v-for="otra in reordenamiento.evidencia.ordenes_perjudicadas"
+                                :key="otra.orden_id"
+                                class="mr-2"
+                            >
+                                #{{ otra.orden_id }} {{ otra.producto }} (+{{ otra.dias_extra }} d)
+                            </span>
+                        </p>
+                        <div class="mt-2">
+                            <button
+                                v-if="reordenamiento.puede_decidir"
+                                type="button"
+                                data-testid="aplicar-reordenamiento"
+                                class="rounded-md bg-teja px-3 py-1.5 text-sm font-medium text-white hover:bg-teja-deep"
+                                @click="abrirAplicar(reordenamiento)"
+                            >
+                                Aplicar
+                            </button>
+                            <p
+                                v-else
+                                class="text-xs text-steel"
+                                data-testid="sin-permiso-reordenar"
+                            >
+                                Lo aplica quien gestiona la producción.
+                            </p>
+                        </div>
+                    </li>
+                </ul>
             </section>
 
             <section
@@ -358,5 +472,16 @@ function motivoInviable(resultado: Resultado): string {
                 </section>
             </template>
         </div>
+        <AplicarRecomendacionDialog
+            v-if="aplicando !== null"
+            v-model:motivo="formAplicar.motivo"
+            v-model:detalle="formAplicar.detalle"
+            :mensaje="aplicando.mensaje"
+            :motivos="aplicando.motivos_al_aplicar"
+            :errores="erroresAplicar"
+            :procesando="formAplicar.processing"
+            @confirmar="confirmarAplicar"
+            @cancelar="aplicando = null"
+        />
     </AppLayout>
 </template>

@@ -1,20 +1,11 @@
 <script setup lang="ts">
-export interface Recomendacion {
-    orden_id: number;
-    producto: string;
-    posicion_actual: number;
-    posicion_sugerida: number;
-    fecha_entrega: string | null;
-    inicio_sugerido: string | null;
-    dias_retraso_antes: number;
-    dias_retraso_despues: number;
-    dias_netos_recuperados: number;
-    perjudicadas: { orden_id: number; producto: string; dias_extra: number }[];
-    mensaje: string;
+export interface ResumenDeReordenamientos {
+    cantidad: number;
+    dias_recuperables: number;
 }
 
 defineProps<{
-    recomendaciones: Recomendacion[];
+    resumen: ResumenDeReordenamientos;
 }>();
 </script>
 
@@ -24,25 +15,27 @@ defineProps<{
             Recomendaciones para mitigar retrasos
         </h2>
 
-        <p v-if="recomendaciones.length === 0" class="mt-3 text-sm text-steel">
+        <p v-if="resumen.cantidad === 0" class="mt-3 text-sm text-steel">
             No hay reordenamientos que reduzcan los retrasos actuales.
         </p>
 
-        <ul v-else class="mt-3 space-y-3">
-            <li
-                v-for="recomendacion in recomendaciones"
-                :key="recomendacion.orden_id"
-                class="rounded-md border border-hairline p-3"
-                data-testid="recomendacion"
+        <div v-else class="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <p class="text-sm text-ink" data-testid="resumen-reordenamientos">
+                Hay {{ resumen.cantidad }}
+                {{
+                    resumen.cantidad === 1
+                        ? 'reordenamiento recomendado'
+                        : 'reordenamientos recomendados'
+                }}
+                que recuperarían {{ resumen.dias_recuperables }} días de retraso.
+            </p>
+            <a
+                href="/predictivo/recomendaciones?tipo=reordenar_cola"
+                data-testid="ver-reordenamientos"
+                class="rounded-md border border-hairline bg-white px-3 py-1.5 text-sm text-ink hover:bg-workshop"
             >
-                <p class="text-sm text-ink">{{ recomendacion.mensaje }}</p>
-                <p class="num mt-1 text-xs text-steel">
-                    Posición {{ recomendacion.posicion_actual }} →
-                    {{ recomendacion.posicion_sugerida }} · retraso
-                    {{ recomendacion.dias_retraso_antes }} →
-                    {{ recomendacion.dias_retraso_despues }} días
-                </p>
-            </li>
-        </ul>
+                Ver en el Centro de recomendaciones
+            </a>
+        </div>
     </section>
 </template>
