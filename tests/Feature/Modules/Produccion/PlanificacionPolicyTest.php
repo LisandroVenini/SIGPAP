@@ -47,12 +47,12 @@ class PlanificacionPolicyTest extends TestCase
     public function test_other_roles_cannot_manage_planificaciones(): void
     {
         // Arrange
-        $gerente = $this->usuarioConRol(Rol::Gerente);
+        $encargadoCompras = $this->usuarioConRol(Rol::EncargadoCompras);
         $sinRol = $this->usuarioConRol();
         $planificacion = PlanificacionDeProduccion::factory()->create();
 
         // Act / Assert
-        foreach ([$gerente, $sinRol] as $actor) {
+        foreach ([$encargadoCompras, $sinRol] as $actor) {
             $this->assertFalse(Gate::forUser($actor)->allows('viewAny', PlanificacionDeProduccion::class));
             $this->assertFalse(Gate::forUser($actor)->allows('create', PlanificacionDeProduccion::class));
             $this->assertFalse(Gate::forUser($actor)->allows('update', $planificacion));

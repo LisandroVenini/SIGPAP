@@ -49,21 +49,22 @@ class RecomendacionControllerTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_a_gerente_sees_every_type_but_can_only_decide_the_urgent_order_verdict(): void
+    public function test_a_gerente_sees_every_type_but_cannot_decide_the_supply_one(): void
     {
         RecomendacionFactory::new()->create();
+        RecomendacionFactory::new()->tipo(TipoRecomendacion::PedirInsumo)->create();
         RecomendacionFactory::new()->tipo(TipoRecomendacion::VeredictoPedido)->create();
 
         $this->actingAs($this->usuarioConRol(Rol::Gerente))
             ->get('/predictivo/recomendaciones')
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Predictivo/Recomendaciones/Index')
-                ->has('recomendaciones', 2)
+                ->has('recomendaciones', 3)
                 ->has('tipos', 3)
-                ->where('contadores.nuevas', 2)
+                ->where('contadores.nuevas', 3)
                 ->where('recomendaciones', fn ($filas) => collect($filas)
                     ->mapWithKeys(fn ($fila) => [$fila['tipo'] => $fila['puede_decidir']])
-                    ->all() == ['reordenar_cola' => false, 'veredicto_pedido' => true]));
+                    ->all() == ['reordenar_cola' => true, 'pedir_insumo' => false, 'veredicto_pedido' => true]));
     }
 
     public function test_a_supervisor_only_sees_the_queue_recommendations(): void
@@ -156,7 +157,7 @@ class RecomendacionControllerTest extends TestCase
 
     public function test_a_user_who_cannot_decide_the_type_gets_a_403_on_apply_and_discard(): void
     {
-        $recomendacion = RecomendacionFactory::new()->create();
+        $recomendacion = RecomendacionFactory::new()->tipo(TipoRecomendacion::PedirInsumo)->create();
         $gerente = $this->usuarioConRol(Rol::Gerente);
 
         $this->actingAs($gerente)->post("/predictivo/recomendaciones/{$recomendacion->id}/aplicar")->assertForbidden();

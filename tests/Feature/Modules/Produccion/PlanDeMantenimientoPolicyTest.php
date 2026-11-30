@@ -48,12 +48,12 @@ class PlanDeMantenimientoPolicyTest extends TestCase
     public function test_other_roles_cannot_manage_plans(): void
     {
         // Arrange
-        $gerente = $this->usuarioConRol(Rol::Gerente);
+        $encargadoCompras = $this->usuarioConRol(Rol::EncargadoCompras);
         $sinRol = $this->usuarioConRol();
         $plan = PlanDeMantenimientoFactory::new()->create();
 
         // Act / Assert
-        foreach ([$gerente, $sinRol] as $actor) {
+        foreach ([$encargadoCompras, $sinRol] as $actor) {
             $this->assertFalse(Gate::forUser($actor)->allows('viewAny', PlanDeMantenimiento::class));
             $this->assertFalse(Gate::forUser($actor)->allows('create', PlanDeMantenimiento::class));
             $this->assertFalse(Gate::forUser($actor)->allows('update', $plan));

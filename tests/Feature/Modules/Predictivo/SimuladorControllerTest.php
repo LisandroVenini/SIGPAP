@@ -95,7 +95,7 @@ class SimuladorControllerTest extends TestCase
         }
     }
 
-    public function test_it_offers_the_queue_reorderings_and_who_can_apply_them(): void
+    public function test_it_offers_the_queue_reorderings_to_who_can_apply_them(): void
     {
         $this->seed(ParametroGlobalSeeder::class);
         $this->colaConUnaOrdenAjustada();
@@ -112,7 +112,7 @@ class SimuladorControllerTest extends TestCase
             ->get('/predictivo/simulador')
             ->assertInertia(fn (Assert $page) => $page
                 ->has('reordenamientos', 1)
-                ->where('reordenamientos.0.puede_decidir', false)
+                ->where('reordenamientos.0.puede_decidir', true)
             );
     }
 

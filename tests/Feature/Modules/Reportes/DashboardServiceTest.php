@@ -91,7 +91,7 @@ class DashboardServiceTest extends TestCase
         $this->assertNull($resumen['mantenimiento']);
     }
 
-    public function test_a_usuario_without_area_permissions_receives_no_summaries(): void
+    public function test_a_gerente_only_receives_the_production_and_maintenance_summaries(): void
     {
         // Arrange
         $this->seed([RoleSeeder::class, PermissionSeeder::class]);
@@ -102,12 +102,10 @@ class DashboardServiceTest extends TestCase
         $resumen = $this->service()->resumen($usuario);
 
         // Assert
-        $this->assertSame([
-            'produccion' => null,
-            'inventario' => null,
-            'compras' => null,
-            'mantenimiento' => null,
-        ], $resumen);
+        $this->assertNotNull($resumen['produccion']);
+        $this->assertNotNull($resumen['mantenimiento']);
+        $this->assertNull($resumen['inventario']);
+        $this->assertNull($resumen['compras']);
     }
 
     public function test_a_usuario_without_any_role_receives_no_summaries(): void

@@ -112,8 +112,9 @@ Copiar la UI de Stitch (BI-02): etapas y órdenes con porcentajes, días de retr
 
 - **L19** (2026-11-30, el usuario aprobó el plan: "Aprobado, empezá"): implementado en la rama `feat/ajustes-post-revision` en 11 commits (`113c5c0` tabla, `d7fdc3c` ciclo de vida, `434dc7d` Centro, `745c97c` simulación sin guardar, `aa67471` veredicto R3, `b802662` precarga de la orden, `aab218e`/`301bb89` R1 backend, `3d2b582`/`01fb446` R1 en simulador y tablero, `7478a62` p80 de Compras, `54668ae` R2 backend, `a37c3d3` R2 en el tablero). VERIFICADO: PHPUnit 1051/1051; Vitest 325/325; vue-tsc, ESLint y Pint sin hallazgos. Prettier marca `resources/js/Pages/Alertas/Index.test.ts`, archivo ajeno a este trabajo (sin tocar). NO verificado en el navegador: el Centro, el panel de R1 del simulador, el diálogo de aplicar y la columna de fecha prudente del tablero. Desvíos del plan en `docs/plan-implementacion-recomendaciones-r1-r3.md`.
 
+- **L20** (2026-11-30, el usuario pidió: "dale al gerente el permiso de producción"): el Gerente recibe `produccion.gestionar` en `PermissionSeeder`. Efecto: aplica R1 y gestiona producción completa (etapas, máquinas, operarios, órdenes, planes de mantenimiento, planificación) y ve los resúmenes de producción y mantenimiento del panel. Se actualizaron los 10 tests que fijaban lo contrario. El Supervisor sigue sin `predictivo.simular`.
+
 ## Preguntas pendientes
 
-1. **Permisos de R1**: aplicar un reordenamiento exige `produccion.gestionar` (Supervisor, Administrador) y el simulador exige `predictivo.simular` (Gerente, Administrador). Hoy el Gerente ve el reordenamiento pero no lo puede aplicar, y el Supervisor no puede abrir el simulador (lo ve en el Centro). ¿Se deja así, o se da `produccion.gestionar` al Gerente / `predictivo.simular` al Supervisor?
-2. **Aviso en la navegación**: el plan preveía un contador de recomendaciones nuevas junto a «Recomendaciones» en el menú; no se implementó. ¿Se agrega?
-3. **Veredictos de rechazo (R3)** no se guardan como recomendación (no hay nada que aplicar). ¿Se quiere dejar registro de los rechazos?
+1. **Aviso en la navegación**: el plan preveía un contador de recomendaciones nuevas junto a «Recomendaciones» en el menú; no se implementó. ¿Se agrega?
+2. **Veredictos de rechazo (R3)** no se guardan como recomendación (no hay nada que aplicar). ¿Se quiere dejar registro de los rechazos?

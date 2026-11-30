@@ -47,12 +47,12 @@ class EtapaPolicyTest extends TestCase
     public function test_other_roles_cannot_manage_etapas(): void
     {
         // Arrange
-        $gerente = $this->usuarioConRol(Rol::Gerente);
+        $encargadoCompras = $this->usuarioConRol(Rol::EncargadoCompras);
         $sinRol = $this->usuarioConRol();
         $etapa = Etapa::factory()->create();
 
         // Act / Assert
-        foreach ([$gerente, $sinRol] as $actor) {
+        foreach ([$encargadoCompras, $sinRol] as $actor) {
             $this->assertFalse(Gate::forUser($actor)->allows('viewAny', Etapa::class));
             $this->assertFalse(Gate::forUser($actor)->allows('create', Etapa::class));
             $this->assertFalse(Gate::forUser($actor)->allows('update', $etapa));

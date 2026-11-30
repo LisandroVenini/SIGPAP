@@ -26,4 +26,19 @@ class PermissionSeederTest extends TestCase
         $this->assertTrue(Role::findByName(Rol::Gerente->value, 'web')->hasPermissionTo('auditoria.consultar'));
         $this->assertFalse(Role::findByName(Rol::EncargadoCompras->value, 'web')->hasPermissionTo('auditoria.consultar'));
     }
+
+    public function test_the_gerente_manages_production_but_not_stock_nor_purchases(): void
+    {
+        // Arrange
+        $this->seed(RoleSeeder::class);
+
+        // Act
+        $this->seed(PermissionSeeder::class);
+
+        // Assert
+        $gerente = Role::findByName(Rol::Gerente->value, 'web');
+        $this->assertTrue($gerente->hasPermissionTo('produccion.gestionar'));
+        $this->assertFalse($gerente->hasPermissionTo('inventario.gestionar'));
+        $this->assertFalse($gerente->hasPermissionTo('compras.gestionar'));
+    }
 }
