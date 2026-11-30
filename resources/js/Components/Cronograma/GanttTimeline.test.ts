@@ -40,6 +40,25 @@ describe('GanttTimeline', () => {
         expect(wrapper.find('[data-testid="barra-orden-1"]').exists()).toBe(true);
     });
 
+    it('shows the progress of an order that is pending quality control', () => {
+        // Arrange
+        const enCalidad = {
+            ...fila,
+            estado: 'Pendiente de control de calidad',
+            avance: 100,
+        };
+
+        // Act
+        const wrapper = mount(GanttTimeline, {
+            props: { filas: [enCalidad], desde: '2026-11-02', dias: 7, hoy: '2026-11-02' },
+        });
+
+        // Assert
+        const barra = wrapper.find('[data-testid="barra-orden-1"]');
+        expect(barra.text()).toContain('100%');
+        expect(barra.attributes('title')).toContain('100% de avance');
+    });
+
     it('draws supply markers inside the visible window', () => {
         const wrapper = mount(GanttTimeline, {
             props: {

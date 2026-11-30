@@ -37,7 +37,7 @@ const props = {
             {
                 orden_id: 1,
                 producto: 'Silla de pino',
-                estado: 'Pendiente',
+                estado: 'Pendiente de asignación',
                 prioridad: 2,
                 fecha_entrega: '2026-11-10',
                 reubicable: true,
@@ -99,7 +99,7 @@ const props = {
             {
                 orden_id: 3,
                 producto: 'Aparador de guatambú',
-                estado: 'Pendiente',
+                estado: 'Pendiente de asignación',
                 prioridad: 3,
                 fecha_entrega: '2026-12-20',
                 reubicable: true,

@@ -59,7 +59,7 @@ function props(overrides: Record<string, unknown> = {}) {
         alertas: [],
         abastecimiento: [],
         tasas: {},
-        estados: ['Pendiente', 'En Curso'],
+        estados: ['Pendiente de asignación', 'En Curso'],
         filtros: { estado: null, solo_riesgo: false },
         sinDatos: false,
         calendarioConfigurado: true,

@@ -227,6 +227,7 @@ describe('claseDeBarra', () => {
 
     it('paints the state of a stage without conflict', () => {
         expect(claseDeBarra('En Curso', false)).toBe('bg-teja text-white');
+        expect(claseDeBarra('Pendiente de control de calidad', false)).toBe('bg-teja text-white');
         expect(claseDeBarra('Pospuesta', false)).toContain('border-dashed');
         expect(claseDeBarra('Asignada', false)).toContain('bg-pine-wash');
     });

@@ -75,7 +75,7 @@ function claseDeEstado(estado: string, conflicto: boolean): string {
 }
 
 function claseBadge(estado: string): string {
-    if (estado === 'En Curso') {
+    if (estado === 'En Curso' || estado === 'Pendiente de control de calidad') {
         return 'bg-teja-wash text-teja-deep';
     }
 
@@ -96,7 +96,7 @@ function etiquetaDeBarra(fila: FilaCronograma, segmento: Segmento, horario: stri
             ? `${segmento.inicio} → ${segmento.fin} · ${horario}`
             : `${segmento.inicio} → ${segmento.fin} · ${segmento.dias} d`;
 
-    if (fila.estado === 'En Curso') {
+    if (fila.estado === 'En Curso' || fila.estado === 'Pendiente de control de calidad') {
         return `${segmento.etapa} · ${rango} · ${fila.avance}% de avance`;
     }
 
@@ -269,7 +269,10 @@ function etiquetaDeBarra(fila: FilaCronograma, segmento: Segmento, horario: stri
                             >
                                 <span class="truncate">{{ barra.segmento.etapa }}</span>
                                 <span
-                                    v-if="fila.estado === 'En Curso'"
+                                    v-if="
+                                        fila.estado === 'En Curso' ||
+                                        fila.estado === 'Pendiente de control de calidad'
+                                    "
                                     class="num shrink-0 opacity-90"
                                     >{{ fila.avance }}%</span
                                 >

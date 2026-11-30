@@ -198,7 +198,7 @@ export function claseDeBarra(estado: string, conflicto: boolean): string {
         return 'border border-dashed border-oxide/70 bg-oxide/10 text-oxide';
     }
 
-    if (estado === 'En Curso') {
+    if (estado === 'En Curso' || estado === 'Pendiente de control de calidad') {
         return 'bg-teja text-white';
     }
 
