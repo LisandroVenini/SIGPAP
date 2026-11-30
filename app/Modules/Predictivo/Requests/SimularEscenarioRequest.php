@@ -21,7 +21,7 @@ class SimularEscenarioRequest extends FormRequest
     {
         return [
             'articulo_id' => ['required', 'integer', Rule::exists('articulos', 'id')],
-            'cantidad' => ['required', 'numeric', 'gt:0', 'max:9999999'],
+            'cantidad' => ['required', 'integer', 'min:1', 'max:9999999'],
             'fecha_limite' => ['required', 'date', 'after_or_equal:today'],
         ];
     }

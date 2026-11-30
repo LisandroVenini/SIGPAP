@@ -36,7 +36,7 @@ class StoreParteDiarioRequest extends FormRequest
                     }
                 },
             ],
-            'cantidad' => ['required', 'numeric', 'gt:0', 'max:9999999999.99'],
+            'cantidad' => ['required', 'integer', 'min:1', 'max:9999999999'],
             'observaciones' => ['nullable', 'string', 'max:500'],
         ];
     }

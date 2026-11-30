@@ -282,4 +282,24 @@ class ParteDiarioControllerTest extends TestCase
         $response->assertSessionHasErrors('etapa_id');
         $this->assertDatabaseCount('partes_diarios', 0);
     }
+
+    public function test_a_decimal_quantity_is_rejected_on_a_parte(): void
+    {
+        // Arrange
+        $usuario = $this->usuarioConRol(Rol::SupervisorProduccion);
+        [$orden, $corte] = $this->ordenConHojaDeRuta();
+
+        // Act
+        $response = $this->actingAs($usuario)
+            ->from('/produccion/partes-diarios')
+            ->post("/produccion/ordenes-de-produccion/{$orden->id}/partes", [
+                'etapa_id' => $corte->id,
+                'fecha' => now()->toDateString(),
+                'cantidad' => 2.5,
+            ]);
+
+        // Assert
+        $response->assertSessionHasErrors('cantidad');
+        $this->assertDatabaseCount('partes_diarios', 0);
+    }
 }

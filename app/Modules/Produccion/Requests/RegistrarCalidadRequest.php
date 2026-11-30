@@ -18,7 +18,7 @@ class RegistrarCalidadRequest extends FormRequest
     {
         return [
             'parte_diario_id' => ['nullable', 'integer'],
-            'cantidad_rechazada' => ['required', 'numeric', 'min:0'],
+            'cantidad_rechazada' => ['required', 'integer', 'min:0'],
             'motivo' => ['nullable', 'string', 'max:255'],
         ];
     }

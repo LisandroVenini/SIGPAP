@@ -690,4 +690,41 @@ class OrdenDeProduccionControllerTest extends TestCase
         $response->assertSessionHasErrors('lineas.1.articulo_id');
         $this->assertDatabaseCount('ordenes_de_produccion', 0);
     }
+
+    public function test_decimal_quantities_are_rejected_for_orders(): void
+    {
+        // Arrange
+        $usuario = $this->usuarioConRol(Rol::SupervisorProduccion);
+        $planificacion = PlanificacionDeProduccion::factory()->create();
+        $producto = $this->productoFabricado();
+        $orden = OrdenDeProduccion::factory()->create([
+            'articulo_id' => $producto->id,
+            'estado' => EstadoOrdenProduccion::EnCurso->value,
+        ]);
+
+        // Act
+        $creacion = $this->actingAs($usuario)->post('/produccion/ordenes-de-produccion', [
+            'planificacion_de_produccion_id' => $planificacion->id,
+            'fecha_entrega' => now()->addDays(5)->toDateString(),
+            'modo' => 'todas',
+            'lineas' => [['articulo_id' => $producto->id, 'cantidad' => 5.5]],
+        ]);
+        $creacion->assertSessionHasErrors('lineas.0.cantidad');
+        $modificacion = $this->actingAs($usuario)->put("/produccion/ordenes-de-produccion/{$orden->id}", [
+            'cantidad' => 7.5,
+            'fecha_entrega' => now()->addDays(5)->toDateString(),
+        ]);
+        $modificacion->assertSessionHasErrors('cantidad');
+        $cierre = $this->actingAs($usuario)->post("/produccion/ordenes-de-produccion/{$orden->id}/cerrar", [
+            'unidades_finales' => 9.5,
+        ]);
+        $cierre->assertSessionHasErrors('unidades_finales');
+        $calidad = $this->actingAs($usuario)->post("/produccion/ordenes-de-produccion/{$orden->id}/calidad", [
+            'cantidad_rechazada' => 1.5,
+        ]);
+        $calidad->assertSessionHasErrors('cantidad_rechazada');
+
+        // Assert
+        $this->assertDatabaseCount('ordenes_de_produccion', 1);
+    }
 }

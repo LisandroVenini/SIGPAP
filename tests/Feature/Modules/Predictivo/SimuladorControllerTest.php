@@ -127,4 +127,22 @@ class SimuladorControllerTest extends TestCase
             ->assertRedirect('/predictivo/simulador')
             ->assertSessionHasErrors('articulo_id');
     }
+
+    public function test_a_decimal_quantity_is_rejected_by_the_simulator(): void
+    {
+        // Arrange
+        $producto = $this->productoConRuta();
+
+        // Act
+        $response = $this->actingAs($this->usuarioConRol(Rol::Gerente))
+            ->post('/predictivo/simulador', [
+                'articulo_id' => $producto->id,
+                'cantidad' => 2.5,
+                'fecha_limite' => now()->addDays(10)->toDateString(),
+            ]);
+
+        // Assert
+        $response->assertSessionHasErrors('cantidad');
+        $this->assertSame(0, EscenarioDeSimulacion::query()->count());
+    }
 }
