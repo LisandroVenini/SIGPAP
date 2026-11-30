@@ -52,6 +52,47 @@ class LeadTimePorArticuloQueryTest extends TestCase
         ]);
     }
 
+    public function test_it_exposes_the_80th_percentile_when_there_are_enough_deliveries(): void
+    {
+        $articulo = Articulo::factory()->create();
+        $proveedor = $this->proveedor('Aceros del Sur');
+        $this->desempeno($proveedor, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+        $this->cotizo($proveedor, $articulo);
+
+        $resumen = $this->consulta()->resumen();
+
+        $this->assertSame(8.2, $resumen['por_articulo'][$articulo->id]['lead_time_p80_dias']);
+        $this->assertSame(10, $resumen['por_articulo'][$articulo->id]['entregas']);
+        $this->assertFalse($resumen['por_articulo'][$articulo->id]['p80_aproximado']);
+        $this->assertSame(8.2, $resumen['global_p80']);
+    }
+
+    public function test_it_falls_back_to_the_median_and_says_so_with_few_deliveries(): void
+    {
+        $articulo = Articulo::factory()->create();
+        $proveedor = $this->proveedor('Aceros del Sur');
+        $this->desempeno($proveedor, [2, 4, 9]);
+        $this->cotizo($proveedor, $articulo);
+
+        $fila = $this->consulta()->resumen()['por_articulo'][$articulo->id];
+
+        $this->assertSame(4.0, $fila['lead_time_p80_dias']);
+        $this->assertSame(3, $fila['entregas']);
+        $this->assertTrue($fila['p80_aproximado']);
+    }
+
+    public function test_the_prudent_lead_time_is_unknown_without_deliveries(): void
+    {
+        $articulo = Articulo::factory()->create();
+        $this->cotizo($this->proveedor('Aceros del Sur'), $articulo);
+
+        $resumen = $this->consulta()->resumen();
+
+        $this->assertNull($resumen['por_articulo'][$articulo->id]['lead_time_p80_dias']);
+        $this->assertSame(0, $resumen['por_articulo'][$articulo->id]['entregas']);
+        $this->assertNull($resumen['global_p80']);
+    }
+
     public function test_it_computes_the_median_lead_time_per_supplier_and_article(): void
     {
         $articuloUno = Articulo::factory()->create();
