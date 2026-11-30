@@ -33,10 +33,12 @@ import Cotizacion from './Cotizacion.vue';
 const fechaPrometidaUno = sumarDias(hoyISO(), 3);
 const fechaPrometidaDos = sumarDias(hoyISO(), 1);
 
+const fechaVencimiento = sumarDias(hoyISO(), 10);
+
 const solicitud = {
     solicitud_id: 5,
     proveedor: 'Aceros del Sur',
-    fecha_vencimiento: '2026-11-30',
+    fecha_vencimiento: fechaVencimiento,
     lineas: [
         { articulo_id: 10, articulo: 'Tabla de pino', cantidad_solicitada: 10 },
         { articulo_id: 11, articulo: 'Tornillo', cantidad_solicitada: 25 },
@@ -56,7 +58,7 @@ describe('Portal Cotizacion page', () => {
 
         // Assert
         expect(wrapper.text()).toContain('Aceros del Sur');
-        expect(wrapper.text()).toContain('2026-11-30');
+        expect(wrapper.text()).toContain(fechaVencimiento);
         expect(wrapper.text()).toContain('Tabla de pino');
         expect(wrapper.text()).toContain('Tornillo');
         expect(wrapper.findAll('[data-testid^="precio-"]')).toHaveLength(2);
