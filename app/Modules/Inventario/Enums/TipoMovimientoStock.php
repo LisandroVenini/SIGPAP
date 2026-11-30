@@ -9,6 +9,7 @@ enum TipoMovimientoStock: string
     case Salida = 'Salida';
     case Ajuste = 'Ajuste';
     case AnulacionIngreso = 'Anulación de ingreso';
+    case ProduccionTerminada = 'Producción terminada';
 
     /**
      * @return array<int, string>

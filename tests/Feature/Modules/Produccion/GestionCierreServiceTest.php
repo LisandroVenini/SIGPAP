@@ -6,6 +6,7 @@ use App\Modules\Inventario\Enums\EstadoArticulo;
 use App\Modules\Inventario\Enums\EstadoReserva;
 use App\Modules\Inventario\Enums\OrigenArticulo;
 use App\Modules\Inventario\Enums\TipoArticulo;
+use App\Modules\Inventario\Enums\TipoMovimientoStock;
 use App\Modules\Inventario\Models\Articulo;
 use App\Modules\Inventario\Models\Reserva;
 use App\Modules\Inventario\Services\GestionReservasService;
@@ -151,6 +152,63 @@ class GestionCierreServiceTest extends TestCase
         $this->assertDatabaseHas('eventos_de_auditoria', [
             'accion' => 'cerrar_orden_produccion',
             'usuario_id' => $actor->id,
+        ]);
+    }
+
+    public function test_closing_adds_the_finished_units_to_the_product_stock(): void
+    {
+        // Arrange
+        $actor = $this->actor();
+        $insumo = $this->insumo(['stock_fisico' => 100]);
+        $producto = $this->productoFabricado(['stock_fisico' => 3]);
+        $this->recetaConComponente($producto, $insumo, 2);
+        [$corte, $ensamble] = $this->hojaDeRutaDeDosEtapas($producto);
+        $orden = $this->ordenEnCurso($producto);
+        $parte = ParteDiario::factory()->create([
+            'orden_de_produccion_id' => $orden->id,
+            'etapa_id' => $ensamble->id,
+            'cantidad_conformada' => 10,
+        ]);
+        ControlDeCalidad::factory()->create([
+            'orden_de_produccion_id' => $orden->id,
+            'parte_diario_id' => $parte->id,
+            'cantidad_aprobada' => 10,
+            'cantidad_rechazada' => 0,
+        ]);
+
+        // Act
+        $this->service()->cerrar($actor, $orden, 10, '127.0.0.1');
+
+        // Assert
+        $this->assertSame(13.0, (float) $producto->refresh()->stock_fisico);
+        $this->assertDatabaseHas('movimientos_de_stock', [
+            'articulo_id' => $producto->id,
+            'orden_de_produccion_id' => $orden->id,
+            'tipo' => TipoMovimientoStock::ProduccionTerminada->value,
+            'cantidad' => 10,
+        ]);
+    }
+
+    public function test_a_rejected_close_does_not_touch_the_product_stock(): void
+    {
+        // Arrange
+        $actor = $this->actor();
+        $producto = $this->productoFabricado(['stock_fisico' => 3]);
+        $this->hojaDeRutaDeDosEtapas($producto);
+        $orden = $this->ordenEnCurso($producto);
+
+        // Act
+        try {
+            $this->service()->cerrar($actor, $orden, 10, '127.0.0.1');
+            $this->fail('Closing without a quality control must be rejected.');
+        } catch (ValidationException) {
+        }
+
+        // Assert
+        $this->assertSame(3.0, (float) $producto->refresh()->stock_fisico);
+        $this->assertDatabaseMissing('movimientos_de_stock', [
+            'orden_de_produccion_id' => $orden->id,
+            'tipo' => TipoMovimientoStock::ProduccionTerminada->value,
         ]);
     }
 

@@ -3,6 +3,7 @@
 namespace App\Modules\Produccion\Services;
 
 use App\Modules\Auditoria\Services\AuditoriaService;
+use App\Modules\Inventario\Services\GestionProduccionTerminadaService;
 use App\Modules\Inventario\Services\GestionReservasService;
 use App\Modules\Produccion\Enums\EstadoOrdenProduccion;
 use App\Modules\Produccion\Models\OrdenDeProduccion;
@@ -22,6 +23,7 @@ class GestionCierreService
         private readonly AlertaService $alertas,
         private readonly GestionRecetasService $recetas,
         private readonly GestionReservasService $reservas,
+        private readonly GestionProduccionTerminadaService $produccionTerminada,
         private readonly CalidadQuery $calidad,
         private readonly HojaDeRutaQuery $hojaDeRuta,
         private readonly PartesDiariosQuery $partesDiarios,
@@ -82,6 +84,9 @@ class GestionCierreService
 
             // Whatever was not consumed by the daily parts is no longer needed.
             $this->reservas->liberar($orden->id);
+
+            // The finished units become available stock of the product.
+            $this->produccionTerminada->ingresar($orden->id, $orden->articulo_id, $unidadesFinales);
 
             // A closed order can no longer receive quality controls, so its open
             // quality alert is stale.
