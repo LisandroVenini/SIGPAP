@@ -37,16 +37,31 @@ class GestionCronogramaService
 
     /**
      * @param  Collection<int, OrdenDeSimulacion>|null  $ordenesExtra
+     * @param  int  $posicionExtra  1-based place of the simulated orders in the queue
+     * @param  array<int, int>|null  $ordenDeIds  hypothetical queue order of real orders
      * @return array{inicio: string, hoy: string, dias: int, filas: array<int, array{orden_id:int, producto:string, estado:string, prioridad:int, fecha_entrega:string|null, reubicable:bool, conflicto_entrega:bool, cantidad_requerida:float, etapa_actual:string|null, avance:float, dias_totales:int, etapas: array<int, array{etapa_id:int, etapa:string, inicio:string, fin:string, inicio_en:string, fin_en:string, dias:int, minutos:int, segmentos: array<int, array{inicio:string, fin:string}>, producida:float, plan: array{inicio:string, fin:string}|null}>, historial: array<int, array{prioridad_anterior:int|null, prioridad_nueva:int, motivo:string, detalle:string|null, fecha:string|null, usuario:string|null}>}>}
      */
-    public function proyectar(?Collection $ordenesExtra = null): array
+    public function proyectar(?Collection $ordenesExtra = null, int $posicionExtra = 1, ?array $ordenDeIds = null): array
     {
         $inicio = Carbon::today();
         $ordenes = OrdenDeProduccion::query()->activasEnElCronograma()->get();
 
+        if ($ordenDeIds !== null) {
+            // Hypothetical queue: the listed orders go first, in that order.
+            $posiciones = array_flip($ordenDeIds);
+            $ordenes = $ordenes
+                ->sortBy(fn (OrdenDeProduccion $orden): int => $posiciones[$orden->id] ?? PHP_INT_MAX)
+                ->values();
+        }
+
         if ($ordenesExtra !== null && $ordenesExtra->isNotEmpty()) {
-            // A simulated order jumps the queue: priority 1 wins over the rest.
-            $ordenes = $ordenesExtra->concat($ordenes);
+            // A simulated order takes the requested place in the queue; by
+            // default it jumps ahead of every real order.
+            $indice = max(0, $posicionExtra - 1);
+            $ordenes = $ordenes->take($indice)
+                ->concat($ordenesExtra)
+                ->concat($ordenes->slice($indice))
+                ->values();
         }
 
         $filas = $this->construirFilas($ordenes);

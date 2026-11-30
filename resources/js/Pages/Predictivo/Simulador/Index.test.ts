@@ -12,6 +12,7 @@ const hoisted = vi.hoisted(() => {
             articulo_id: '',
             cantidad: '',
             fecha_limite: '',
+            posicion: 1,
             errors: {} as Record<string, string>,
             processing: false,
             post,
@@ -36,7 +37,11 @@ function props(overrides: Record<string, unknown> = {}) {
     return {
         productos,
         resultado: null,
-        filtros: { articulo_id: null, cantidad: null, fecha_limite: null },
+        cola: [
+            { posicion: 1, orden_id: 7, producto: 'Silla' },
+            { posicion: 2, orden_id: 9, producto: 'Mesa' },
+        ],
+        filtros: { articulo_id: null, cantidad: null, fecha_limite: null, posicion: 1 },
         ...overrides,
     };
 }
@@ -54,6 +59,18 @@ describe('Simulador Predictivo', () => {
         expect(hoisted.post).toHaveBeenCalledWith('/predictivo/simulador', {
             preserveScroll: true,
         });
+    });
+
+    it('lets the user place the simulated order after any real order', () => {
+        const wrapper = mount(Simulador, { props: props() });
+
+        const opciones = wrapper.findAll('[data-testid="posicion"] option');
+
+        expect(opciones).toHaveLength(3);
+        expect(opciones[0].text()).toContain('Al principio');
+        expect(opciones[1].text()).toContain('Después de #7');
+        expect(opciones[2].text()).toContain('Después de #9');
+        expect((opciones[2].element as HTMLOptionElement).value).toBe('3');
     });
 
     it('asks for parameters before showing a result', () => {
@@ -76,6 +93,7 @@ describe('Simulador Predictivo', () => {
                         cantidad: 1,
                         fecha_limite: '2026-11-05',
                         fecha_fin_proyectada: '2026-11-02',
+                        posicion: 1,
                     },
                     retrasos: [
                         {
@@ -108,6 +126,7 @@ describe('Simulador Predictivo', () => {
                         cantidad: 2,
                         fecha_limite: '2026-11-02',
                         fecha_fin_proyectada: '2026-11-03',
+                        posicion: 1,
                     },
                     retrasos: [],
                     impacto_proyectado: 0,

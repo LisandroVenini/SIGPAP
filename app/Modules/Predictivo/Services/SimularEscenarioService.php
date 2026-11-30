@@ -11,8 +11,8 @@ use Carbon\CarbonImmutable;
 /**
  * CU-PRED-04: simulate an urgent order.
  *
- * The module inserts an unsaved priority-1 order into the real projection and
- * compares both schedules. It never touches production: the only write is its
+ * The module inserts an unsaved order into the real projection, at the position
+ * the user picks (the front of the queue by default), and compares both schedules. It never touches production: the only write is its
  * own `EscenarioDeSimulacion`.
  */
 class SimularEscenarioService
@@ -20,14 +20,15 @@ class SimularEscenarioService
     public function __construct(private readonly GestionCronogramaService $cronograma) {}
 
     /**
-     * @return array{escenario_id: int|null, viable: bool, motivo: string|null, pedido: array{articulo_id: int, articulo: string|null, cantidad: float, fecha_limite: string, fecha_fin_proyectada: string|null}, retrasos: array<int, array{orden_id: int, producto: string, fecha_entrega: string|null, dias_retraso: int}>, impacto_proyectado: float}
+     * @return array{escenario_id: int|null, viable: bool, motivo: string|null, pedido: array{articulo_id: int, articulo: string|null, cantidad: float, fecha_limite: string, fecha_fin_proyectada: string|null, posicion: int}, retrasos: array<int, array{orden_id: int, producto: string, fecha_entrega: string|null, dias_retraso: int}>, impacto_proyectado: float}
      */
-    public function simular(int $articuloId, float $cantidad, string $fechaLimite): array
+    public function simular(int $articuloId, float $cantidad, string $fechaLimite, int $posicion = 1): array
     {
         $ficticia = $this->ordenFicticia($articuloId, $cantidad, $fechaLimite);
+        $posicion = max(1, $posicion);
 
         $base = $this->cronograma->proyectar();
-        $simulada = $this->cronograma->proyectar(collect([$ficticia]));
+        $simulada = $this->cronograma->proyectar(collect([$ficticia]), $posicion);
 
         $filaPedido = collect($simulada['filas'])->firstWhere('orden_id', $ficticia->id);
         $finPedido = $filaPedido !== null ? $this->fechaFin($filaPedido) : null;
@@ -43,6 +44,7 @@ class SimularEscenarioService
                     'cantidad' => $cantidad,
                     'fecha_limite' => $fechaLimite,
                     'fecha_fin_proyectada' => null,
+                    'posicion' => $posicion,
                 ],
                 'retrasos' => [],
                 'impacto_proyectado' => 0.0,
@@ -90,7 +92,7 @@ class SimularEscenarioService
             'articulo_id' => $articuloId,
             'cantidad_ficticia' => $cantidad,
             'fecha_limite' => $fechaLimite,
-            'prioridad' => 1,
+            'prioridad' => $posicion,
             'impacto_proyectado' => round($impacto, 2),
         ]);
 
@@ -104,10 +106,28 @@ class SimularEscenarioService
                 'cantidad' => $cantidad,
                 'fecha_limite' => $fechaLimite,
                 'fecha_fin_proyectada' => $finPedido->toDateString(),
+                'posicion' => $posicion,
             ],
             'retrasos' => $retrasos,
             'impacto_proyectado' => round($impacto, 2),
         ];
+    }
+
+    /**
+     * The real queue the simulated order can be placed in, front to back.
+     *
+     * @return array<int, array{posicion: int, orden_id: int, producto: string}>
+     */
+    public function cola(): array
+    {
+        return collect($this->cronograma->proyectar()['filas'])
+            ->values()
+            ->map(fn (array $fila, int $indice): array => [
+                'posicion' => $indice + 1,
+                'orden_id' => (int) $fila['orden_id'],
+                'producto' => (string) $fila['producto'],
+            ])
+            ->all();
     }
 
     private function ordenFicticia(int $articuloId, float $cantidad, string $fechaLimite): OrdenDeSimulacion

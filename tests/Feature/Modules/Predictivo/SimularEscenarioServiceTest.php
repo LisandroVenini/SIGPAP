@@ -90,6 +90,37 @@ class SimularEscenarioServiceTest extends TestCase
         $this->assertSame('2026-11-05', $escenario->fecha_limite->toDateString());
     }
 
+    public function test_it_places_the_order_after_the_first_ones_and_only_delays_the_following(): void
+    {
+        $producto = $this->productoConRuta();
+        $primera = $this->ordenEnCola($producto);
+        $segunda = $this->ordenEnCola($producto);
+        $segunda->update(['prioridad_actual' => 2]);
+        $tercera = $this->ordenEnCola($producto);
+        $tercera->update(['prioridad_actual' => 3]);
+
+        $resultado = $this->servicio()->simular($producto->id, 1, '2026-11-30', 3);
+
+        $this->assertSame(3, $resultado['pedido']['posicion']);
+        $this->assertSame('2026-11-04', $resultado['pedido']['fecha_fin_proyectada']);
+        $this->assertSame([$tercera->id], array_column($resultado['retrasos'], 'orden_id'));
+        $this->assertSame(3, EscenarioDeSimulacion::query()->findOrFail($resultado['escenario_id'])->prioridad);
+        $this->assertNotContains($primera->id, array_column($resultado['retrasos'], 'orden_id'));
+    }
+
+    public function test_it_lists_the_real_queue_to_pick_a_position(): void
+    {
+        $producto = $this->productoConRuta();
+        $primera = $this->ordenEnCola($producto);
+        $segunda = $this->ordenEnCola($producto);
+        $segunda->update(['prioridad_actual' => 2]);
+
+        $cola = $this->servicio()->cola();
+
+        $this->assertSame([$primera->id, $segunda->id], array_column($cola, 'orden_id'));
+        $this->assertSame([1, 2], array_column($cola, 'posicion'));
+    }
+
     public function test_it_does_not_modify_the_real_schedule(): void
     {
         $producto = $this->productoConRuta();

@@ -40,6 +40,7 @@ class SimuladorController
             (int) $datos['articulo_id'],
             (float) $datos['cantidad'],
             (string) $datos['fecha_limite'],
+            (int) ($datos['posicion'] ?? 1),
         );
 
         return Inertia::render('Predictivo/Simulador/Index', $this->payload($resultado, $datos));
@@ -55,10 +56,12 @@ class SimuladorController
         return [
             'productos' => $this->articulos->productosTerminadosFabricados()->values()->all(),
             'resultado' => $resultado,
+            'cola' => $this->simulador->cola(),
             'filtros' => [
                 'articulo_id' => $filtros['articulo_id'] ?? null,
                 'cantidad' => $filtros['cantidad'] ?? null,
                 'fecha_limite' => $filtros['fecha_limite'] ?? null,
+                'posicion' => $filtros['posicion'] ?? 1,
             ],
         ];
     }

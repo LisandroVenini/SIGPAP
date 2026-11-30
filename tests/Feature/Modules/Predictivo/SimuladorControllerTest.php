@@ -113,6 +113,31 @@ class SimuladorControllerTest extends TestCase
         $this->assertSame(1, EscenarioDeSimulacion::query()->count());
     }
 
+    public function test_it_simulates_at_the_chosen_queue_position(): void
+    {
+        $producto = $this->productoConRuta();
+        $existente = OrdenDeProduccion::factory()->create([
+            'articulo_id' => $producto->id,
+            'estado' => 'Pendiente de asignación',
+            'cantidad_requerida' => 1,
+            'fecha_entrega' => now()->addDays(30)->toDateString(),
+        ]);
+
+        $this->actingAs($this->usuarioConRol(Rol::Gerente))
+            ->post('/predictivo/simulador', [
+                'articulo_id' => $producto->id,
+                'cantidad' => 1,
+                'fecha_limite' => '2026-11-05',
+                'posicion' => 2,
+            ])
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('resultado.pedido.posicion', 2)
+                ->has('resultado.retrasos', 0)
+                ->where('cola.0.orden_id', $existente->id)
+            );
+    }
+
     public function test_it_rejects_an_article_that_is_not_a_manufactured_finished_product(): void
     {
         $insumo = Articulo::factory()->create(['tipo' => TipoArticulo::MateriaPrima->value]);

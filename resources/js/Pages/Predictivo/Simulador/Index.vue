@@ -26,6 +26,7 @@ interface Resultado {
         cantidad: number;
         fecha_limite: string;
         fecha_fin_proyectada: string | null;
+        posicion: number;
     };
     retrasos: Retraso[];
     impacto_proyectado: number;
@@ -35,11 +36,19 @@ interface Filtros {
     articulo_id: number | string | null;
     cantidad: number | string | null;
     fecha_limite: string | null;
+    posicion: number | string | null;
+}
+
+interface OrdenEnCola {
+    posicion: number;
+    orden_id: number;
+    producto: string;
 }
 
 const props = defineProps<{
     productos: Producto[];
     resultado: Resultado | null;
+    cola: OrdenEnCola[];
     filtros: Filtros;
 }>();
 
@@ -47,6 +56,7 @@ const form = useForm({
     articulo_id: props.filtros.articulo_id ?? '',
     cantidad: props.filtros.cantidad ?? '',
     fecha_limite: props.filtros.fecha_limite ?? '',
+    posicion: props.filtros.posicion ?? 1,
 });
 
 function simular(): void {
@@ -61,9 +71,9 @@ function motivoInviable(resultado: Resultado): string {
 </script>
 
 <template>
-    <Head title="Simulador Predictivo" />
-
     <AppLayout title="Simulador Predictivo">
+        <Head title="Simulador Predictivo" />
+
         <div class="space-y-6 p-6">
             <header>
                 <h1 class="text-2xl font-semibold text-pine">Simulador Predictivo</h1>
@@ -121,6 +131,27 @@ function motivoInviable(resultado: Resultado): string {
                         </span>
                     </label>
 
+                    <label class="flex flex-col gap-1 text-sm text-steel">
+                        Posición en la cola
+                        <select
+                            v-model="form.posicion"
+                            data-testid="posicion"
+                            class="rounded-md border border-hairline px-2 py-1.5 text-sm"
+                        >
+                            <option :value="1">Al principio (antes de todas)</option>
+                            <option
+                                v-for="orden in cola"
+                                :key="orden.orden_id"
+                                :value="orden.posicion + 1"
+                            >
+                                Después de #{{ orden.orden_id }} · {{ orden.producto }}
+                            </option>
+                        </select>
+                        <span v-if="form.errors.posicion" class="text-xs text-oxide">
+                            {{ form.errors.posicion }}
+                        </span>
+                    </label>
+
                     <div class="flex items-end">
                         <button
                             type="submit"
@@ -162,7 +193,8 @@ function motivoInviable(resultado: Resultado): string {
                     <p class="mt-1 text-sm text-steel">
                         <template v-if="resultado.viable">
                             El pedido se proyecta para el
-                            {{ resultado.pedido.fecha_fin_proyectada }}.
+                            {{ resultado.pedido.fecha_fin_proyectada }}, en la posición
+                            {{ resultado.pedido.posicion }} de la cola.
                         </template>
                         <template v-else>
                             {{ motivoInviable(resultado) }}
