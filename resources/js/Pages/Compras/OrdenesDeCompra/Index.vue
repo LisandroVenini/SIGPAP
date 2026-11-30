@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
 import DatePicker from '@/Components/DatePicker.vue';
@@ -81,11 +81,6 @@ interface LineaForm {
     precio_pactado: number | '';
 }
 
-type SharedProps = {
-    flash: { success: string | null };
-    errors: Record<string, string>;
-};
-
 interface FiltrosOrdenes {
     numero_oc: string;
     estado: string;
@@ -101,8 +96,6 @@ const props = defineProps<{
     articulos: Articulo[];
     estados: string[];
 }>();
-
-const page = usePage<SharedProps>();
 
 const filtros = ref<FiltrosOrdenes>({
     numero_oc: '',
@@ -344,20 +337,6 @@ function labelDePagina(label: string): string {
                 >
                     Emitir OC
                 </button>
-            </div>
-
-            <div
-                v-if="page.props.flash.success"
-                class="rounded-control border border-pine/20 bg-pine-wash px-4 py-2.5 text-sm text-pine"
-            >
-                {{ page.props.flash.success }}
-            </div>
-
-            <div
-                v-if="page.props.errors.solicitud"
-                class="rounded-control border border-oxide/20 bg-oxide/5 px-4 py-2.5 text-sm text-oxide"
-            >
-                {{ page.props.errors.solicitud }}
             </div>
 
             <form
