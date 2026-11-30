@@ -1,0 +1,100 @@
+# Ajustes de la revisión del sistema (Producción, Inventario, Predictivo)
+
+Objetivo: resolver las observaciones de `Obsidian/Trabajo Final/7-Observaciones/Cosas a modificar.md` más los hallazgos derivados. Branch: `feat/ajustes-post-revision` (a crear). Delivery: `ask-on-risk`. Tests: `php artisan test --compact` y `npm run test:js`.
+
+## Specs
+
+### S1 — Filtros
+"Arreglar todos los filtros: que la busqueda no difiera de mayusuclas o minusculas, que no haga falta tocar el boton filtar para que filtre"
+
+### S2 — Toast
+"Todos los mensajes de exito y demas deben cambiar a un componente toast que se muestre y se esconda."
+
+### S3 — Enteros
+"Todos los input de numeros que no van a tener decimales necesitamos que sean enteros". Supuesto: los insumos con unidad continua (m², kg, litros) conservan decimales; decide la unidad de medida.
+
+### S4 — Estados de la orden
+"falta estado de "pendiente de asignacion" o algo por el estilo, sino no se entiende cuando falta asignas recursos"
+"falta estado de "pendiente de control de calidad" cuando se terminan todas las etapas de produccion y solo queda el control de calidad"
+
+### S5 — Etapa ↔ maquinaria
+"Esta faltando asignar que maquinaria se utiliza en que etapa, una relacion entre etapas y maquinaria en la bd."
+- Una orden no puede iniciar sin tener asignadas las maquinarias para cada una de sus etapas.
+- En el parte diario, al seleccionar la etapa solo se muestra la maquinaria de esa etapa.
+- "etapa sin maquinaria no se puede registrar" — aclarado: se refiere al parte diario (L2).
+
+### S6 — Barra de avance
+"La barra de estado de avance de la orden de produccion debe ser porcentual y dividirse por la cantidad de etapas que tiene la orden y cuantas unidades tiene"
+
+### S7 — Cierre de orden
+"El input al cerrar la orden de produccion debe ser entero positivo"
+
+### S8 — Control de calidad
+"La interfaz del control de calidad debe cambiar [...] Necesitamos que sea al revez, que sea facil registar sin rechazos y si necesita seleccione para cargar rechazos."
+El control sigue siendo por orden y por etapa (L2). Solo cambia la interfaz.
+
+### S9 — Orden omitida sin explicación
+"me la omitio sin dar alertas, solo salto un aviso que decia "Creadas: 0, pendientes por insumos: 0, omitidas: 1" sin darme explicacion de porque no se podria crear esa orden"
+Caso: 415 banquetas alta eucalipto, con el stock que el usuario calculó suficiente, para dentro de 4 días y de 2 semanas. Hay que reproducirlo y corregir la causa.
+
+### S10 — Insumos faltantes visibles
+"Que deje ver que productos faltan en el estado pendiente por insumos orden de produccion"
+
+### S11 — Parte diario
+"la cantidad debe ser entero real y no decimal"
+"No tiene que poder dejar seleccionar etapas que ya se terminaron. Una vez que se terminen todas las etapas de la orden ya no debe figurar para poder registrarle partes diarios"
+
+### S12 — Cronograma
+Copiar la UI de Stitch (P-09): órdenes, etapas, pendientes de insumo, asignadas, atrasadas; filtro por horas como el tablero predictivo.
+"Que en el gantt solo salgan las ordenes de produccion basadas en el filtro aplicado"
+"Que el cronograma del produccion sea correlativo al de analisis predictivo"
+
+### S13 — Stock del producto terminado
+"Al terminar una orden de produccion de un producto terminado no se suma al stock"
+
+### S14 — Simulador (UI)
+Copiar la UI de Stitch (BI-03 v2): Gantt con dónde entraría la orden y cómo se moverían las demás.
+
+### S15 — Tablero predictivo (UI)
+Copiar la UI de Stitch (BI-02): etapas y órdenes con porcentajes, días de retraso, cuellos de botella.
+
+### S16 — Recomendaciones del motor
+"adelantar x orden de produccion a tal dia para mitigar x dias de retraso o cosas asi"
+
+### S17 — Posición de la orden simulada
+"el usuario [...] pueda tomar la decision de no crear la orden simulada al principio, sino por ejemplo dejar las siguientes 2 ordenes como estan y crearla como tercer orden"
+
+### Propuestas del asistente (pendientes de aprobación del usuario)
+- P-A: el parte diario no admite más unidades que las pendientes de la etapa.
+- P-B: datos de demo de 1–2 meses (P9 de `modulo-predictivo.md`).
+- P-C: cerrar el refactor de seeders (`ProduccionBaseSeeder`) y sembrar la relación etapa ↔ maquinaria.
+- P-D: corregir `docs/README.md` (Predictivo figura como no implementado).
+
+## Tasks
+
+- [x] A1 — S13: sumar al stock el producto terminado al cerrar la orden, vía `GestionProduccionTerminadaService` (Inventario) y movimiento de tipo `Producción terminada`. Inline. Commit `3f65037`.
+- [~] A2 — S9, S10: backend hecho (commit `9c89b68`): el aviso de alta lista los insumos faltantes, el listado expone `insumos_faltantes` y el mensaje de reanudación nombra los insumos. Front hecho pero sin commitear: componente `Components/Produccion/InsumosFaltantes.vue`, bloqueado por el límite de payload de gga con `Index.vue` (ver L6). Inline.
+- [x] A3 — S9: reproducido contra la base de desarrollo. No es un tema de plazos: para 415 unidades hacen falta 207,5 L de barniz (disponible 54,5), 498 m² de tabla (disponible 486,8) y 4.980 tornillos (disponible 4.868); la reserva es todo o nada y el modo "solo disponibles" descartaba la orden sin explicar. Resuelto por A2. Sin código propio.
+- [ ] B1 — S1: filtros `ilike` y filtrado en vivo. Inline.
+- [ ] B2 — S2: componente toast global alimentado por el flash. Inline.
+- [ ] B3 — S3, S7, S11: enteros en front y Form Requests según la unidad. Inline.
+- [ ] C1 — S5: relación etapa ↔ maquinaria (migración nueva) y reglas de inicio y parte diario. Inline.
+- [ ] C2 — S4: estados nuevos de la orden y revisión de consumidores del estado. Inline.
+- [ ] C3 — S8: interfaz de calidad invertida. Inline.
+- [ ] C4 — S6: barra de avance proporcional. Inline.
+- [ ] C5 — S11: etapas y órdenes terminadas fuera del parte diario. Inline.
+- [ ] D1 — S12: cronograma desde Stitch P-09.
+- [ ] D2 — S15: tablero desde Stitch BI-02.
+- [ ] D3 — S14: simulador desde Stitch BI-03 v2.
+- [ ] E1 — S16: recomendaciones por búsqueda de reordenamientos sobre la proyección actual.
+- [ ] E2 — S17: elegir la posición de la orden simulada.
+
+## Log
+
+- **L1** (pedido del usuario, verbatim): "comencemos generando un plan para hacer todas esas modificaciones y demas que capaz me saltee en esos modulos y a vos se te ocurren"
+- **L2** (2026-11-30, correcciones del usuario, verbatim): "el control de calidad no va a ser solol al finalizar toda la orden, eso va a seguir como esta ahora que se puede hacer por orden y por etapa." / "Sobre tu pregunta, se refiere al parte diario." / "Los datos que hay en la base de datos no son importante, son datos de prueba asi que no te preocupes por borrarlos y eso"
+- **L3** (hallazgos, verificados en código): `GestionCierreService::cerrar` no registra ingreso de stock (S13). `GestionOrdenesDeProduccionService::crear` en modo "solo disponibles" borra la orden y suma `omitidas` sin guardar los faltantes que `GestionReservasService::reservar` ya calcula (S9).
+- **L4** (consecuencia de L2): al ser datos de prueba, C1 y C2 no migran datos; se regenera con seeders. Por eso P-C es prerrequisito: sin la relación etapa ↔ maquinaria sembrada, ninguna orden de demo puede iniciar.
+- **L5** (A3, diagnóstico): con el stock actual el máximo producible de banqueta alta eucalipto es 119 unidades, limitado por el barniz (54,5 L / 0,5 L). La receta es 0,5 L barniz + 1,2 m² tabla + 12 tornillos por unidad.
+- **L6** (bloqueo): `gga` falla con `Argument list too long` al revisar `resources/js/Pages/Produccion/OrdenesDeProduccion/Index.vue` (80 KB): el payload manda el archivo entero más `AGENTS.md` como un único argumento y supera `MAX_ARG_STRLEN` (128 KB). Sacar el bloque nuevo a un componente no alcanzó. Pendiente decisión: partir la página en componentes o saltear el hook solo para ese commit.
+- **L7** (higiene): el hook `gga` contamina el índice con blobs inexistentes aun con PASSED; remedio documentado en Engram #801: `git read-tree HEAD`, volver a stagear el slice y commitear con la cache.
