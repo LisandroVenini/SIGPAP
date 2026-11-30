@@ -3,6 +3,7 @@ import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
 import { confirmar } from '@/composables/useConfirm';
+import { useFiltrosEnVivo } from '@/composables/useFiltrosEnVivo';
 
 interface Condicion {
     clave: string;
@@ -86,6 +87,8 @@ function filtrar(): void {
         { preserveState: true, preserveScroll: true, replace: true },
     );
 }
+
+useFiltrosEnVivo(() => [busca.value, modulo.value], filtrar);
 
 function abrirCrear(): void {
     editando.value = null;
