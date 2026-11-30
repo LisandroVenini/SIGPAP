@@ -27,6 +27,7 @@ class GestionCalidadService
         private readonly PartesDiariosQuery $partesDiarios,
         private readonly UsuariosService $usuarios,
         private readonly AlertaService $alertas,
+        private readonly GestionEstadoDeProduccionService $estadoDeProduccion,
     ) {}
 
     public function puedeGestionar(Usuario $actor): bool
@@ -45,9 +46,9 @@ class GestionCalidadService
         return DB::transaction(function () use ($actor, $orden, $parteDiarioId, $rechazadas, $motivo, $direccionIp): ControlDeCalidad {
             $orden = OrdenDeProduccion::query()->whereKey($orden->getKey())->lockForUpdate()->firstOrFail();
 
-            if ($orden->estado !== EstadoOrdenProduccion::EnCurso->value) {
+            if (! in_array($orden->estado, EstadoOrdenProduccion::enProduccion(), true)) {
                 throw ValidationException::withMessages([
-                    'estado' => 'La orden debe estar En Curso para registrar un control de calidad.',
+                    'estado' => 'La orden debe estar En Curso o Pendiente de control de calidad para registrar un control de calidad.',
                 ]);
             }
 
@@ -142,6 +143,8 @@ class GestionCalidadService
                 ControlDeCalidad::class,
                 $control->id,
             );
+
+            $this->estadoDeProduccion->sincronizar($actor, $orden, $direccionIp);
 
             return $control;
         });

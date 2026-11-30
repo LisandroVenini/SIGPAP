@@ -32,6 +32,7 @@ class GestionPartesDiariosService
         private readonly AvancePorEtapasQuery $avancePorEtapas,
         private readonly GestionArticulosService $articulos,
         private readonly CalidadQuery $calidad,
+        private readonly GestionEstadoDeProduccionService $estadoDeProduccion,
     ) {}
 
     public function puedeGestionar(Usuario $actor): bool
@@ -236,6 +237,8 @@ class GestionPartesDiariosService
                 ParteDiario::class,
                 $parte->id,
             );
+
+            $this->estadoDeProduccion->sincronizar($actor, $orden, $direccionIp);
 
             return $parte;
         });

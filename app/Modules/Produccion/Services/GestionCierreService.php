@@ -46,9 +46,9 @@ class GestionCierreService
         DB::transaction(function () use ($actor, $orden, $unidadesFinales, $direccionIp): void {
             $orden = OrdenDeProduccion::query()->whereKey($orden->getKey())->lockForUpdate()->firstOrFail();
 
-            if ($orden->estado !== EstadoOrdenProduccion::EnCurso->value) {
+            if (! in_array($orden->estado, EstadoOrdenProduccion::enProduccion(), true)) {
                 throw ValidationException::withMessages([
-                    'estado' => 'La orden debe estar En Curso para cerrarse.',
+                    'estado' => 'La orden debe estar En Curso o Pendiente de control de calidad para cerrarse.',
                 ]);
             }
 
@@ -78,6 +78,7 @@ class GestionCierreService
             }
 
             $cantidadProducidaAnterior = (float) $orden->cantidad_producida;
+            $estadoAnterior = $orden->estado;
 
             $orden->estado = EstadoOrdenProduccion::Cerrada->value;
             $orden->cantidad_producida = $unidadesFinales;
@@ -98,7 +99,7 @@ class GestionCierreService
                 $actor->id,
                 'cerrar_orden_produccion',
                 [
-                    'estado' => EstadoOrdenProduccion::EnCurso->value,
+                    'estado' => $estadoAnterior,
                     'cantidad_producida' => $cantidadProducidaAnterior,
                 ],
                 [

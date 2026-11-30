@@ -23,7 +23,7 @@ class OrdenDeProduccionFactory extends Factory
         return [
             'articulo_id' => ArticuloFactory::new(),
             'planificacion_de_produccion_id' => PlanificacionDeProduccionFactory::new(),
-            'estado' => 'Pendiente',
+            'estado' => 'Pendiente de asignación',
             'cantidad_requerida' => 10,
             'fecha_entrega' => now()->addWeek(),
             'fecha_inicio' => null,
