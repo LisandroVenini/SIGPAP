@@ -56,6 +56,9 @@ class RecomendacionController
 
         $this->gestion->aplicar($actor, $recomendacion, $request->validated(), $request->ip());
 
+        // Applying changes the data the others were calculated on.
+        $this->generador->generar();
+
         return back()->with('success', 'Recomendación aplicada.');
     }
 

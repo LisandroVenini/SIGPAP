@@ -68,9 +68,11 @@ class GestionRecomendacionesServiceTest extends TestCase
                 $this->prueba->registrarAplicacion($recomendacion->id, $datos);
             }
         });
-        $this->app->tag(['prueba.aplicador'], 'recomendaciones.aplicadores');
 
-        return $this->app->make(GestionRecomendacionesService::class);
+        // Explicit parameters so the real appliers do not shadow the fake one.
+        return $this->app->make(GestionRecomendacionesService::class, [
+            'aplicadores' => [$this->app->make('prueba.aplicador')],
+        ]);
     }
 
     public function firmaVigente(): ?string

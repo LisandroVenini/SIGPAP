@@ -12,6 +12,7 @@ use Database\Seeders\ParametroGlobalSeeder;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -24,6 +25,8 @@ class RecomendacionControllerTest extends TestCase
         parent::setUp();
 
         $this->seed([RoleSeeder::class, PermissionSeeder::class, ParametroGlobalSeeder::class]);
+        // The page regenerates stale data; mark it fresh so the factory rows stay as they are.
+        Cache::put('recomendaciones.ultima_generacion', now()->getTimestamp());
     }
 
     private function usuarioConRol(Rol $rol): Usuario
