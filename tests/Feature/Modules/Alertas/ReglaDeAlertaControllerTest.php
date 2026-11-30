@@ -137,6 +137,27 @@ class ReglaDeAlertaControllerTest extends TestCase
         $this->assertDatabaseHas('reglas_de_alerta', ['modulo' => 'Produccion']);
     }
 
+    public function test_the_alert_management_permission_allows_any_module_without_a_role(): void
+    {
+        // Arrange
+        $usuario = $this->usuarioConRol(Rol::EncargadoStock);
+        $usuario->syncRoles([]);
+        $usuario->givePermissionTo('alertas.gestionar');
+        $payload = $this->payload(
+            'orden_por_vencer',
+            ['dias' => 2, 'avance_maximo' => 100],
+            [Rol::SupervisorProduccion],
+        );
+        $payload['mensaje'] = 'La orden {{orden}} de {{producto}} vence el {{fecha_entrega}}.';
+
+        // Act
+        $response = $this->actingAs($usuario)->post('/alertas/reglas', $payload);
+
+        // Assert
+        $response->assertRedirect();
+        $this->assertDatabaseHas('reglas_de_alerta', ['modulo' => 'Produccion', 'creada_por' => $usuario->id]);
+    }
+
     public function test_conditions_outside_the_allowed_range_are_rejected(): void
     {
         // Arrange

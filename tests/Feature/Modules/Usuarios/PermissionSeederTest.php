@@ -3,9 +3,11 @@
 namespace Tests\Feature\Modules\Usuarios;
 
 use App\Modules\Usuarios\Enums\Rol;
+use App\Shared\Alertas\Enums\ModuloDeAlerta;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -40,5 +42,22 @@ class PermissionSeederTest extends TestCase
         $this->assertTrue($gerente->hasPermissionTo('produccion.gestionar'));
         $this->assertFalse($gerente->hasPermissionTo('inventario.gestionar'));
         $this->assertFalse($gerente->hasPermissionTo('compras.gestionar'));
+    }
+
+    public function test_every_permission_an_alert_module_asks_for_exists_after_seeding(): void
+    {
+        // Arrange
+        $this->seed(RoleSeeder::class);
+
+        // Act
+        $this->seed(PermissionSeeder::class);
+
+        // Assert
+        foreach (ModuloDeAlerta::cases() as $modulo) {
+            $this->assertTrue(
+                Permission::query()->where('name', $modulo->permiso())->where('guard_name', 'web')->exists(),
+                "Permission {$modulo->permiso()} of the {$modulo->value} alert module is not seeded.",
+            );
+        }
     }
 }

@@ -40,7 +40,9 @@ class ReglaDeAlertaPolicy
 
     private function puedeGestionarModulo(Usuario $usuario, ModuloDeAlerta $modulo): bool
     {
-        return $this->esAdminOGerente($usuario) || $usuario->can($modulo->permiso());
+        return $this->esAdminOGerente($usuario)
+            || $usuario->can('alertas.gestionar')
+            || $usuario->can($modulo->permiso());
     }
 
     private function esAdminOGerente(Usuario $usuario): bool

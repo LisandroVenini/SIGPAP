@@ -44,12 +44,17 @@ class PermissionSeeder extends Seeder
             'guard_name' => 'web',
         ]);
 
+        $usuarios = Permission::firstOrCreate([
+            'name' => 'usuarios.gestionar',
+            'guard_name' => 'web',
+        ]);
+
         $predictivoSimular = Permission::firstOrCreate([
             'name' => 'predictivo.simular',
             'guard_name' => 'web',
         ]);
 
-        Role::findByName(Rol::Administrador->value, 'web')->givePermissionTo([$inventario, $produccion, $compras, $auditoria, $alertas, $predictivo, $predictivoSimular]);
+        Role::findByName(Rol::Administrador->value, 'web')->givePermissionTo([$inventario, $produccion, $compras, $usuarios, $auditoria, $alertas, $predictivo, $predictivoSimular]);
         Role::findByName(Rol::Gerente->value, 'web')->givePermissionTo([$produccion, $auditoria, $alertas, $predictivo, $predictivoSimular]);
         Role::findByName(Rol::EncargadoStock->value, 'web')->givePermissionTo($inventario);
         Role::findByName(Rol::SupervisorProduccion->value, 'web')->givePermissionTo($produccion);
