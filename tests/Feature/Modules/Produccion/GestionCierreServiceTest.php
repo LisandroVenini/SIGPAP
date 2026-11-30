@@ -189,6 +189,37 @@ class GestionCierreServiceTest extends TestCase
         ]);
     }
 
+    public function test_resume_summary_names_the_supplies_that_fall_short(): void
+    {
+        // Arrange
+        $insumo = $this->insumo(['descripcion' => 'Barniz poliuretánico']);
+
+        // Act
+        $resumen = $this->service()->resumirReanudacion([
+            'estado' => EstadoOrdenProduccion::PendientePorInsumos->value,
+            'faltantes' => [$insumo->id => 12.5],
+        ]);
+
+        // Assert
+        $this->assertFalse($resumen['reanudada']);
+        $this->assertStringContainsString('No hay stock suficiente para reanudar', $resumen['mensaje']);
+        $this->assertStringContainsString('12,5', $resumen['mensaje']);
+        $this->assertStringContainsString('Barniz poliuretánico', $resumen['mensaje']);
+        $this->assertStringNotContainsString("#{$insumo->id}", $resumen['mensaje']);
+    }
+
+    public function test_resume_summary_confirms_an_order_that_could_resume(): void
+    {
+        // Act
+        $resumen = $this->service()->resumirReanudacion([
+            'estado' => EstadoOrdenProduccion::EnCurso->value,
+            'faltantes' => [],
+        ]);
+
+        // Assert
+        $this->assertSame(['reanudada' => true, 'mensaje' => 'Orden reanudada.'], $resumen);
+    }
+
     public function test_a_rejected_close_does_not_touch_the_product_stock(): void
     {
         // Arrange

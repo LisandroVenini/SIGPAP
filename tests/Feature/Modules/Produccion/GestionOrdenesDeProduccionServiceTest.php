@@ -112,7 +112,7 @@ class GestionOrdenesDeProduccionServiceTest extends TestCase
         );
 
         // Assert
-        $this->assertSame(['creadas' => 1, 'pendientes' => 0, 'omitidas' => 0], $resultado);
+        $this->assertSame(['creadas' => 1, 'pendientes' => 0, 'omitidas' => 0, 'detalle_omitidas' => []], $resultado);
         $this->assertDatabaseHas('ordenes_de_produccion', [
             'articulo_id' => $producto->id,
             'estado' => EstadoOrdenProduccion::Pendiente->value,
@@ -157,7 +157,7 @@ class GestionOrdenesDeProduccionServiceTest extends TestCase
         );
 
         // Assert
-        $this->assertSame(['creadas' => 0, 'pendientes' => 1, 'omitidas' => 0], $resultado);
+        $this->assertSame(['creadas' => 0, 'pendientes' => 1, 'omitidas' => 0, 'detalle_omitidas' => []], $resultado);
         $this->assertDatabaseHas('ordenes_de_produccion', [
             'articulo_id' => $producto->id,
             'estado' => EstadoOrdenProduccion::PendientePorInsumos->value,
@@ -194,9 +194,80 @@ class GestionOrdenesDeProduccionServiceTest extends TestCase
         );
 
         // Assert
-        $this->assertSame(['creadas' => 0, 'pendientes' => 0, 'omitidas' => 1], $resultado);
+        $this->assertSame(1, $resultado['omitidas']);
+        $this->assertSame(0, $resultado['creadas']);
+        $this->assertSame(0, $resultado['pendientes']);
         $this->assertDatabaseCount('ordenes_de_produccion', 0);
         $this->assertDatabaseMissing('eventos_de_auditoria', ['accion' => 'crear_orden_produccion']);
+    }
+
+    public function test_omitted_order_explains_which_supplies_are_missing(): void
+    {
+        // Arrange
+        $actor = $this->actor();
+        $planificacion = $this->planificacion();
+        $insumo = $this->insumo(['stock_fisico' => 20]);
+        $producto = $this->productoFabricado();
+        $this->recetaConComponente($producto, $insumo, 10);
+
+        AsignacionDeEtapa::factory()->create([
+            'articulo_id' => $producto->id,
+            'etapa_id' => Etapa::factory()->create()->id,
+            'orden' => 1,
+        ]);
+
+        // Act
+        $resultado = $this->service()->crear(
+            $actor,
+            $planificacion->id,
+            '2026-11-15',
+            [['articulo_id' => $producto->id, 'cantidad' => 5]],
+            ModoDeAltaOrden::SoloDisponibles,
+            '127.0.0.1'
+        );
+
+        // Assert
+        $this->assertCount(1, $resultado['detalle_omitidas']);
+        $omitida = $resultado['detalle_omitidas'][0];
+        $this->assertSame($producto->descripcion, $omitida['producto']);
+        $this->assertSame(5.0, $omitida['cantidad']);
+        $this->assertSame($insumo->descripcion, $omitida['faltantes'][0]['articulo']);
+        $this->assertSame(30.0, $omitida['faltantes'][0]['falta']);
+    }
+
+    public function test_listing_shows_the_missing_supplies_of_orders_pending_for_them(): void
+    {
+        // Arrange
+        $actor = $this->actor();
+        $planificacion = $this->planificacion();
+        $insumo = $this->insumo(['stock_fisico' => 20]);
+        $producto = $this->productoFabricado();
+        $this->recetaConComponente($producto, $insumo, 10);
+
+        AsignacionDeEtapa::factory()->create([
+            'articulo_id' => $producto->id,
+            'etapa_id' => Etapa::factory()->create()->id,
+            'orden' => 1,
+        ]);
+
+        $this->service()->crear(
+            $actor,
+            $planificacion->id,
+            '2026-11-15',
+            [['articulo_id' => $producto->id, 'cantidad' => 5]],
+            ModoDeAltaOrden::Todas,
+            '127.0.0.1'
+        );
+
+        // Act
+        $orden = $this->service()->listar()->items()[0];
+
+        // Assert
+        $this->assertSame(EstadoOrdenProduccion::PendientePorInsumos->value, $orden['estado']);
+        $this->assertSame(
+            [['articulo' => $insumo->descripcion, 'unidad' => $insumo->unidadDeMedida?->nombre, 'falta' => 30.0]],
+            $orden['insumos_faltantes'],
+        );
     }
 
     public function test_rejects_product_without_recipe(): void

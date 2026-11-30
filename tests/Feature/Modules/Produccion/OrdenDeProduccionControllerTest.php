@@ -204,6 +204,11 @@ class OrdenDeProduccionControllerTest extends TestCase
 
         // Assert
         $response->assertRedirect('/produccion/ordenes-de-produccion');
+        $response->assertSessionHas('success', function (string $mensaje) use ($insumo, $producto): bool {
+            return str_contains($mensaje, 'omitidas: 1')
+                && str_contains($mensaje, "Omitida {$producto->descripcion}")
+                && str_contains($mensaje, $insumo->descripcion);
+        });
         $this->assertDatabaseCount('ordenes_de_produccion', 0);
     }
 

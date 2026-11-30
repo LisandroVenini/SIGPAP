@@ -3,6 +3,7 @@
 namespace App\Modules\Produccion\Services;
 
 use App\Modules\Auditoria\Services\AuditoriaService;
+use App\Modules\Inventario\Services\GestionArticulosService;
 use App\Modules\Inventario\Services\GestionProduccionTerminadaService;
 use App\Modules\Inventario\Services\GestionReservasService;
 use App\Modules\Produccion\Enums\EstadoOrdenProduccion;
@@ -21,6 +22,7 @@ class GestionCierreService
     public function __construct(
         private readonly AuditoriaService $auditoria,
         private readonly AlertaService $alertas,
+        private readonly GestionArticulosService $articulos,
         private readonly GestionRecetasService $recetas,
         private readonly GestionReservasService $reservas,
         private readonly GestionProduccionTerminadaService $produccionTerminada,
@@ -241,6 +243,35 @@ class GestionCierreService
                 'faltantes' => [],
             ];
         });
+    }
+
+    /**
+     * Plain-language outcome of resuming an order, naming the supplies that fall short.
+     *
+     * @param  array{estado: string, faltantes: array<int, float>}  $resultado
+     * @return array{reanudada: bool, mensaje: string}
+     */
+    public function resumirReanudacion(array $resultado): array
+    {
+        if ($resultado['estado'] !== EstadoOrdenProduccion::PendientePorInsumos->value) {
+            return ['reanudada' => true, 'mensaje' => 'Orden reanudada.'];
+        }
+
+        $resumenes = $this->articulos->resumenesDeArticulos(array_keys($resultado['faltantes']));
+
+        $faltantes = collect($resultado['faltantes'])
+            ->map(fn (float $cantidad, int $articuloId): string => sprintf(
+                '%s %s de %s',
+                rtrim(rtrim(number_format($cantidad, 2, ',', '.'), '0'), ','),
+                $resumenes[$articuloId]['unidad'] ?? 'u.',
+                $resumenes[$articuloId]['descripcion'] ?? "#{$articuloId}",
+            ))
+            ->implode(', ');
+
+        return [
+            'reanudada' => false,
+            'mensaje' => 'No hay stock suficiente para reanudar. Faltantes: '.$faltantes.'.',
+        ];
     }
 
     private function aprobadasParaCierre(OrdenDeProduccion $orden, ?int $ultimaEtapaId): ?float
