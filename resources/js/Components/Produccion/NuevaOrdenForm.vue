@@ -109,8 +109,8 @@ function guardar(): void {
                     <input
                         v-model="linea.cantidad"
                         type="number"
-                        step="0.01"
-                        min="0.01"
+                        step="1"
+                        min="1"
                         required
                         aria-label="Cantidad por artículo"
                         placeholder="Cantidad"

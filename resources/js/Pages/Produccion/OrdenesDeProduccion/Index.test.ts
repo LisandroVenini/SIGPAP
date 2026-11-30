@@ -210,6 +210,20 @@ describe('Produccion OrdenesDeProduccion page', () => {
         expect(wrapper.text()).toContain('No hay órdenes de producción registradas.');
     });
 
+    it('only accepts whole numbers for the quantity of a new order', async () => {
+        // Arrange
+        const wrapper = mount(Ordenes, { props, attachTo: document.body });
+
+        // Act
+        const nuevo = wrapper.findAll('button').find((button) => button.text() === 'Nueva orden');
+        await nuevo?.trigger('click');
+
+        // Assert
+        const cantidad = wrapper.find('[data-testid="nueva-orden-form"] input[type="number"]');
+        expect(cantidad.attributes('step')).toBe('1');
+        expect(cantidad.attributes('min')).toBe('1');
+    });
+
     it('posts a batch order with both lines and the chosen mode', async () => {
         // Arrange
         const wrapper = mount(Ordenes, { props, attachTo: document.body });

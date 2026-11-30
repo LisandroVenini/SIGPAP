@@ -175,7 +175,7 @@ function guardar(): void {
                     id="cantidad_rechazada"
                     v-model="form.cantidad_rechazada"
                     type="number"
-                    step="0.01"
+                    step="1"
                     min="0"
                     :max="maximoRechazadas"
                     required

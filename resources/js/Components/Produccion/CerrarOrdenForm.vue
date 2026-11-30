@@ -58,8 +58,8 @@ function guardar(): void {
                 id="unidades_finales"
                 v-model="form.unidades_finales"
                 type="number"
-                step="0.01"
-                min="0.01"
+                step="1"
+                min="1"
                 required
                 class="rounded-control border border-hairline bg-surface px-3 py-2 text-sm text-ink focus:ring-2 focus:ring-teja/40 focus:outline-none"
             />
