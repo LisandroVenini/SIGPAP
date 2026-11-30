@@ -21,6 +21,7 @@ import type {
     Planificacion,
     Producto,
 } from '@/Components/Produccion/ordenes';
+import { useFiltrosEnVivo } from '@/composables/useFiltrosEnVivo';
 
 interface PaginationLink {
     url: string | null;
@@ -205,6 +206,11 @@ function aplicarFiltros(): void {
         { preserveState: true, preserveScroll: true, replace: true },
     );
 }
+
+useFiltrosEnVivo(
+    () => [busqueda.value, estado.value, fechaDesde.value, fechaHasta.value],
+    aplicarFiltros,
+);
 
 function abrirDrawer(drawer: Drawer, orden: Orden | null = null): void {
     drawerAbierto.value = drawer;

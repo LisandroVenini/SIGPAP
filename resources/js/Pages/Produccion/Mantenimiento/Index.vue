@@ -5,6 +5,7 @@ import AppLayout from '../../../Layouts/AppLayout.vue';
 import DatePicker from '@/Components/DatePicker.vue';
 import { hoyISO } from '@/lib/fechas';
 import { confirmar } from '@/composables/useConfirm';
+import { useFiltrosEnVivo } from '@/composables/useFiltrosEnVivo';
 
 const hoy = hoyISO();
 
@@ -90,6 +91,8 @@ function aplicarFiltros(): void {
         { preserveState: true, preserveScroll: true, replace: true },
     );
 }
+
+useFiltrosEnVivo(() => [busqueda.value], aplicarFiltros);
 
 function abrirCrearPlan(): void {
     planModo.value = 'crear';
