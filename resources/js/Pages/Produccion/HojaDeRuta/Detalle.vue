@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
 import { confirmar } from '@/composables/useConfirm';
@@ -44,19 +44,12 @@ interface Receta {
     disponibles: InsumoDisponible[];
 }
 
-type SharedProps = {
-    flash: { success: string | null };
-    errors: Record<string, string>;
-};
-
 const props = defineProps<{
     producto: Producto;
     asignadas: Asignada[];
     disponibles: Disponible[];
     receta: Receta;
 }>();
-
-const page = usePage<SharedProps>();
 
 const form = useForm({
     etapa_id: '',
@@ -263,20 +256,6 @@ async function quitarComponente(componente: ComponenteDeReceta): Promise<void> {
                         SKU {{ producto.codigo_sku }} · Unidad: {{ producto.unidad ?? '—' }}
                     </p>
                 </div>
-            </div>
-
-            <div
-                v-if="page.props.flash.success"
-                class="rounded-control border border-pine/20 bg-pine-wash px-4 py-2.5 text-sm text-pine"
-            >
-                {{ page.props.flash.success }}
-            </div>
-
-            <div
-                v-if="page.props.errors.articulo"
-                class="rounded-control border border-oxide/20 bg-oxide/5 px-4 py-2.5 text-sm text-oxide"
-            >
-                {{ page.props.errors.articulo }}
             </div>
 
             <div
