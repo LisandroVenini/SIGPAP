@@ -21,6 +21,7 @@ export interface MaquinariaDisponible {
     nombre: string;
     estado: string;
     seleccionable: boolean;
+    etapas: string[];
 }
 
 export interface EtapaOpcion {

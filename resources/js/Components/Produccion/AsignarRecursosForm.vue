@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import ErroresDeFormulario from '@/Components/Produccion/ErroresDeFormulario.vue';
 import PieDeFormulario from '@/Components/Produccion/PieDeFormulario.vue';
 import type {
@@ -21,6 +22,16 @@ const emit = defineEmits<{
 const form = useForm({
     operarios: [...props.orden.operario_ids],
     maquinarias: [...props.orden.maquinaria_ids],
+});
+
+const etapasSinCubrir = computed<string[]>(() => {
+    const cubiertas = new Set(
+        props.maquinarias
+            .filter((maquinaria) => form.maquinarias.includes(maquinaria.id))
+            .flatMap((maquinaria) => maquinaria.etapas),
+    );
+
+    return props.orden.etapas.filter((etapa) => !cubiertas.has(etapa));
 });
 
 function guardar(): void {
@@ -56,6 +67,14 @@ function guardar(): void {
                         {{ etapa }}
                     </li>
                 </ul>
+                <p
+                    v-if="etapasSinCubrir.length > 0"
+                    class="text-xs text-oxide"
+                    data-testid="etapas-sin-maquinaria"
+                >
+                    Sin maquinaria asignada: {{ etapasSinCubrir.join(', ') }}. La orden no podrá
+                    iniciar hasta cubrirlas.
+                </p>
             </div>
 
             <div class="flex flex-col gap-2">
@@ -92,6 +111,13 @@ function guardar(): void {
                     />
                     {{ maquinaria.nombre }}
                     <span class="text-xs text-steel">({{ maquinaria.estado }})</span>
+                    <span class="text-xs text-clay">
+                        {{
+                            maquinaria.etapas.length > 0
+                                ? maquinaria.etapas.join(', ')
+                                : 'Sin etapas asociadas'
+                        }}
+                    </span>
                 </label>
             </div>
 

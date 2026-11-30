@@ -66,12 +66,14 @@ const maquinariaDisponible = {
     nombre: 'Lijadora orbital',
     estado: 'Disponible',
     seleccionable: true,
+    etapas: ['Corte'],
 };
 const maquinariaMantenimiento = {
     id: 2,
     nombre: 'Cepilladora',
     estado: 'En Mantenimiento',
     seleccionable: false,
+    etapas: [],
 };
 
 const etapasDetalle = [
@@ -365,6 +367,20 @@ describe('Produccion OrdenesDeProduccion page', () => {
             expect.objectContaining({ preserveScroll: true }),
             expect.any(Object),
         );
+    });
+
+    it('warns about the route stages that no selected machine covers', async () => {
+        // Arrange
+        const wrapper = mount(Ordenes, { props, attachTo: document.body });
+
+        // Act
+        await ejecutarAccionDeOrden(wrapper, 'Asignar recursos');
+
+        // Assert
+        const aviso = wrapper.find('[data-testid="etapas-sin-maquinaria"]');
+        expect(aviso.exists()).toBe(true);
+        expect(aviso.text()).toContain('Lijado');
+        expect(aviso.text()).not.toContain('Corte');
     });
 
     it('posts iniciar through the router', async () => {
