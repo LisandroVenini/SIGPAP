@@ -2,6 +2,8 @@
 
 namespace App\Modules\Predictivo\Enums;
 
+use App\Modules\Produccion\Enums\MotivoCambioPrioridad;
+
 enum TipoRecomendacion: string
 {
     case ReordenarCola = 'reordenar_cola';
@@ -26,6 +28,20 @@ enum TipoRecomendacion: string
             self::ReordenarCola => 'produccion.gestionar',
             self::PedirInsumo => 'compras.gestionar',
             self::VeredictoPedido => 'predictivo.simular',
+        };
+    }
+
+    /**
+     * Reasons the user can pick when confirming the recommendation; empty when
+     * the confirmation asks for none.
+     *
+     * @return array<int, string>
+     */
+    public function motivosAlAplicar(): array
+    {
+        return match ($this) {
+            self::ReordenarCola => MotivoCambioPrioridad::values(),
+            default => [],
         };
     }
 
