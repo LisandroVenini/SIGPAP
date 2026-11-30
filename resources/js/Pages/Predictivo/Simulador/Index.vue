@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
+import GanttTimeline from '@/Components/Cronograma/GanttTimeline.vue';
+import type { FilaCronograma } from '@/Components/Cronograma/gantt';
+import { lunesDe } from '@/Components/Cronograma/gantt';
 import AppLayout from '@/Layouts/AppLayout.vue';
 
 interface Producto {
@@ -30,6 +33,7 @@ interface Resultado {
     };
     retrasos: Retraso[];
     impacto_proyectado: number;
+    cronograma: { inicio: string; hoy: string; dias: number; filas: FilaCronograma[] } | null;
 }
 
 interface Filtros {
@@ -200,6 +204,28 @@ function motivoInviable(resultado: Resultado): string {
                             {{ motivoInviable(resultado) }}
                         </template>
                     </p>
+                </section>
+
+                <section
+                    v-if="resultado.cronograma !== null"
+                    class="rounded-lg border border-hairline bg-white p-4"
+                    data-testid="cronograma-simulado"
+                >
+                    <h2 class="text-sm font-semibold tracking-wider text-steel uppercase">
+                        Cronograma con el pedido simulado
+                    </h2>
+                    <p class="mt-1 text-xs text-steel">
+                        El pedido simulado entra en la posición {{ resultado.pedido.posicion }}; las
+                        órdenes siguientes se corren según su duración.
+                    </p>
+                    <div class="mt-3">
+                        <GanttTimeline
+                            :filas="resultado.cronograma.filas"
+                            :desde="lunesDe(resultado.cronograma.hoy)"
+                            :dias="14"
+                            :hoy="resultado.cronograma.hoy"
+                        />
+                    </div>
                 </section>
 
                 <section class="rounded-lg border border-hairline bg-white p-4">

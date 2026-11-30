@@ -108,6 +108,24 @@ class SimularEscenarioServiceTest extends TestCase
         $this->assertNotContains($primera->id, array_column($resultado['retrasos'], 'orden_id'));
     }
 
+    public function test_it_returns_the_simulated_schedule_with_the_order_in_its_position(): void
+    {
+        $producto = $this->productoConRuta();
+        $primera = $this->ordenEnCola($producto);
+        $segunda = $this->ordenEnCola($producto);
+        $segunda->update(['prioridad_actual' => 2]);
+
+        $resultado = $this->servicio()->simular($producto->id, 1, '2026-11-30', 2);
+
+        $ordenes = array_column($resultado['cronograma']['filas'], 'orden_id');
+        $this->assertSame([$primera->id, -1, $segunda->id], $ordenes);
+        $this->assertSame(
+            'Pedido simulado · Mesa de pino',
+            $resultado['cronograma']['filas'][1]['producto'],
+        );
+        $this->assertSame('2026-11-02', $resultado['cronograma']['hoy']);
+    }
+
     public function test_it_lists_the_real_queue_to_pick_a_position(): void
     {
         $producto = $this->productoConRuta();

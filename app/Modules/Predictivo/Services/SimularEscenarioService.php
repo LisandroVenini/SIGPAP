@@ -20,7 +20,7 @@ class SimularEscenarioService
     public function __construct(private readonly GestionCronogramaService $cronograma) {}
 
     /**
-     * @return array{escenario_id: int|null, viable: bool, motivo: string|null, pedido: array{articulo_id: int, articulo: string|null, cantidad: float, fecha_limite: string, fecha_fin_proyectada: string|null, posicion: int}, retrasos: array<int, array{orden_id: int, producto: string, fecha_entrega: string|null, dias_retraso: int}>, impacto_proyectado: float}
+     * @return array{escenario_id: int|null, viable: bool, motivo: string|null, pedido: array{articulo_id: int, articulo: string|null, cantidad: float, fecha_limite: string, fecha_fin_proyectada: string|null, posicion: int}, retrasos: array<int, array{orden_id: int, producto: string, fecha_entrega: string|null, dias_retraso: int}>, impacto_proyectado: float, cronograma: array{inicio: string, hoy: string, dias: int, filas: array<int, array<string, mixed>>}|null}
      */
     public function simular(int $articuloId, float $cantidad, string $fechaLimite, int $posicion = 1): array
     {
@@ -48,6 +48,7 @@ class SimularEscenarioService
                 ],
                 'retrasos' => [],
                 'impacto_proyectado' => 0.0,
+                'cronograma' => null,
             ];
         }
 
@@ -110,6 +111,7 @@ class SimularEscenarioService
             ],
             'retrasos' => $retrasos,
             'impacto_proyectado' => round($impacto, 2),
+            'cronograma' => $this->cronogramaSimulado($simulada, $ficticia->id),
         ];
     }
 
@@ -128,6 +130,26 @@ class SimularEscenarioService
                 'producto' => (string) $fila['producto'],
             ])
             ->all();
+    }
+
+    /**
+     * The simulated schedule, with the simulated order labelled so the Gantt
+     * shows where it would land and how the others shift around it.
+     *
+     * @param  array{inicio: string, hoy: string, dias: int, filas: array<int, array<string, mixed>>}  $simulada
+     * @return array{inicio: string, hoy: string, dias: int, filas: array<int, array<string, mixed>>}
+     */
+    private function cronogramaSimulado(array $simulada, int $ordenFicticiaId): array
+    {
+        $simulada['filas'] = array_map(function (array $fila) use ($ordenFicticiaId): array {
+            if ((int) $fila['orden_id'] === $ordenFicticiaId) {
+                $fila['producto'] = 'Pedido simulado · '.$fila['producto'];
+            }
+
+            return $fila;
+        }, $simulada['filas']);
+
+        return $simulada;
     }
 
     private function ordenFicticia(int $articuloId, float $cantidad, string $fechaLimite): OrdenDeSimulacion

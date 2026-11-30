@@ -29,6 +29,13 @@ vi.mock('@/Layouts/AppLayout.vue', () => ({
     default: { template: '<div><slot /></div>' },
 }));
 
+vi.mock('@/Components/Cronograma/GanttTimeline.vue', () => ({
+    default: {
+        props: ['filas', 'desde', 'dias', 'hoy'],
+        template: '<div data-testid="gantt-simulado">{{ filas.length }}</div>',
+    },
+}));
+
 import Simulador from './Index.vue';
 
 const productos = [{ id: 1, codigo_sku: 'SKU-1', descripcion: 'Mesa de pino', unidad: 'u' }];
@@ -73,6 +80,39 @@ describe('Simulador Predictivo', () => {
         expect((opciones[2].element as HTMLOptionElement).value).toBe('3');
     });
 
+    it('draws the simulated schedule with the simulated order included', () => {
+        const wrapper = mount(Simulador, {
+            props: props({
+                resultado: {
+                    escenario_id: 1,
+                    viable: true,
+                    motivo: null,
+                    pedido: {
+                        articulo_id: 1,
+                        articulo: 'Mesa de pino',
+                        cantidad: 1,
+                        fecha_limite: '2026-11-05',
+                        fecha_fin_proyectada: '2026-11-02',
+                        posicion: 2,
+                    },
+                    retrasos: [],
+                    impacto_proyectado: 0,
+                    cronograma: {
+                        inicio: '2026-11-02',
+                        hoy: '2026-11-02',
+                        dias: 14,
+                        filas: [{ orden_id: 7 }, { orden_id: -1 }, { orden_id: 9 }],
+                    },
+                },
+            }),
+        });
+
+        const gantt = wrapper.get('[data-testid="gantt-simulado"]');
+
+        expect(gantt.text()).toBe('3');
+        expect(wrapper.get('[data-testid="cronograma-simulado"]').text()).toContain('posición 2');
+    });
+
     it('asks for parameters before showing a result', () => {
         const wrapper = mount(Simulador, { props: props() });
 
@@ -104,6 +144,7 @@ describe('Simulador Predictivo', () => {
                         },
                     ],
                     impacto_proyectado: 1,
+                    cronograma: null,
                 },
             }),
         });
@@ -130,6 +171,7 @@ describe('Simulador Predictivo', () => {
                     },
                     retrasos: [],
                     impacto_proyectado: 0,
+                    cronograma: null,
                 },
             }),
         });
