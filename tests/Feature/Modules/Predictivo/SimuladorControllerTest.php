@@ -80,6 +80,59 @@ class SimuladorControllerTest extends TestCase
             );
     }
 
+    private function colaConUnaOrdenAjustada(): void
+    {
+        $producto = $this->productoConRuta();
+
+        foreach ([[1, 2, '2026-12-30'], [2, 1, '2026-11-03']] as [$prioridad, $cantidad, $entrega]) {
+            OrdenDeProduccion::factory()->create([
+                'articulo_id' => $producto->id,
+                'estado' => 'Pendiente de asignación',
+                'cantidad_requerida' => $cantidad,
+                'fecha_entrega' => $entrega,
+                'prioridad_actual' => $prioridad,
+            ]);
+        }
+    }
+
+    public function test_it_offers_the_queue_reorderings_and_who_can_apply_them(): void
+    {
+        $this->seed(ParametroGlobalSeeder::class);
+        $this->colaConUnaOrdenAjustada();
+
+        $this->actingAs($this->usuarioConRol(Rol::Administrador))
+            ->get('/predictivo/simulador')
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('reordenamientos', 1)
+                ->where('reordenamientos.0.puede_decidir', true)
+                ->where('reordenamientos.0.evidencia.posicion_sugerida', 1)
+            );
+
+        $this->actingAs($this->usuarioConRol(Rol::Gerente))
+            ->get('/predictivo/simulador')
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('reordenamientos', 1)
+                ->where('reordenamientos.0.puede_decidir', false)
+            );
+    }
+
+    public function test_it_offers_no_reordering_when_the_queue_is_fine(): void
+    {
+        $this->seed(ParametroGlobalSeeder::class);
+        $producto = $this->productoConRuta();
+        OrdenDeProduccion::factory()->create([
+            'articulo_id' => $producto->id,
+            'estado' => 'Pendiente de asignación',
+            'cantidad_requerida' => 1,
+            'fecha_entrega' => '2026-12-30',
+            'prioridad_actual' => 1,
+        ]);
+
+        $this->actingAs($this->usuarioConRol(Rol::Administrador))
+            ->get('/predictivo/simulador')
+            ->assertInertia(fn (Assert $page) => $page->has('reordenamientos', 0));
+    }
+
     public function test_a_user_without_the_permission_gets_forbidden(): void
     {
         $this->actingAs($this->usuarioConRol(Rol::SupervisorProduccion))

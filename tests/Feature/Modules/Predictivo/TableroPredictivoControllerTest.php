@@ -3,16 +3,19 @@
 namespace Tests\Feature\Modules\Predictivo;
 
 use App\Modules\Inventario\Models\Articulo;
+use App\Modules\Predictivo\Enums\TipoRecomendacion;
 use App\Modules\Produccion\Models\AsignacionDeEtapa;
 use App\Modules\Produccion\Models\Etapa;
 use App\Modules\Produccion\Models\OrdenDeProduccion;
 use App\Modules\Usuarios\Enums\Rol;
 use App\Modules\Usuarios\Models\Usuario;
 use App\Shared\Alertas\Models\Alerta;
+use Database\Factories\RecomendacionFactory;
 use Database\Seeders\ParametroGlobalSeeder;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -65,7 +68,7 @@ class TableroPredictivoControllerTest extends TestCase
             );
     }
 
-    public function test_the_recommendations_load_as_a_deferred_prop(): void
+    public function test_the_reordering_summary_loads_as_a_deferred_prop(): void
     {
         $this->orden();
 
@@ -73,8 +76,29 @@ class TableroPredictivoControllerTest extends TestCase
             ->get('/predictivo/tablero')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->missing('recomendaciones')
-                ->loadDeferredProps(fn (Assert $diferidas) => $diferidas->has('recomendaciones'))
+                ->missing('reordenamientos')
+                ->loadDeferredProps(fn (Assert $diferidas) => $diferidas
+                    ->has('reordenamientos.cantidad')
+                    ->has('reordenamientos.dias_recuperables')
+                )
+            );
+    }
+
+    public function test_the_reordering_summary_counts_the_pending_recommendations(): void
+    {
+        $this->seed(ParametroGlobalSeeder::class);
+        RecomendacionFactory::new()->create(['impacto_dias' => 2]);
+        RecomendacionFactory::new()->create(['impacto_dias' => 1]);
+        RecomendacionFactory::new()->tipo(TipoRecomendacion::VeredictoPedido)->create();
+        Cache::put('recomendaciones.ultima_generacion', now()->getTimestamp());
+
+        $this->actingAs($this->usuarioConRol(Rol::Gerente))
+            ->get('/predictivo/tablero')
+            ->assertInertia(fn (Assert $page) => $page
+                ->loadDeferredProps(fn (Assert $diferidas) => $diferidas
+                    ->where('reordenamientos.cantidad', 2)
+                    ->where('reordenamientos.dias_recuperables', 3)
+                )
             );
     }
 

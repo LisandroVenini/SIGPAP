@@ -55,6 +55,40 @@ class ConsultarRecomendacionesService
     }
 
     /**
+     * New queue recommendations the actor can see, for the simulator panel.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function reordenamientos(Usuario $actor): array
+    {
+        $tipos = $this->gestion->tiposVisibles($actor);
+
+        return $this->consulta->listar($tipos, [
+            'tipo' => TipoRecomendacion::ReordenarCola->value,
+            'estado' => EstadoRecomendacion::Nueva->value,
+        ])
+            ->map(fn (Recomendacion $recomendacion): array => $this->fila($actor, $recomendacion))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array{cantidad: int, dias_recuperables: float}
+     */
+    public function resumenDeReordenamientos(Usuario $actor): array
+    {
+        $filas = $this->reordenamientos($actor);
+
+        return [
+            'cantidad' => count($filas),
+            'dias_recuperables' => (float) array_sum(array_map(
+                fn (array $fila): float => (float) ($fila['impacto_dias'] ?? 0),
+                $filas,
+            )),
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function fila(Usuario $actor, Recomendacion $recomendacion): array
@@ -102,12 +136,12 @@ class ConsultarRecomendacionesService
 
         return [
             'etiqueta' => 'Crear la orden',
-            'url' => '/produccion/ordenes-de-produccion?'.http_build_query([
+            'url' => route('produccion.ordenes-de-produccion.index', [
                 'nueva' => 1,
                 'articulo_id' => $accion['articulo_id'],
                 'cantidad' => $accion['cantidad'],
                 'fecha_entrega' => $accion['fecha_entrega'],
-            ]),
+            ], false),
         ];
     }
 }

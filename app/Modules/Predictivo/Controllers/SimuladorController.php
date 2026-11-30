@@ -4,6 +4,8 @@ namespace App\Modules\Predictivo\Controllers;
 
 use App\Modules\Inventario\Services\GestionArticulosService;
 use App\Modules\Predictivo\Requests\SimularEscenarioRequest;
+use App\Modules\Predictivo\Services\ConsultarRecomendacionesService;
+use App\Modules\Predictivo\Services\GenerarRecomendacionesService;
 use App\Modules\Predictivo\Services\SimularEscenarioService;
 use App\Modules\Predictivo\Services\VeredictoDePedidoUrgenteService;
 use App\Modules\Usuarios\Models\Usuario;
@@ -17,6 +19,8 @@ class SimuladorController
         private readonly SimularEscenarioService $simulador,
         private readonly GestionArticulosService $articulos,
         private readonly VeredictoDePedidoUrgenteService $veredicto,
+        private readonly ConsultarRecomendacionesService $recomendaciones,
+        private readonly GenerarRecomendacionesService $generador,
     ) {}
 
     public function index(Request $request): Response
@@ -26,7 +30,7 @@ class SimuladorController
 
         abort_unless($actor->can('predictivo.simular'), 403);
 
-        return Inertia::render('Predictivo/Simulador/Index', [...$this->payload(null), 'veredicto' => null]);
+        return Inertia::render('Predictivo/Simulador/Index', [...$this->payload($actor, null), 'veredicto' => null]);
     }
 
     public function store(SimularEscenarioRequest $request): Response
@@ -46,7 +50,7 @@ class SimuladorController
         );
 
         return Inertia::render('Predictivo/Simulador/Index', [
-            ...$this->payload($resultado, $datos),
+            ...$this->payload($actor, $resultado, $datos),
             'veredicto' => $this->veredicto->evaluar($resultado),
         ]);
     }
@@ -56,9 +60,12 @@ class SimuladorController
      * @param  array<string, mixed>  $filtros
      * @return array<string, mixed>
      */
-    private function payload(?array $resultado, array $filtros = []): array
+    private function payload(Usuario $actor, ?array $resultado, array $filtros = []): array
     {
+        $this->generador->generarSiCorresponde();
+
         return [
+            'reordenamientos' => $this->recomendaciones->reordenamientos($actor),
             'productos' => $this->articulos->productosTerminadosFabricados()->values()->all(),
             'resultado' => $resultado,
             'cola' => $this->simulador->cola(),

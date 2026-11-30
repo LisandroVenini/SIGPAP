@@ -3,8 +3,9 @@
 namespace App\Modules\Predictivo\Controllers;
 
 use App\Modules\Predictivo\Requests\FiltrosTableroRequest;
+use App\Modules\Predictivo\Services\ConsultarRecomendacionesService;
 use App\Modules\Predictivo\Services\ConsultarTableroPredictivoService;
-use App\Modules\Predictivo\Services\RecomendarReordenamientosService;
+use App\Modules\Predictivo\Services\GenerarRecomendacionesService;
 use App\Modules\Usuarios\Models\Usuario;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -13,7 +14,8 @@ class TableroPredictivoController
 {
     public function __construct(
         private readonly ConsultarTableroPredictivoService $tablero,
-        private readonly RecomendarReordenamientosService $recomendaciones,
+        private readonly ConsultarRecomendacionesService $recomendaciones,
+        private readonly GenerarRecomendacionesService $generador,
     ) {}
 
     public function index(FiltrosTableroRequest $request): Response
@@ -25,7 +27,11 @@ class TableroPredictivoController
 
         return Inertia::render('Predictivo/Tablero/Index', [
             ...$this->tablero->para($actor, $request->validated()),
-            'recomendaciones' => Inertia::defer(fn (): array => $this->recomendaciones->recomendar()),
+            'reordenamientos' => Inertia::defer(function () use ($actor): array {
+                $this->generador->generarSiCorresponde();
+
+                return $this->recomendaciones->resumenDeReordenamientos($actor);
+            }),
         ]);
     }
 }
