@@ -7,6 +7,7 @@ import type { FilaCronograma, Horizonte } from '@/Components/Cronograma/gantt';
 import { HORIZONTES, lunesDe } from '@/Components/Cronograma/gantt';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { sumarDias } from '@/lib/fechas';
+import { useFiltrosEnVivo } from '@/composables/useFiltrosEnVivo';
 
 interface Cronograma {
     inicio: string;
@@ -87,6 +88,8 @@ function aplicarFiltros(): void {
     );
 }
 
+useFiltrosEnVivo(() => [filtroEstado.value, soloRiesgo.value], aplicarFiltros);
+
 function moverSemana(semanas: number): void {
     desde.value = sumarDias(desde.value, semanas * 7);
 }
@@ -106,9 +109,9 @@ const tasaPromedio = (valor: number | null): string =>
 </script>
 
 <template>
-    <Head title="Tablero Predictivo" />
-
     <AppLayout title="Tablero Predictivo">
+        <Head title="Tablero Predictivo" />
+
         <div class="space-y-6 p-6">
             <header class="flex flex-wrap items-start justify-between gap-4">
                 <div>

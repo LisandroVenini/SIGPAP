@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
 import DatePicker from '@/Components/DatePicker.vue';
 import { confirmar } from '@/composables/useConfirm';
+import { useFiltrosEnVivo } from '@/composables/useFiltrosEnVivo';
 
 interface Articulo {
     id: number;
@@ -173,6 +174,8 @@ function buscar(): void {
     );
 }
 
+useFiltrosEnVivo(() => ({ ...filtros.value }), buscar);
+
 function limpiarFiltros(): void {
     filtros.value = {
         numero_oc: '',
@@ -181,7 +184,6 @@ function limpiarFiltros(): void {
         fecha_desde: '',
         fecha_hasta: '',
     };
-    buscar();
 }
 
 function seleccionarSolicitud(): void {
