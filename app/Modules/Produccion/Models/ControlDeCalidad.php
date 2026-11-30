@@ -27,6 +27,7 @@ class ControlDeCalidad extends Model
     protected $fillable = [
         'orden_de_produccion_id',
         'parte_diario_id',
+        'etapa_id',
         'fecha',
         'cantidad_aprobada',
         'cantidad_rechazada',

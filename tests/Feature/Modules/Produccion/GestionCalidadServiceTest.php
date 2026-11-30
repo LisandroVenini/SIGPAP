@@ -14,6 +14,8 @@ use App\Modules\Produccion\Models\OrdenDeProduccion;
 use App\Modules\Produccion\Models\ParteDiario;
 use App\Modules\Produccion\Models\PlanificacionDeProduccion;
 use App\Modules\Produccion\Models\Receta;
+use App\Modules\Produccion\Queries\AvancePorEtapasQuery;
+use App\Modules\Produccion\Queries\CalidadQuery;
 use App\Modules\Produccion\Services\GestionCalidadService;
 use App\Modules\Usuarios\Enums\Rol;
 use App\Modules\Usuarios\Models\Usuario;
@@ -259,6 +261,112 @@ class GestionCalidadServiceTest extends TestCase
             $alerta->descripcion,
         );
         $this->assertSame('la orden completa', $alerta->contexto['etapa']);
+    }
+
+    public function test_registers_quality_control_for_a_whole_stage(): void
+    {
+        // Arrange
+        $actor = $this->actor();
+        $insumo = $this->insumo(['stock_fisico' => 100]);
+        $producto = $this->productoFabricado();
+        $this->recetaConComponente($producto, $insumo, 2);
+        [$corte] = $this->hojaDeRutaDeDosEtapas($producto);
+        $orden = $this->ordenEnCurso($producto);
+        ParteDiario::factory()->create([
+            'orden_de_produccion_id' => $orden->id,
+            'etapa_id' => $corte->id,
+            'cantidad_conformada' => 6,
+        ]);
+        ParteDiario::factory()->create([
+            'orden_de_produccion_id' => $orden->id,
+            'etapa_id' => $corte->id,
+            'fecha' => now()->subDay()->toDateString(),
+            'cantidad_conformada' => 4,
+        ]);
+
+        // Act
+        $control = $this->service()->registrar($actor, $orden, null, 2, 'Defecto de laca', '127.0.0.1', $corte->id);
+
+        // Assert
+        $this->assertNull($control->parte_diario_id);
+        $this->assertSame($corte->id, $control->etapa_id);
+        $this->assertSame(8.0, (float) $control->cantidad_aprobada);
+        $this->assertSame(2.0, (float) $control->cantidad_rechazada);
+    }
+
+    public function test_stage_rejections_reopen_the_stage_and_mark_it_as_controlled(): void
+    {
+        // Arrange
+        $actor = $this->actor();
+        $insumo = $this->insumo(['stock_fisico' => 100]);
+        $producto = $this->productoFabricado();
+        $this->recetaConComponente($producto, $insumo, 2);
+        [$corte, $ensamble] = $this->hojaDeRutaDeDosEtapas($producto);
+        $orden = $this->ordenEnCurso($producto);
+        ParteDiario::factory()->create([
+            'orden_de_produccion_id' => $orden->id,
+            'etapa_id' => $corte->id,
+            'cantidad_conformada' => 10,
+        ]);
+
+        // Act
+        $this->service()->registrar($actor, $orden, null, 3, 'Fuera de medida', '127.0.0.1', $corte->id);
+
+        // Assert
+        $detalle = collect(app(AvancePorEtapasQuery::class)->porOrdenes(
+            [$orden->id => $producto->id],
+            [$orden->id => 10.0],
+        )[$orden->id])->keyBy('etapa_id');
+
+        $this->assertTrue($detalle[$corte->id]['controlada']);
+        $this->assertSame(3.0, $detalle[$corte->id]['faltante']);
+        $this->assertFalse($detalle[$ensamble->id]['controlada']);
+    }
+
+    public function test_stage_control_of_the_last_stage_counts_for_closing(): void
+    {
+        // Arrange
+        $actor = $this->actor();
+        $insumo = $this->insumo(['stock_fisico' => 100]);
+        $producto = $this->productoFabricado();
+        $this->recetaConComponente($producto, $insumo, 2);
+        [, $ensamble] = $this->hojaDeRutaDeDosEtapas($producto);
+        $orden = $this->ordenEnCurso($producto);
+        ParteDiario::factory()->create([
+            'orden_de_produccion_id' => $orden->id,
+            'etapa_id' => $ensamble->id,
+            'cantidad_conformada' => 10,
+        ]);
+
+        // Act
+        $this->service()->registrar($actor, $orden, null, 0, null, '127.0.0.1', $ensamble->id);
+
+        // Assert
+        $resumen = app(CalidadQuery::class)->aprobadoParaCierre(
+            [$orden->id],
+            [$producto->id => $ensamble->id],
+        )[$orden->id];
+
+        $this->assertTrue($resumen['tiene_control']);
+        $this->assertSame(10.0, $resumen['aprobado']);
+    }
+
+    public function test_rejects_a_stage_outside_the_product_route(): void
+    {
+        // Arrange
+        $actor = $this->actor();
+        $insumo = $this->insumo(['stock_fisico' => 100]);
+        $producto = $this->productoFabricado();
+        $this->recetaConComponente($producto, $insumo, 2);
+        $this->hojaDeRutaDeDosEtapas($producto);
+        $ajena = Etapa::factory()->create();
+        $orden = $this->ordenEnCurso($producto);
+
+        // Assert
+        $this->expectException(ValidationException::class);
+
+        // Act
+        $this->service()->registrar($actor, $orden, null, 0, null, '127.0.0.1', $ajena->id);
     }
 
     public function test_rejects_rejected_greater_than_conformed(): void

@@ -497,6 +497,7 @@ class GestionOrdenesDeProduccionServiceTest extends TestCase
                 'producida' => 4.0,
                 'rechazadas' => 0.0,
                 'faltante' => 6.0,
+                'controlada' => false,
             ],
             [
                 'etapa_id' => $lijado->id,
@@ -504,6 +505,7 @@ class GestionOrdenesDeProduccionServiceTest extends TestCase
                 'producida' => 3.0,
                 'rechazadas' => 0.0,
                 'faltante' => 7.0,
+                'controlada' => false,
             ],
         ], $fila['etapas_detalle']);
     }

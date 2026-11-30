@@ -147,6 +147,7 @@ class OrdenDeProduccionController
             (float) $datos['cantidad_rechazada'],
             $datos['motivo'] ?? null,
             $request->ip(),
+            $datos['etapa_id'] ?? null,
         );
 
         return redirect()->route('produccion.ordenes-de-produccion.index')->with('success', 'Control de calidad registrado.');

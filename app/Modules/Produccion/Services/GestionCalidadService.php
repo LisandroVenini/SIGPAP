@@ -42,8 +42,9 @@ class GestionCalidadService
         float $rechazadas,
         ?string $motivo,
         ?string $direccionIp = null,
+        ?int $etapaId = null,
     ): ControlDeCalidad {
-        return DB::transaction(function () use ($actor, $orden, $parteDiarioId, $rechazadas, $motivo, $direccionIp): ControlDeCalidad {
+        return DB::transaction(function () use ($actor, $orden, $parteDiarioId, $rechazadas, $motivo, $direccionIp, $etapaId): ControlDeCalidad {
             $orden = OrdenDeProduccion::query()->whereKey($orden->getKey())->lockForUpdate()->firstOrFail();
 
             if (! in_array($orden->estado, EstadoOrdenProduccion::enProduccion(), true)) {
@@ -65,6 +66,7 @@ class GestionCalidadService
             }
 
             $etapaNombre = null;
+            $etapaControlada = null;
 
             if ($parteDiarioId !== null) {
                 $parte = ParteDiario::query()
@@ -81,6 +83,20 @@ class GestionCalidadService
 
                 $base = (float) $parte->cantidad_conformada;
                 $etapaNombre = $parte->etapa?->nombre;
+                $etapaControlada = (int) $parte->etapa_id;
+            } elseif ($etapaId !== null) {
+                $etapa = $this->hojaDeRuta->etapasConIdPorArticulo([$orden->articulo_id])[$orden->articulo_id] ?? [];
+                $etapa = collect($etapa)->firstWhere('id', $etapaId);
+
+                if ($etapa === null) {
+                    throw ValidationException::withMessages([
+                        'etapa_id' => 'La etapa no pertenece a la hoja de ruta del producto.',
+                    ]);
+                }
+
+                $base = $this->partesDiarios->conformadoPorEtapa($orden->id)[$etapaId] ?? 0.0;
+                $etapaNombre = $etapa['nombre'];
+                $etapaControlada = $etapaId;
             } else {
                 $ultimaEtapaId = $this->hojaDeRuta->ultimaEtapaPorArticulo([$orden->articulo_id])[$orden->articulo_id] ?? null;
 
@@ -94,7 +110,9 @@ class GestionCalidadService
                 $base = $conformadoPorEtapa[$ultimaEtapaId] ?? 0.0;
             }
 
-            $rechazadasPrevias = $this->calidad->rechazadasAcumuladas($orden->id);
+            $rechazadasPrevias = $etapaControlada !== null
+                ? $this->calidad->rechazadasDeEtapa($orden->id, $etapaControlada)
+                : $this->calidad->rechazadasAcumuladas($orden->id);
 
             if (round($rechazadasPrevias + $rechazadas - $base, 2) > 0) {
                 throw ValidationException::withMessages([
@@ -105,6 +123,7 @@ class GestionCalidadService
             $control = ControlDeCalidad::create([
                 'orden_de_produccion_id' => $orden->id,
                 'parte_diario_id' => $parteDiarioId,
+                'etapa_id' => $parteDiarioId === null ? $etapaId : null,
                 'fecha' => now()->toDateString(),
                 'cantidad_aprobada' => round($base - $rechazadas, 2),
                 'cantidad_rechazada' => $rechazadas,
@@ -135,6 +154,7 @@ class GestionCalidadService
                 null,
                 [
                     'parte_diario_id' => $parteDiarioId,
+                    'etapa_id' => $etapaId,
                     'cantidad_aprobada' => $control->cantidad_aprobada,
                     'cantidad_rechazada' => $control->cantidad_rechazada,
                     'motivo_rechazo' => $motivo,

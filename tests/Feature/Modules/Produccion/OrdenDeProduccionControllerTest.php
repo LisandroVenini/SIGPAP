@@ -397,6 +397,42 @@ class OrdenDeProduccionControllerTest extends TestCase
         ]);
     }
 
+    public function test_a_supervisor_can_register_quality_for_a_whole_stage(): void
+    {
+        // Arrange
+        $usuario = $this->usuarioConRol(Rol::SupervisorProduccion);
+        $producto = $this->productoFabricado();
+        $corte = Etapa::factory()->create();
+        AsignacionDeEtapa::factory()->create(['articulo_id' => $producto->id, 'etapa_id' => $corte->id, 'orden' => 1]);
+        $orden = OrdenDeProduccion::factory()->create([
+            'articulo_id' => $producto->id,
+            'estado' => EstadoOrdenProduccion::EnCurso->value,
+        ]);
+        ParteDiario::factory()->create([
+            'orden_de_produccion_id' => $orden->id,
+            'etapa_id' => $corte->id,
+            'cantidad_conformada' => 8,
+        ]);
+
+        // Act
+        $response = $this->actingAs($usuario)
+            ->from('/produccion/ordenes-de-produccion')
+            ->post("/produccion/ordenes-de-produccion/{$orden->id}/calidad", [
+                'etapa_id' => $corte->id,
+                'cantidad_rechazada' => 0,
+            ]);
+
+        // Assert
+        $response->assertRedirect('/produccion/ordenes-de-produccion');
+        $this->assertDatabaseHas('controles_de_calidad', [
+            'orden_de_produccion_id' => $orden->id,
+            'etapa_id' => $corte->id,
+            'parte_diario_id' => null,
+            'cantidad_aprobada' => 8,
+            'cantidad_rechazada' => 0,
+        ]);
+    }
+
     public function test_a_supervisor_can_close_an_order(): void
     {
         // Arrange

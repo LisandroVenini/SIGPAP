@@ -128,8 +128,8 @@ class PartesDiariosQuery
     /**
      * Sum rejected quantities per stage for several orders at once.
      *
-     * Only parte-level quality controls are considered because order-level
-     * controls happen at closure and do not affect the daily-part ceiling.
+     * Parte-level and stage-level quality controls are considered; order-level
+     * controls (no part and no stage) do not affect the daily-part ceiling.
      *
      * @param  array<int, int>  $ordenIds
      * @return array<int, array<int, float>>
@@ -141,11 +141,11 @@ class PartesDiariosQuery
         }
 
         return DB::table('controles_de_calidad')
-            ->join('partes_diarios', 'partes_diarios.id', '=', 'controles_de_calidad.parte_diario_id')
+            ->leftJoin('partes_diarios', 'partes_diarios.id', '=', 'controles_de_calidad.parte_diario_id')
             ->whereIn('controles_de_calidad.orden_de_produccion_id', $ordenIds)
-            ->whereNotNull('controles_de_calidad.parte_diario_id')
-            ->selectRaw('controles_de_calidad.orden_de_produccion_id, partes_diarios.etapa_id, sum(controles_de_calidad.cantidad_rechazada) as total')
-            ->groupBy('controles_de_calidad.orden_de_produccion_id', 'partes_diarios.etapa_id')
+            ->whereRaw('coalesce(controles_de_calidad.etapa_id, partes_diarios.etapa_id) is not null')
+            ->selectRaw('controles_de_calidad.orden_de_produccion_id, coalesce(controles_de_calidad.etapa_id, partes_diarios.etapa_id) as etapa_id, sum(controles_de_calidad.cantidad_rechazada) as total, count(*) as controles')
+            ->groupBy('controles_de_calidad.orden_de_produccion_id', DB::raw('coalesce(controles_de_calidad.etapa_id, partes_diarios.etapa_id)'))
             ->get()
             ->groupBy('orden_de_produccion_id')
             ->mapWithKeys(fn ($grupo, int|string $ordenId): array => [
@@ -157,22 +157,50 @@ class PartesDiariosQuery
     }
 
     /**
+     * Number of stage-level quality controls per order and stage.
+     *
+     * @param  array<int, int>  $ordenIds
+     * @return array<int, array<int, int>>
+     */
+    public function controlesPorEtapaDeOrdenes(array $ordenIds): array
+    {
+        if ($ordenIds === []) {
+            return [];
+        }
+
+        return DB::table('controles_de_calidad')
+            ->leftJoin('partes_diarios', 'partes_diarios.id', '=', 'controles_de_calidad.parte_diario_id')
+            ->whereIn('controles_de_calidad.orden_de_produccion_id', $ordenIds)
+            ->whereRaw('coalesce(controles_de_calidad.etapa_id, partes_diarios.etapa_id) is not null')
+            ->selectRaw('controles_de_calidad.orden_de_produccion_id, coalesce(controles_de_calidad.etapa_id, partes_diarios.etapa_id) as etapa_id, count(*) as controles')
+            ->groupBy('controles_de_calidad.orden_de_produccion_id', DB::raw('coalesce(controles_de_calidad.etapa_id, partes_diarios.etapa_id)'))
+            ->get()
+            ->groupBy('orden_de_produccion_id')
+            ->mapWithKeys(fn ($grupo, int|string $ordenId): array => [
+                (int) $ordenId => $grupo->mapWithKeys(fn ($fila): array => [
+                    (int) $fila->etapa_id => (int) $fila->controles,
+                ])->all(),
+            ])
+            ->all();
+    }
+
+    /**
      * Sum rejected quantities per stage for the given order.
      *
-     * Only parte-level quality controls are considered because order-level
-     * controls happen at closure and do not affect the daily-part ceiling.
+     * Parte-level and stage-level quality controls are considered; order-level
+     * controls (no part and no stage) do not affect the daily-part ceiling.
      *
      * @return array<int, float>
      */
     public function rechazadasPorEtapa(int $ordenId): array
     {
         return DB::table('controles_de_calidad')
-            ->join('partes_diarios', 'partes_diarios.id', '=', 'controles_de_calidad.parte_diario_id')
+            ->leftJoin('partes_diarios', 'partes_diarios.id', '=', 'controles_de_calidad.parte_diario_id')
             ->where('controles_de_calidad.orden_de_produccion_id', $ordenId)
-            ->whereNotNull('controles_de_calidad.parte_diario_id')
-            ->selectRaw('partes_diarios.etapa_id, sum(controles_de_calidad.cantidad_rechazada) as total')
-            ->groupBy('partes_diarios.etapa_id')
-            ->pluck('total', 'partes_diarios.etapa_id')
+            ->whereRaw('coalesce(controles_de_calidad.etapa_id, partes_diarios.etapa_id) is not null')
+            ->selectRaw('coalesce(controles_de_calidad.etapa_id, partes_diarios.etapa_id) as etapa_id, sum(controles_de_calidad.cantidad_rechazada) as total')
+            ->groupBy(DB::raw('coalesce(controles_de_calidad.etapa_id, partes_diarios.etapa_id)'))
+            ->pluck('total', 'etapa_id')
             ->mapWithKeys(fn (int|string $total, int|string $etapaId): array => [
                 (int) $etapaId => (float) $total,
             ])
