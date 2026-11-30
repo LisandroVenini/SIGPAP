@@ -125,6 +125,25 @@ class RecomendacionControllerTest extends TestCase
                 ->where('contadores.dias_evitados', 6));
     }
 
+    public function test_an_accepted_urgent_order_links_to_the_prefilled_order_form(): void
+    {
+        RecomendacionFactory::new()->tipo(TipoRecomendacion::VeredictoPedido)->create([
+            'estado' => 'aceptada',
+            'decidida_en' => now(),
+            'accion' => ['articulo_id' => 7, 'cantidad' => 3, 'fecha_entrega' => '2026-12-10'],
+        ]);
+        RecomendacionFactory::new()->tipo(TipoRecomendacion::VeredictoPedido)->create([
+            'accion' => ['articulo_id' => 7, 'cantidad' => 3, 'fecha_entrega' => '2026-12-10'],
+        ]);
+
+        $this->actingAs($this->usuarioConRol(Rol::Gerente))
+            ->get('/predictivo/recomendaciones?estado=')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('recomendaciones', fn ($filas) => collect($filas)->pluck('enlace.url')->filter()->values()->all() === [
+                    '/produccion/ordenes-de-produccion?nueva=1&articulo_id=7&cantidad=3&fecha_entrega=2026-12-10',
+                ]));
+    }
+
     public function test_an_invalid_filter_is_rejected(): void
     {
         $this->actingAs($this->usuarioConRol(Rol::Gerente))

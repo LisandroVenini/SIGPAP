@@ -4,6 +4,7 @@ namespace App\Modules\Predictivo\Providers;
 
 use App\Modules\Predictivo\Services\MLEngine;
 use App\Modules\Predictivo\Services\ProcesoMLEngine;
+use App\Modules\Predictivo\Services\Recomendaciones\AplicadorDeVeredicto;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
@@ -17,6 +18,8 @@ class PredictivoServiceProvider extends ServiceProvider
 
             return new ProcesoMLEngine($config);
         });
+
+        $this->app->tag([AplicadorDeVeredicto::class], 'recomendaciones.aplicadores');
     }
 
     public function boot(): void

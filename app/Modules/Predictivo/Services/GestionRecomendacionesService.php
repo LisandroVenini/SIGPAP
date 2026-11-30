@@ -116,6 +116,27 @@ class GestionRecomendacionesService
     }
 
     /**
+     * Keeps one live recommendation for an event that happened once (such as a
+     * simulation), refreshing it when it already exists.
+     *
+     * @param  array<string, mixed>  $item
+     */
+    public function emitir(TipoRecomendacion $tipo, array $item): Recomendacion
+    {
+        $datos = [...$item, 'tipo' => $tipo->value, 'vence_en' => now()->addHours($this->vigenciaHoras())];
+
+        $existente = Recomendacion::query()->nuevas()->delTipo($tipo)->where('clave', $item['clave'])->first();
+
+        if ($existente !== null) {
+            $existente->update($datos);
+
+            return $existente;
+        }
+
+        return Recomendacion::query()->create([...$datos, 'estado' => EstadoRecomendacion::Nueva->value]);
+    }
+
+    /**
      * Expires the live recommendations whose validity ended.
      */
     public function vencerCaducadas(): int

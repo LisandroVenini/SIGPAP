@@ -13,6 +13,7 @@ use App\Modules\Produccion\Models\OrdenDeProduccion;
 use App\Modules\Usuarios\Enums\Rol;
 use App\Modules\Usuarios\Models\Usuario;
 use Carbon\CarbonImmutable;
+use Database\Seeders\ParametroGlobalSeeder;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -111,6 +112,34 @@ class SimuladorControllerTest extends TestCase
             );
 
         $this->assertSame(1, EscenarioDeSimulacion::query()->count());
+    }
+
+    public function test_the_result_includes_the_verdict_and_keeps_the_recommendation(): void
+    {
+        $this->seed(ParametroGlobalSeeder::class);
+        $producto = $this->productoConRuta();
+
+        $this->actingAs($this->usuarioConRol(Rol::Gerente))
+            ->post('/predictivo/simulador', [
+                'articulo_id' => $producto->id,
+                'cantidad' => 1,
+                'fecha_limite' => '2026-11-05',
+            ])
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('veredicto.veredicto', 'aceptar')
+                ->where('veredicto.posicion_evaluada', 1)
+                ->where('veredicto.recomendacion_id', fn ($id) => is_int($id))
+            );
+
+        $this->assertDatabaseHas('recomendaciones', ['tipo' => 'veredicto_pedido', 'estado' => 'nueva']);
+    }
+
+    public function test_before_simulating_there_is_no_verdict(): void
+    {
+        $this->actingAs($this->usuarioConRol(Rol::Gerente))
+            ->get('/predictivo/simulador')
+            ->assertInertia(fn (Assert $page) => $page->where('veredicto', null));
     }
 
     public function test_it_simulates_at_the_chosen_queue_position(): void

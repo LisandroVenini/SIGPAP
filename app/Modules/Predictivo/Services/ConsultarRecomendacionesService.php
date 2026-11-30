@@ -76,8 +76,38 @@ class ConsultarRecomendacionesService
             'vence_en' => $recomendacion->vence_en->toIso8601String(),
             'decidida_en' => $recomendacion->decidida_en?->toIso8601String(),
             'motivo_descarte' => $recomendacion->motivo_descarte,
+            'enlace' => $this->enlaceSiguiente($recomendacion),
             'puede_decidir' => $recomendacion->estado === EstadoRecomendacion::Nueva
                 && $this->gestion->puedeDecidir($actor, $recomendacion),
+        ];
+    }
+
+    /**
+     * Where to continue once a recommendation was accepted: an accepted urgent
+     * order is created from the production screen with its data filled in.
+     *
+     * @return array{etiqueta: string, url: string}|null
+     */
+    private function enlaceSiguiente(Recomendacion $recomendacion): ?array
+    {
+        if ($recomendacion->tipo !== TipoRecomendacion::VeredictoPedido || $recomendacion->estado !== EstadoRecomendacion::Aceptada) {
+            return null;
+        }
+
+        $accion = $recomendacion->accion ?? [];
+
+        if (! isset($accion['articulo_id'], $accion['cantidad'], $accion['fecha_entrega'])) {
+            return null;
+        }
+
+        return [
+            'etiqueta' => 'Crear la orden',
+            'url' => '/produccion/ordenes-de-produccion?'.http_build_query([
+                'nueva' => 1,
+                'articulo_id' => $accion['articulo_id'],
+                'cantidad' => $accion['cantidad'],
+                'fecha_entrega' => $accion['fecha_entrega'],
+            ]),
         ];
     }
 }

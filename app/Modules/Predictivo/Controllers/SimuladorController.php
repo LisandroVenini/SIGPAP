@@ -5,6 +5,7 @@ namespace App\Modules\Predictivo\Controllers;
 use App\Modules\Inventario\Services\GestionArticulosService;
 use App\Modules\Predictivo\Requests\SimularEscenarioRequest;
 use App\Modules\Predictivo\Services\SimularEscenarioService;
+use App\Modules\Predictivo\Services\VeredictoDePedidoUrgenteService;
 use App\Modules\Usuarios\Models\Usuario;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -15,6 +16,7 @@ class SimuladorController
     public function __construct(
         private readonly SimularEscenarioService $simulador,
         private readonly GestionArticulosService $articulos,
+        private readonly VeredictoDePedidoUrgenteService $veredicto,
     ) {}
 
     public function index(Request $request): Response
@@ -24,7 +26,7 @@ class SimuladorController
 
         abort_unless($actor->can('predictivo.simular'), 403);
 
-        return Inertia::render('Predictivo/Simulador/Index', $this->payload(null));
+        return Inertia::render('Predictivo/Simulador/Index', [...$this->payload(null), 'veredicto' => null]);
     }
 
     public function store(SimularEscenarioRequest $request): Response
@@ -43,7 +45,10 @@ class SimuladorController
             (int) ($datos['posicion'] ?? 1),
         );
 
-        return Inertia::render('Predictivo/Simulador/Index', $this->payload($resultado, $datos));
+        return Inertia::render('Predictivo/Simulador/Index', [
+            ...$this->payload($resultado, $datos),
+            'veredicto' => $this->veredicto->evaluar($resultado),
+        ]);
     }
 
     /**
