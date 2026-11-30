@@ -487,7 +487,7 @@ class GestionOrdenesDeProduccionServiceTest extends TestCase
         // Assert
         $this->assertCount(2, $fila['partes']);
         $this->assertSame(4.0, $fila['conformado_primera_etapa']);
-        $this->assertSame(30.0, $fila['avance']);
+        $this->assertSame(35.0, $fila['avance']);
         $this->assertSame('Lijado', $fila['partes'][0]['etapa']);
         $this->assertSame('Corte', $fila['partes'][1]['etapa']);
         $this->assertSame([

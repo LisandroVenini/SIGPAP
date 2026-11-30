@@ -197,19 +197,15 @@ class GestionOrdenesDeProduccionService
                 ? ($conformadoPorEtapa[$ultimaEtapaId] ?? 0.0)
                 : 0.0;
 
-            // A unit only counts as produced once it passed every etapa, so the
-            // progress is the minimum conformed across the product's route.
+            // Progress is split evenly across the product's stages: each stage
+            // contributes the share of the required units it already conformed.
             $etapasDeLaRuta = $etapasConIdPorArticulo[$orden->articulo_id] ?? [];
-            $conformadoCompleto = $etapasDeLaRuta === []
-                ? 0.0
-                : (float) min(array_map(
-                    fn (array $etapa): float => $conformadoPorEtapa[$etapa['id']] ?? 0.0,
-                    $etapasDeLaRuta,
-                ));
-
             $requerida = (float) $orden->cantidad_requerida;
-            $avance = $requerida > 0
-                ? round(min(100.0, ($conformadoCompleto / $requerida) * 100), 2)
+            $avance = $requerida > 0 && $etapasDeLaRuta !== []
+                ? round(array_sum(array_map(
+                    fn (array $etapa): float => min($requerida, $conformadoPorEtapa[$etapa['id']] ?? 0.0) / $requerida,
+                    $etapasDeLaRuta,
+                )) / count($etapasDeLaRuta) * 100, 2)
                 : 0.0;
 
             $resumenCalidad = $aprobadasParaCierre[$orden->id] ?? ['aprobado' => null, 'tiene_control' => false];

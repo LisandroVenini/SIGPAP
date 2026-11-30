@@ -454,7 +454,8 @@ describe('Produccion OrdenesDeProduccion page', () => {
         const wrapper = mount(Ordenes, { props: enCursoProps });
 
         // Assert
-        expect(wrapper.text()).toContain('4 / 10');
+        expect(wrapper.text()).toContain('40%');
+        expect(wrapper.findAll('[data-testid="segmento-de-avance"]')).toHaveLength(2);
     });
 
     it('does not offer the cargar parte action anymore', async () => {

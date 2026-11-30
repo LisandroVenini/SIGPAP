@@ -6,6 +6,7 @@ import AppLayout from '../../../Layouts/AppLayout.vue';
 import DatePicker from '@/Components/DatePicker.vue';
 import AnularOrdenForm from '@/Components/Produccion/AnularOrdenForm.vue';
 import AsignarRecursosForm from '@/Components/Produccion/AsignarRecursosForm.vue';
+import BarraDeAvance from '@/Components/Produccion/BarraDeAvance.vue';
 import CalidadOrden from '@/Components/Produccion/CalidadOrden.vue';
 import CerrarOrdenForm from '@/Components/Produccion/CerrarOrdenForm.vue';
 import EtapasDeOrden from '@/Components/Produccion/EtapasDeOrden.vue';
@@ -341,12 +342,6 @@ function accionesDeOrden(orden: Orden): Accion[] {
     return acciones;
 }
 
-function textoAvance(orden: Orden): string {
-    const conformado = orden.partes.reduce((total, parte) => total + parte.cantidad, 0);
-
-    return `${conformado.toFixed(0)} / ${orden.cantidad_requerida}`;
-}
-
 function claseBadge(estado: string): string {
     const clases: Record<string, string> = {
         'Pendiente de asignación': 'bg-pine-wash text-pine',
@@ -571,21 +566,11 @@ function labelDePagina(label: string): string {
                                         {{ orden.cantidad_producida }}
                                     </td>
                                     <td class="px-4 py-2.5 text-right text-xs text-steel">
-                                        <div class="flex items-center justify-end gap-2">
-                                            <div
-                                                class="h-2 w-16 overflow-hidden rounded-full bg-workshop"
-                                            >
-                                                <div
-                                                    class="h-full bg-teja"
-                                                    :style="{
-                                                        width: `${Math.min(100, orden.avance)}%`,
-                                                    }"
-                                                ></div>
-                                            </div>
-                                            <span class="num text-xs">{{
-                                                textoAvance(orden)
-                                            }}</span>
-                                        </div>
+                                        <BarraDeAvance
+                                            :etapas="orden.etapas_detalle"
+                                            :requerida="orden.cantidad_requerida"
+                                            :avance="orden.avance"
+                                        />
                                     </td>
                                     <td class="num px-4 py-2.5 text-right text-xs text-steel">
                                         {{ orden.fecha_entrega }}
