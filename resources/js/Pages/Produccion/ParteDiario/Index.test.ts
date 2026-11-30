@@ -247,17 +247,6 @@ describe('Produccion ParteDiario page', () => {
         expect(sinOrdenes.text()).toContain('No hay órdenes En Curso');
     });
 
-    it('renders the flash success banner', () => {
-        // Arrange
-        hoisted.page.props.flash.success = 'Parte diario registrado.';
-
-        // Act
-        const wrapper = mount(ParteDiario, { props });
-
-        // Assert
-        expect(wrapper.text()).toContain('Parte diario registrado.');
-    });
-
     it('shows the full parts history and the quality controls of the selected order', () => {
         // Arrange / Act
         const wrapper = mount(ParteDiario, { props });

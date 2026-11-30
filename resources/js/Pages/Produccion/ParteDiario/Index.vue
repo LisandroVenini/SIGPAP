@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
 import DatePicker from '@/Components/DatePicker.vue';
@@ -57,18 +57,11 @@ interface Orden {
     controles: ControlCalidad[];
 }
 
-type SharedProps = {
-    flash: { success: string | null };
-    errors: Record<string, string>;
-};
-
 const props = defineProps<{
     ordenes: Orden[];
     ordenSeleccionadaId: number | null;
     fechaHoy: string;
 }>();
-
-const page = usePage<SharedProps>();
 
 function primeraEtapaConFaltante(orden: Orden | null): number | '' {
     if (!orden) {
@@ -188,13 +181,6 @@ function registrarParte(): void {
                 <p class="text-sm text-steel">
                     Cargá partes de producción y seguí el avance por etapas de las órdenes En Curso.
                 </p>
-            </div>
-
-            <div
-                v-if="page.props.flash.success"
-                class="rounded-control border border-pine/20 bg-pine-wash px-4 py-2.5 text-sm text-pine"
-            >
-                {{ page.props.flash.success }}
             </div>
 
             <div
