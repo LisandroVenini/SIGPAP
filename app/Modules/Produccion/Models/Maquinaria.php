@@ -59,6 +59,14 @@ class Maquinaria extends Model
         return $this->belongsToMany(OrdenDeProduccion::class, 'orden_de_produccion_maquinaria');
     }
 
+    /**
+     * Stages this machine can be used in.
+     */
+    public function etapas(): BelongsToMany
+    {
+        return $this->belongsToMany(Etapa::class, 'etapa_maquinaria');
+    }
+
     public function planesDeMantenimiento(): HasMany
     {
         return $this->hasMany(PlanDeMantenimiento::class);
