@@ -95,6 +95,7 @@ const navEntries = computed<NavEntry[]>(() => [
         items: [
             { label: 'Tablero Predictivo', href: '/predictivo/tablero' },
             { label: 'Simulador', href: '/predictivo/simulador' },
+            { label: 'Recomendaciones', href: '/predictivo/recomendaciones' },
         ],
     },
     { label: 'Reportes', href: '/reportes' },
