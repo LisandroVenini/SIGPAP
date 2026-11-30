@@ -194,6 +194,35 @@ describe('Produccion OrdenesDeProduccion page', () => {
         expect(wrapper.text()).toContain('Pendiente de asignación');
     });
 
+    it('opens the new-order drawer already filled in when it arrives from an accepted urgent order', async () => {
+        // Arrange
+        window.history.pushState(
+            {},
+            '',
+            '/produccion/ordenes-de-produccion?nueva=1&articulo_id=10&cantidad=3&fecha_entrega=2026-12-10',
+        );
+
+        // Act
+        const wrapper = mount(Ordenes, { props });
+        await nextTick();
+        window.history.pushState({}, '', '/');
+
+        // Assert
+        const form = wrapper.get('[data-testid="nueva-orden-form"]');
+        expect((form.get('input[type="number"]').element as HTMLInputElement).value).toBe('3');
+        expect((form.get('select:not(#planificacion)').element as HTMLSelectElement).value).toBe(
+            '10',
+        );
+    });
+
+    it('does not open the new-order drawer on its own without the marker', () => {
+        // Arrange / Act
+        const wrapper = mount(Ordenes, { props });
+
+        // Assert
+        expect(wrapper.find('[data-testid="nueva-orden-form"]').exists()).toBe(false);
+    });
+
     it('renders assigned resources', () => {
         // Arrange / Act
         const wrapper = mount(Ordenes, { props });

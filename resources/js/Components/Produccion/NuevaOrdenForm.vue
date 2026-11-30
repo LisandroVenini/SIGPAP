@@ -11,6 +11,8 @@ type Modo = 'solo_disponibles' | 'todas';
 const props = defineProps<{
     planificaciones: Planificacion[];
     productos: Producto[];
+    /** Values the form starts with, such as an accepted urgent order. */
+    precarga?: { articulo_id: number | string; cantidad: number | string; fecha_entrega: string };
 }>();
 
 const emit = defineEmits<{
@@ -21,9 +23,14 @@ const hoy = hoyISO();
 
 const form = useForm({
     planificacion_de_produccion_id: props.planificaciones[0]?.id ?? '',
-    fecha_entrega: '',
+    fecha_entrega: props.precarga?.fecha_entrega ?? '',
     modo: 'solo_disponibles' as Modo,
-    lineas: [{ articulo_id: '', cantidad: '' }],
+    lineas: [
+        {
+            articulo_id: props.precarga?.articulo_id ?? '',
+            cantidad: props.precarga?.cantidad ?? '',
+        },
+    ],
 });
 
 function agregarLinea(): void {

@@ -175,7 +175,33 @@ function cerrarMenuConEscape(evento: KeyboardEvent): void {
     botonesMenuPorOrden.get(ordenId)?.focus();
 }
 
+const precargaDeNuevaOrden = ref<{
+    articulo_id: string;
+    cantidad: string;
+    fecha_entrega: string;
+} | null>(null);
+
+/**
+ * An accepted urgent order arrives here with its data in the address, so the
+ * new-order drawer opens already filled in.
+ */
+function abrirNuevaOrdenPrecargada(): void {
+    const parametros = new URLSearchParams(window.location.search);
+
+    if (parametros.get('nueva') !== '1') {
+        return;
+    }
+
+    precargaDeNuevaOrden.value = {
+        articulo_id: parametros.get('articulo_id') ?? '',
+        cantidad: parametros.get('cantidad') ?? '',
+        fecha_entrega: parametros.get('fecha_entrega') ?? '',
+    };
+    abrirDrawer('nueva');
+}
+
 onMounted(() => {
+    abrirNuevaOrdenPrecargada();
     document.addEventListener('pointerdown', cerrarMenuSiCorresponde);
     document.addEventListener('keydown', cerrarMenuConEscape);
     window.addEventListener('scroll', cerrarMenuPorScroll, true);
@@ -742,6 +768,7 @@ function labelDePagina(label: string): string {
                     v-if="drawerAbierto === 'nueva'"
                     :planificaciones="props.planificaciones"
                     :productos="props.productos"
+                    :precarga="precargaDeNuevaOrden ?? undefined"
                     @cerrar="cerrarDrawer"
                 />
                 <ModificarOrdenForm

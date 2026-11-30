@@ -54,6 +54,7 @@ function recomendacion(overrides: Record<string, unknown> = {}) {
         vence_en: '2026-12-03T08:00:00Z',
         decidida_en: null,
         motivo_descarte: null,
+        enlace: null,
         puede_decidir: true,
         ...overrides,
     };
@@ -191,5 +192,28 @@ describe('Recomendaciones/Index', () => {
             {},
             expect.anything(),
         );
+    });
+
+    it('offers the next step of an accepted recommendation', () => {
+        const wrapper = mount(Recomendaciones, {
+            props: props({
+                recomendaciones: [
+                    recomendacion({
+                        estado: 'aceptada',
+                        estado_etiqueta: 'Aceptada',
+                        puede_decidir: false,
+                        enlace: {
+                            etiqueta: 'Crear la orden',
+                            url: '/produccion/ordenes-de-produccion?nueva=1',
+                        },
+                    }),
+                ],
+            }),
+        });
+
+        expect(wrapper.get('[data-testid="enlace-siguiente"]').attributes('href')).toBe(
+            '/produccion/ordenes-de-produccion?nueva=1',
+        );
+        expect(wrapper.find('[data-testid="aplicar"]').exists()).toBe(false);
     });
 });

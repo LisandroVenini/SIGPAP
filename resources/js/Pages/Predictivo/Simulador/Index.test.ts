@@ -180,4 +180,101 @@ describe('Simulador Predictivo', () => {
         expect(wrapper.text()).toContain('no llega a la fecha límite');
         expect(wrapper.text()).toContain('No se retrasa ninguna orden existente.');
     });
+
+    describe('verdict', () => {
+        const resultado = {
+            escenario_id: 1,
+            viable: true,
+            motivo: null,
+            pedido: {
+                articulo_id: 1,
+                articulo: 'Mesa de pino',
+                cantidad: 1,
+                fecha_limite: '2026-11-05',
+                fecha_fin_proyectada: '2026-11-02',
+                posicion: 1,
+            },
+            retrasos: [],
+            impacto_proyectado: 1,
+            cronograma: null,
+        };
+
+        function veredicto(overrides: Record<string, unknown> = {}) {
+            return {
+                veredicto: 'aceptar_con_condiciones',
+                titulo: 'Aceptar con condiciones',
+                mensaje: 'Solo conviene si se renegocian las entregas de #7 (+1 d).',
+                posicion_evaluada: 1,
+                mejor_posicion: 2,
+                fecha_minima_viable: null,
+                ordenes_a_renegociar: [
+                    {
+                        orden_id: 7,
+                        producto: 'Silla',
+                        fecha_entrega: '2026-11-02',
+                        dias_retraso: 1,
+                    },
+                ],
+                impacto_dias: 1,
+                tolerancia_dias: 2,
+                recomendacion_id: 5,
+                ...overrides,
+            };
+        }
+
+        it('shows no verdict before simulating', () => {
+            const wrapper = mount(Simulador, { props: props() });
+
+            expect(wrapper.find('[data-testid="veredicto"]').exists()).toBe(false);
+        });
+
+        it('shows the verdict with the orders to renegotiate and the link to the center', () => {
+            const wrapper = mount(Simulador, {
+                props: props({ resultado, veredicto: veredicto() }),
+            });
+
+            expect(wrapper.get('[data-testid="veredicto-titulo"]').text()).toBe(
+                'Aceptar con condiciones',
+            );
+            expect(wrapper.get('[data-testid="ordenes-a-renegociar"]').text()).toContain(
+                '#7 · Silla',
+            );
+            expect(wrapper.get('[data-testid="ir-al-centro"]').attributes('href')).toBe(
+                '/predictivo/recomendaciones',
+            );
+        });
+
+        it('tries the suggested position by sending the form again', async () => {
+            const wrapper = mount(Simulador, {
+                props: props({ resultado, veredicto: veredicto() }),
+            });
+
+            await wrapper.get('[data-testid="probar-posicion"]').trigger('click');
+
+            expect(hoisted.form.posicion).toBe(2);
+            expect(hoisted.post).toHaveBeenCalledWith('/predictivo/simulador', {
+                preserveScroll: true,
+            });
+        });
+
+        it('shows the minimum viable date of a rejection and no extra actions', () => {
+            const wrapper = mount(Simulador, {
+                props: props({
+                    resultado,
+                    veredicto: veredicto({
+                        veredicto: 'rechazar',
+                        titulo: 'Rechazar el pedido',
+                        mejor_posicion: null,
+                        fecha_minima_viable: '2026-11-03',
+                        ordenes_a_renegociar: [],
+                        recomendacion_id: null,
+                    }),
+                }),
+            });
+
+            expect(wrapper.get('[data-testid="fecha-minima"]').text()).toContain('2026-11-03');
+            expect(wrapper.find('[data-testid="probar-posicion"]').exists()).toBe(false);
+            expect(wrapper.find('[data-testid="ir-al-centro"]').exists()).toBe(false);
+        });
+    });
 });

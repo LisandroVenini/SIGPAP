@@ -36,6 +36,24 @@ interface Resultado {
     cronograma: { inicio: string; hoy: string; dias: number; filas: FilaCronograma[] } | null;
 }
 
+interface Veredicto {
+    veredicto: 'aceptar' | 'aceptar_con_condiciones' | 'rechazar' | 'no_evaluable';
+    titulo: string;
+    mensaje: string;
+    posicion_evaluada: number;
+    mejor_posicion: number | null;
+    fecha_minima_viable: string | null;
+    ordenes_a_renegociar: {
+        orden_id: number;
+        producto: string;
+        fecha_entrega: string | null;
+        dias_retraso: number;
+    }[];
+    impacto_dias: number;
+    tolerancia_dias: number;
+    recomendacion_id: number | null;
+}
+
 interface Filtros {
     articulo_id: number | string | null;
     cantidad: number | string | null;
@@ -52,6 +70,7 @@ interface OrdenEnCola {
 const props = defineProps<{
     productos: Producto[];
     resultado: Resultado | null;
+    veredicto?: Veredicto | null;
     cola: OrdenEnCola[];
     filtros: Filtros;
 }>();
@@ -65,6 +84,18 @@ const form = useForm({
 
 function simular(): void {
     form.post('/predictivo/simulador', { preserveScroll: true });
+}
+
+const clasesDelVeredicto: Record<Veredicto['veredicto'], string> = {
+    aceptar: 'border-pine/30 bg-pine-wash text-pine',
+    aceptar_con_condiciones: 'border-amber-300 bg-amber-50 text-amber-800',
+    rechazar: 'border-oxide/40 bg-oxide/5 text-oxide',
+    no_evaluable: 'border-hairline bg-workshop text-steel',
+};
+
+function probarPosicion(posicion: number): void {
+    form.posicion = posicion;
+    simular();
 }
 
 function motivoInviable(resultado: Resultado): string {
@@ -204,6 +235,59 @@ function motivoInviable(resultado: Resultado): string {
                             {{ motivoInviable(resultado) }}
                         </template>
                     </p>
+                </section>
+
+                <section
+                    v-if="veredicto"
+                    class="rounded-lg border p-4"
+                    :class="clasesDelVeredicto[veredicto.veredicto]"
+                    data-testid="veredicto"
+                >
+                    <p class="text-xs font-semibold tracking-wider uppercase">Veredicto</p>
+                    <h2 class="mt-1 text-lg font-semibold" data-testid="veredicto-titulo">
+                        {{ veredicto.titulo }}
+                    </h2>
+                    <p class="mt-1 text-sm text-ink">{{ veredicto.mensaje }}</p>
+
+                    <p
+                        v-if="veredicto.fecha_minima_viable"
+                        class="num mt-2 text-sm text-ink"
+                        data-testid="fecha-minima"
+                    >
+                        Fecha mínima viable: {{ veredicto.fecha_minima_viable }}
+                    </p>
+
+                    <ul
+                        v-if="veredicto.ordenes_a_renegociar.length > 0"
+                        class="mt-2 list-disc space-y-0.5 pl-5 text-sm text-ink"
+                        data-testid="ordenes-a-renegociar"
+                    >
+                        <li v-for="orden in veredicto.ordenes_a_renegociar" :key="orden.orden_id">
+                            #{{ orden.orden_id }} · {{ orden.producto }}: entrega
+                            {{ orden.fecha_entrega }}, +{{ orden.dias_retraso }} d
+                        </li>
+                    </ul>
+
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <button
+                            v-if="veredicto.mejor_posicion !== null"
+                            type="button"
+                            data-testid="probar-posicion"
+                            class="rounded-md bg-teja px-3 py-1.5 text-sm font-medium text-white hover:bg-teja-deep disabled:opacity-60"
+                            :disabled="form.processing"
+                            @click="probarPosicion(veredicto.mejor_posicion)"
+                        >
+                            Probar la posición {{ veredicto.mejor_posicion }}
+                        </button>
+                        <a
+                            v-if="veredicto.recomendacion_id !== null"
+                            href="/predictivo/recomendaciones"
+                            data-testid="ir-al-centro"
+                            class="rounded-md border border-hairline bg-white px-3 py-1.5 text-sm text-ink hover:bg-workshop"
+                        >
+                            Decidir en el Centro de recomendaciones
+                        </a>
+                    </div>
                 </section>
 
                 <section

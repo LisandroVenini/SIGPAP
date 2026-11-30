@@ -25,6 +25,7 @@ interface Recomendacion {
     vence_en: string;
     decidida_en: string | null;
     motivo_descarte: string | null;
+    enlace: { etiqueta: string; url: string } | null;
     puede_decidir: boolean;
 }
 
@@ -320,6 +321,14 @@ function textoDeEvidencia(valor: unknown): string {
                         >
                             Descartar
                         </button>
+                        <a
+                            v-if="recomendacion.enlace"
+                            :href="recomendacion.enlace.url"
+                            data-testid="enlace-siguiente"
+                            class="rounded-md bg-teja px-3 py-1.5 text-sm font-medium text-white hover:bg-teja-deep"
+                        >
+                            {{ recomendacion.enlace.etiqueta }}
+                        </a>
                         <button
                             type="button"
                             data-testid="ver-evidencia"
