@@ -39,6 +39,11 @@ class ParametroGlobalSeeder extends Seeder
             ['nombre' => 'predictivo_dias_aviso_riesgo', 'valor' => '7', 'categoria' => 'Motor Predictivo'],
             ['nombre' => 'predictivo_drift_umbral', 'valor' => '0.1', 'categoria' => 'Motor Predictivo'],
             ['nombre' => 'predictivo_licitacion_automatica', 'valor' => '0', 'categoria' => 'Motor Predictivo'],
+            ['nombre' => 'predictivo_reco_vigencia_horas', 'valor' => '24', 'categoria' => 'Motor Predictivo'],
+            ['nombre' => 'predictivo_tolerancia_reordenamiento_dias', 'valor' => '1', 'categoria' => 'Motor Predictivo'],
+            ['nombre' => 'predictivo_tolerancia_domino_dias', 'valor' => '2', 'categoria' => 'Motor Predictivo'],
+            ['nombre' => 'predictivo_max_posiciones_veredicto', 'valor' => '15', 'categoria' => 'Motor Predictivo'],
+            ['nombre' => 'predictivo_margen_pedido_dias', 'valor' => '2', 'categoria' => 'Motor Predictivo'],
             ['nombre' => 'seguridad_expiracion_sesion_min', 'valor' => '30', 'categoria' => 'Seguridad y Sesión'],
             ['nombre' => 'seguridad_intentos_fallidos', 'valor' => '5', 'categoria' => 'Seguridad y Sesión'],
         ];
