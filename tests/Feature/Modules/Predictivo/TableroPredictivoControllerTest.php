@@ -65,6 +65,19 @@ class TableroPredictivoControllerTest extends TestCase
             );
     }
 
+    public function test_the_recommendations_load_as_a_deferred_prop(): void
+    {
+        $this->orden();
+
+        $this->actingAs($this->usuarioConRol(Rol::Gerente))
+            ->get('/predictivo/tablero')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->missing('recomendaciones')
+                ->loadDeferredProps(fn (Assert $diferidas) => $diferidas->has('recomendaciones'))
+            );
+    }
+
     public function test_a_user_without_the_permission_gets_forbidden(): void
     {
         $this->actingAs($this->usuarioConRol(Rol::SupervisorProduccion))

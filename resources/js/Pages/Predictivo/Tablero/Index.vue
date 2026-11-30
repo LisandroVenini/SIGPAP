@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Deferred, Head, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import GanttHorario from '@/Components/Cronograma/GanttHorario.vue';
 import GanttTimeline from '@/Components/Cronograma/GanttTimeline.vue';
+import RecomendacionesDeReordenamiento from '@/Components/Predictivo/RecomendacionesDeReordenamiento.vue';
+import type { Recomendacion } from '@/Components/Predictivo/RecomendacionesDeReordenamiento.vue';
 import type { FilaCronograma, Horizonte } from '@/Components/Cronograma/gantt';
 import { HORIZONTES, lunesDe } from '@/Components/Cronograma/gantt';
 import AppLayout from '@/Layouts/AppLayout.vue';
@@ -53,6 +55,7 @@ const props = defineProps<{
     kpis: Kpis;
     alertas: AlertaResumen[];
     abastecimiento: AbastecimientoItem[];
+    recomendaciones?: Recomendacion[];
     tasas: Record<string, { valor: number; desviacion: number; fecha_calculo: string | null }>;
     estados: string[];
     filtros: Filtros;
@@ -221,6 +224,16 @@ const tasaPromedio = (valor: number | null): string =>
                     </p>
                 </div>
             </section>
+
+            <Deferred data="recomendaciones">
+                <template #fallback>
+                    <div
+                        class="h-24 animate-pulse rounded-lg border border-hairline bg-workshop"
+                        data-testid="recomendaciones-cargando"
+                    ></div>
+                </template>
+                <RecomendacionesDeReordenamiento :recomendaciones="recomendaciones ?? []" />
+            </Deferred>
 
             <section class="rounded-lg border border-hairline bg-white p-4">
                 <div class="flex flex-wrap items-end gap-4">

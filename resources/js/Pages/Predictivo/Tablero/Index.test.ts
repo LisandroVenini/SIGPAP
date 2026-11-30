@@ -9,6 +9,7 @@ const hoisted = vi.hoisted(() => {
 
 vi.mock('@inertiajs/vue3', () => ({
     Head: { template: '<div />' },
+    Deferred: { template: '<div><slot /></div>' },
     router: { get: hoisted.get },
 }));
 
@@ -70,6 +71,42 @@ function props(overrides: Record<string, unknown> = {}) {
 describe('Tablero Predictivo', () => {
     beforeEach(() => {
         hoisted.get.mockReset();
+    });
+
+    it('lists the reordering recommendations with their effect', () => {
+        const wrapper = mount(Tablero, {
+            props: props({
+                recomendaciones: [
+                    {
+                        orden_id: 4,
+                        producto: 'Mesa',
+                        posicion_actual: 3,
+                        posicion_sugerida: 1,
+                        fecha_entrega: '2026-11-03',
+                        inicio_sugerido: '2026-11-02',
+                        dias_retraso_antes: 2,
+                        dias_retraso_despues: 0,
+                        dias_netos_recuperados: 2,
+                        perjudicadas: [],
+                        mensaje: 'Adelantar la orden #4 (Mesa) a la posición 1.',
+                    },
+                ],
+            }),
+        });
+
+        const items = wrapper.findAll('[data-testid="recomendacion"]');
+
+        expect(items).toHaveLength(1);
+        expect(items[0].text()).toContain('Adelantar la orden #4');
+        expect(items[0].text()).toContain('Posición 3 → 1');
+    });
+
+    it('says so when no reordering reduces the delays', () => {
+        const wrapper = mount(Tablero, { props: props({ recomendaciones: [] }) });
+
+        expect(wrapper.get('[data-testid="recomendaciones"]').text()).toContain(
+            'No hay reordenamientos',
+        );
     });
 
     it('renders the KPIs and the shared gantt', () => {
