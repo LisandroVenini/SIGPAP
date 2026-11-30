@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Modules\Produccion\Database\Seeders\ProduccionSeeder;
+use App\Modules\Produccion\Database\Seeders\ProduccionBaseSeeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -23,9 +23,9 @@ class DatabaseSeeder extends Seeder
             AdminUserSeeder::class,
             SistemaUserSeeder::class,
             ReglaDeAlertaSeeder::class,
-            // Module demo data. Guarded to local/testing, and it also seeds the
+            // Base catalog: guarded to local/testing, it also seeds the
             // inventory catalog and the demo supervisor it depends on.
-            ProduccionSeeder::class,
+            ProduccionBaseSeeder::class,
         ]);
     }
 }
