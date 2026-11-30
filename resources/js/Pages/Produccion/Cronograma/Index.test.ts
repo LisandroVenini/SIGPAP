@@ -26,6 +26,10 @@ vi.mock('../../../Layouts/AppLayout.vue', () => ({
     default: { template: '<div><slot /></div>' },
 }));
 
+vi.mock('@/Components/Cronograma/GanttHorario.vue', () => ({
+    default: { props: ['filas', 'fecha'], template: '<div data-testid="gantt-horario" />' },
+}));
+
 import Cronograma from './Index.vue';
 
 const props = {
@@ -226,6 +230,39 @@ describe('Produccion Cronograma page', () => {
         expect(wrapper.find('[data-testid="fila-orden-2"]').exists()).toBe(true);
         expect(wrapper.find('[data-testid="fila-orden-1"]').exists()).toBe(false);
         expect(wrapper.text()).not.toContain('Silla de pino');
+    });
+
+    it('narrows the gantt with the quick filters and shows their counts', async () => {
+        // Arrange
+        const wrapper = mount(Cronograma, { props });
+
+        // Act
+        await wrapper.find('[data-testid="filtro-rapido-atrasadas"]').trigger('click');
+
+        // Assert
+        expect(wrapper.find('[data-testid="fila-orden-1"]').exists()).toBe(true);
+        expect(wrapper.find('[data-testid="fila-orden-2"]').exists()).toBe(false);
+        expect(wrapper.find('[data-testid="filtro-rapido-atrasadas"]').text()).toContain('1');
+
+        // Act
+        await wrapper.find('[data-testid="filtro-rapido-en_curso"]').trigger('click');
+
+        // Assert
+        expect(wrapper.find('[data-testid="fila-orden-2"]').exists()).toBe(true);
+        expect(wrapper.find('[data-testid="fila-orden-1"]').exists()).toBe(false);
+    });
+
+    it('switches to the hourly view like the predictive board', async () => {
+        // Arrange
+        const wrapper = mount(Cronograma, { props });
+
+        // Act
+        await wrapper.find('[data-testid="vista-horas"]').trigger('click');
+
+        // Assert
+        expect(wrapper.find('[data-testid="gantt-horario"]').exists()).toBe(true);
+        expect(wrapper.find('[data-testid="fecha-detalle"]').exists()).toBe(true);
+        expect(wrapper.find('[data-testid="horizonte-14"]').exists()).toBe(false);
     });
 
     it('shows the priority history of the selected order in the drawer', async () => {
