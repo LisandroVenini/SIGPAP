@@ -3,6 +3,7 @@ import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import { formatearCantidad } from '@/lib/numeros';
+import { pasoDeCantidad } from '@/lib/unidades';
 import { useFiltrosEnVivo } from '@/composables/useFiltrosEnVivo';
 
 interface Articulo {
@@ -280,7 +281,7 @@ function labelDePagina(label: string): string {
                             v-model="form.nuevo_stock"
                             type="number"
                             min="0"
-                            step="0.01"
+                            :step="pasoDeCantidad(articuloSeleccionado?.unidad)"
                             required
                             class="rounded-control border border-hairline bg-surface px-3 py-2 font-mono text-sm text-ink focus:ring-2 focus:ring-teja/40 focus:outline-none"
                         />

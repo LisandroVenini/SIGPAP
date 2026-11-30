@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import { pasoDeCantidad } from '@/lib/unidades';
 import AppLayout from '../../../Layouts/AppLayout.vue';
 import { confirmar } from '@/composables/useConfirm';
 
@@ -252,7 +253,7 @@ async function anularIngreso(ingreso: IngresoRegistrado): Promise<void> {
                                             v-model.number="lineasRecibidas[indice].cantidad"
                                             type="number"
                                             min="0"
-                                            step="0.01"
+                                            :step="pasoDeCantidad(linea.articulo.unidad)"
                                             aria-label="Cantidad a recibir"
                                             class="w-28 rounded-control border border-hairline bg-surface px-3 py-1.5 text-right text-sm text-ink focus:ring-2 focus:ring-teja/40 focus:outline-none"
                                         />
