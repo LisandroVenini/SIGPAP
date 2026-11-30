@@ -47,8 +47,8 @@ import Unidades from './Index.vue';
 
 const props = {
     unidades: [
-        { id: 1, nombre: 'Unidad', articulos: 2 },
-        { id: 2, nombre: 'Litro', articulos: 0 },
+        { id: 1, nombre: 'Unidad', permite_decimales: false, articulos: 2 },
+        { id: 2, nombre: 'Litro', permite_decimales: true, articulos: 0 },
     ],
 };
 
@@ -72,6 +72,27 @@ describe('Inventario UnidadesDeMedida page', () => {
         expect(
             wrapper.find('[data-testid="eliminar-unidad-2"]').attributes('disabled'),
         ).toBeUndefined();
+    });
+
+    it('shows whether each unit allows decimal quantities', () => {
+        // Arrange / Act
+        const wrapper = mount(Unidades, { props });
+
+        // Assert
+        expect(wrapper.text()).toContain('Solo enteras');
+        expect(wrapper.text()).toContain('Con decimales');
+    });
+
+    it('loads the decimals flag of the unit when editing', async () => {
+        // Arrange
+        const wrapper = mount(Unidades, { props, attachTo: document.body });
+
+        // Act
+        await wrapper.find('[data-testid="editar-unidad-2"]').trigger('click');
+
+        // Assert
+        const casilla = wrapper.find<HTMLInputElement>('[data-testid="permite-decimales"]');
+        expect(casilla.element.checked).toBe(true);
     });
 
     it('creates a unit from the drawer', async () => {

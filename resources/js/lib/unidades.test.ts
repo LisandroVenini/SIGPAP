@@ -13,6 +13,13 @@ describe('unidades helpers', () => {
         expect(permiteDecimales(undefined)).toBe(false);
     });
 
+    it('prefers the flag sent by the backend over the unit name', () => {
+        expect(permiteDecimales('Unidad', true)).toBe(true);
+        expect(permiteDecimales('Litro', false)).toBe(false);
+        expect(pasoDeCantidad('Litro', false)).toBe(1);
+        expect(pasoDeCantidad('Caja', true)).toBe(0.01);
+    });
+
     it('returns the input step for the unit', () => {
         expect(pasoDeCantidad('Kilogramo')).toBe(0.01);
         expect(pasoDeCantidad('Unidad')).toBe(1);

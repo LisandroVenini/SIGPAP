@@ -45,6 +45,7 @@ interface PaginatedArticulos {
 interface Unidad {
     id: number;
     nombre: string;
+    permite_decimales: boolean;
 }
 
 const props = defineProps<{
@@ -75,12 +76,13 @@ const form = useForm({
     fecha_vencimiento: '',
 });
 
-const pasoDelFormulario = computed(() =>
-    pasoDeCantidad(
-        props.unidades.find((unidad) => String(unidad.id) === String(form.unidad_de_medida_id))
-            ?.nombre,
-    ),
-);
+const pasoDelFormulario = computed(() => {
+    const unidad = props.unidades.find(
+        (candidata) => String(candidata.id) === String(form.unidad_de_medida_id),
+    );
+
+    return pasoDeCantidad(unidad?.nombre, unidad?.permite_decimales);
+});
 
 const esProductoTerminado = computed(() => form.tipo === 'Producto Terminado');
 

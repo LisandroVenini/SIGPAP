@@ -7,6 +7,7 @@ import { confirmar } from '@/composables/useConfirm';
 interface Unidad {
     id: number;
     nombre: string;
+    permite_decimales: boolean;
     articulos: number;
 }
 
@@ -18,6 +19,7 @@ const unidadEditando = ref<Unidad | null>(null);
 
 const form = useForm({
     nombre: '',
+    permite_decimales: false,
 });
 
 function abrirCrear(): void {
@@ -33,6 +35,7 @@ function abrirEditar(unidad: Unidad): void {
     unidadEditando.value = unidad;
     form.clearErrors();
     form.nombre = unidad.nombre;
+    form.permite_decimales = unidad.permite_decimales;
     drawerOpen.value = true;
 }
 
@@ -116,6 +119,11 @@ async function eliminar(unidad: Unidad): Promise<void> {
                                     Nombre
                                 </th>
                                 <th
+                                    class="px-4 py-2.5 text-left text-[0.6875rem] font-semibold tracking-wider text-steel uppercase"
+                                >
+                                    Cantidades
+                                </th>
+                                <th
                                     class="px-4 py-2.5 text-right text-[0.6875rem] font-semibold tracking-wider text-steel uppercase"
                                 >
                                     Artículos
@@ -135,6 +143,11 @@ async function eliminar(unidad: Unidad): Promise<void> {
                             >
                                 <td class="px-4 py-2.5 text-sm font-medium text-ink">
                                     {{ unidad.nombre }}
+                                </td>
+                                <td class="px-4 py-2.5 text-xs text-steel">
+                                    {{
+                                        unidad.permite_decimales ? 'Con decimales' : 'Solo enteras'
+                                    }}
                                 </td>
                                 <td class="num px-4 py-2.5 text-right text-xs text-steel">
                                     {{ unidad.articulos }}
@@ -211,6 +224,25 @@ async function eliminar(unidad: Unidad): Promise<void> {
                         />
                         <p v-if="form.errors.nombre" class="text-xs text-oxide">
                             {{ form.errors.nombre }}
+                        </p>
+                    </div>
+
+                    <div class="flex flex-col gap-1.5">
+                        <label class="flex items-center gap-2 text-sm text-ink">
+                            <input
+                                v-model="form.permite_decimales"
+                                type="checkbox"
+                                data-testid="permite-decimales"
+                                class="size-4 rounded border-hairline accent-teja"
+                            />
+                            Admite cantidades con decimales
+                        </label>
+                        <p class="text-xs text-steel">
+                            Si no la marcás, los artículos de esta unidad solo aceptan cantidades
+                            enteras.
+                        </p>
+                        <p v-if="form.errors.permite_decimales" class="text-xs text-oxide">
+                            {{ form.errors.permite_decimales }}
                         </p>
                     </div>
 

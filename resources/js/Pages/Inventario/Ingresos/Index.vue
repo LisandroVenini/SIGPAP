@@ -10,6 +10,7 @@ interface ArticuloResumen {
     codigo_sku: string;
     descripcion: string;
     unidad: string | null;
+    permite_decimales?: boolean;
 }
 
 interface LineaOrden {
@@ -253,7 +254,12 @@ async function anularIngreso(ingreso: IngresoRegistrado): Promise<void> {
                                             v-model.number="lineasRecibidas[indice].cantidad"
                                             type="number"
                                             min="0"
-                                            :step="pasoDeCantidad(linea.articulo.unidad)"
+                                            :step="
+                                                pasoDeCantidad(
+                                                    linea.articulo.unidad,
+                                                    linea.articulo.permite_decimales,
+                                                )
+                                            "
                                             aria-label="Cantidad a recibir"
                                             class="w-28 rounded-control border border-hairline bg-surface px-3 py-1.5 text-right text-sm text-ink focus:ring-2 focus:ring-teja/40 focus:outline-none"
                                         />
