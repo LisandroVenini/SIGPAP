@@ -63,7 +63,7 @@ class SimularEscenarioServiceTest extends TestCase
     {
         return OrdenDeProduccion::factory()->create([
             'articulo_id' => $producto->id,
-            'estado' => 'Pendiente',
+            'estado' => 'Pendiente de asignación',
             'cantidad_requerida' => 1,
             'fecha_entrega' => now()->addDays(30)->toDateString(),
             'prioridad_actual' => 1,
@@ -98,7 +98,7 @@ class SimularEscenarioServiceTest extends TestCase
         $this->servicio()->simular($producto->id, 1, '2026-11-05');
 
         $existente->refresh();
-        $this->assertSame('Pendiente', $existente->estado);
+        $this->assertSame('Pendiente de asignación', $existente->estado);
         $this->assertSame('2026-12-02', $existente->fecha_entrega->toDateString());
         $this->assertSame(1, OrdenDeProduccion::query()->count());
     }

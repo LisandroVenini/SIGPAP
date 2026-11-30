@@ -28,6 +28,21 @@ class DashboardProduccionServiceTest extends TestCase
         ]);
     }
 
+    public function test_orders_pending_quality_control_count_as_active_and_in_progress(): void
+    {
+        // Arrange
+        $silla = Articulo::factory()->create();
+        $this->orden(EstadoOrdenProduccion::PendienteDeCalidad->value, now()->addDays(3)->toDateString(), $silla);
+        $this->orden(EstadoOrdenProduccion::EnCurso->value, now()->addDays(4)->toDateString(), $silla);
+
+        // Act
+        $resumen = $this->service()->resumenDashboard();
+
+        // Assert
+        $this->assertSame(2, $resumen['activas']);
+        $this->assertSame(2, $resumen['en_curso']);
+    }
+
     public function test_resumen_dashboard_aggregates_active_orders_and_the_next_deliveries(): void
     {
         // Arrange

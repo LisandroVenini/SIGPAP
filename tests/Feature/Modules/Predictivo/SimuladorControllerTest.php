@@ -91,7 +91,7 @@ class SimuladorControllerTest extends TestCase
         $producto = $this->productoConRuta();
         OrdenDeProduccion::factory()->create([
             'articulo_id' => $producto->id,
-            'estado' => 'Pendiente',
+            'estado' => 'Pendiente de asignación',
             'cantidad_requerida' => 1,
             'fecha_entrega' => now()->addDays(30)->toDateString(),
         ]);

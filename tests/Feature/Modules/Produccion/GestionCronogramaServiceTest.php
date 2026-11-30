@@ -609,7 +609,7 @@ class GestionCronogramaServiceTest extends TestCase
             id: -1,
             articulo_id: $producto->id,
             cantidad_requerida: 8.0,
-            estado: 'Pendiente',
+            estado: 'Pendiente de asignación',
             fecha_entrega: CarbonImmutable::parse(now()->addDays(30)->toDateString()),
             prioridad_actual: 1,
         );

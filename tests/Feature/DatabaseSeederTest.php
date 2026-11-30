@@ -37,6 +37,6 @@ class DatabaseSeederTest extends TestCase
         $this->assertDatabaseHas('usuarios', ['email' => 'supervisor.demo@sigpap.local']);
         $this->assertDatabaseHas('articulos', ['codigo_sku' => 'MP-001']);
         $this->assertDatabaseHas('etapas', ['nombre' => 'Corte']);
-        $this->assertDatabaseCount('ordenes_de_produccion', 15);
+        $this->assertDatabaseCount('ordenes_de_produccion', 16);
     }
 }

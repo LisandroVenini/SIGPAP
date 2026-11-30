@@ -420,7 +420,7 @@ class GestionArticulosServiceTest extends TestCase
         ]);
         OrdenDeProduccion::factory()->create([
             'articulo_id' => $articulo->id,
-            'estado' => 'Pendiente',
+            'estado' => 'Pendiente de asignación',
         ]);
 
         // Act

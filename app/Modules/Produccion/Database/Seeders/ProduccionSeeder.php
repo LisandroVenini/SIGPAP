@@ -76,7 +76,7 @@ class ProduccionSeeder extends Seeder
 
         $ordenes = $this->sembrarOrdenes($productos, $planificaciones);
         $this->asignarRecursos($ordenes, $operarios, $maquinarias);
-        $this->sembrarAvance($ordenes, $maquinarias, $actor);
+        $this->sembrarAvance($ordenes, $actor);
         $this->sembrarPrioridades($ordenes, $actor);
 
         $this->command?->info('Producción sembrada: '.count($ordenes).' órdenes, '.count($etapas).' etapas.');
@@ -377,6 +377,9 @@ class ProduccionSeeder extends Seeder
             ['PT-001', 'Semana próxima', EstadoOrdenProduccion::PendientePorInsumos, 34.0, 8, 10, null],
             ['PT-004', 'Semana próxima', EstadoOrdenProduccion::Pospuesta, 36.0, 16, 11, null],
             ['PT-004', 'Semana actual', EstadoOrdenProduccion::EnCurso, 38.0, 6, 4, -4],
+            // Every stage is done and only the quality control is left: the
+            // daily-part service moves it to "Pendiente de control de calidad".
+            ['PT-001', 'Semana actual', EstadoOrdenProduccion::EnCurso, 6.0, 7, 5, -3],
         ];
 
         $ordenes = [];
@@ -439,15 +442,8 @@ class ProduccionSeeder extends Seeder
             $orden->operarios()->syncWithoutDetaching(array_values(array_unique($operariosDeLaOrden)));
         }
 
-        $conMaquinaria = [
-            EstadoOrdenProduccion::Asignada->value,
-            EstadoOrdenProduccion::EnCurso->value,
-            EstadoOrdenProduccion::Cerrada->value,
-            EstadoOrdenProduccion::Pospuesta->value,
-        ];
-
         foreach ($ordenes as $orden) {
-            if (! in_array($orden->estado, $conMaquinaria, true)) {
+            if (! in_array($orden->estado, $asignables, true)) {
                 continue;
             }
 
@@ -491,9 +487,8 @@ class ProduccionSeeder extends Seeder
 
     /**
      * @param  array<int, OrdenDeProduccion>  $ordenes
-     * @param  array<string, Maquinaria>  $maquinarias
      */
-    private function sembrarAvance(array $ordenes, array $maquinarias, Usuario $actor): void
+    private function sembrarAvance(array $ordenes, Usuario $actor): void
     {
         $planes = [
             10.0 => ['completas' => 5, 'parcial' => null, 'calidadOrden' => true],
@@ -501,6 +496,7 @@ class ProduccionSeeder extends Seeder
             16.0 => ['completas' => 1, 'parcial' => 10.0, 'calidadParte' => true],
             18.0 => ['completas' => 1, 'parcial' => null, 'calidadOrden' => false],
             38.0 => ['completas' => 2, 'parcial' => null, 'calidadOrden' => true],
+            6.0 => ['completas' => 99, 'parcial' => null, 'calidadOrden' => false],
         ];
 
         $partes = app(GestionPartesDiariosService::class);

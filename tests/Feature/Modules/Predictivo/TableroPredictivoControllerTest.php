@@ -42,7 +42,7 @@ class TableroPredictivoControllerTest extends TestCase
 
         return OrdenDeProduccion::factory()->create($atributos + [
             'articulo_id' => $producto->id,
-            'estado' => 'Pendiente',
+            'estado' => 'Pendiente de asignación',
             'cantidad_requerida' => 10,
             'fecha_entrega' => now()->addDays(20)->toDateString(),
         ]);

@@ -297,7 +297,7 @@ class GestionRecetasServiceTest extends TestCase
         $componente = app(GestionRecetasService::class)->agregarComponente($actor, $producto->id, $insumo->id, 1);
         OrdenDeProduccion::factory()->create([
             'articulo_id' => $producto->id,
-            'estado' => 'Pendiente',
+            'estado' => 'Pendiente de asignación',
         ]);
 
         // Act

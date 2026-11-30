@@ -2,6 +2,7 @@
 
 namespace App\Modules\Produccion\Models;
 
+use App\Modules\Produccion\Enums\EstadoOrdenProduccion;
 use Database\Factories\OrdenDeProduccionFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -67,6 +68,17 @@ class OrdenDeProduccion extends Model
     public function scopeConEstado(Builder $query, string $estado): void
     {
         $query->where('estado', $estado);
+    }
+
+    /**
+     * Open orders that still occupy the schedule, in priority order.
+     */
+    public function scopeActivasEnElCronograma(Builder $query): void
+    {
+        $query->whereIn('estado', EstadoOrdenProduccion::activos())
+            ->orderBy('prioridad_actual')
+            ->orderBy('fecha_entrega')
+            ->orderBy('id');
     }
 
     public function planificacionDeProduccion(): BelongsTo

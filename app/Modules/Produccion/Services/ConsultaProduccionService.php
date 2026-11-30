@@ -4,7 +4,6 @@ namespace App\Modules\Produccion\Services;
 
 use App\Modules\Produccion\Models\Maquinaria;
 use App\Modules\Produccion\Models\OrdenDeProduccion;
-use App\Modules\Produccion\Queries\CronogramaQuery;
 use App\Modules\Produccion\Queries\HojaDeRutaQuery;
 use App\Modules\Produccion\Queries\PartesDiariosQuery;
 use App\Modules\Produccion\Queries\PartesHistoricosQuery;
@@ -22,7 +21,6 @@ use Illuminate\Support\Collection;
 class ConsultaProduccionService
 {
     public function __construct(
-        private readonly CronogramaQuery $cronograma,
         private readonly HojaDeRutaQuery $hojaDeRuta,
         private readonly PartesDiariosQuery $partesDiarios,
         private readonly PartesHistoricosQuery $partesHistoricos,
@@ -49,7 +47,7 @@ class ConsultaProduccionService
      */
     public function datosDeProduccion(): array
     {
-        $ordenes = $this->cronograma->ordenesActivas();
+        $ordenes = OrdenDeProduccion::query()->activasEnElCronograma()->get();
         $articuloIds = $ordenes->pluck('articulo_id')->unique()->values()->all();
         $ordenIds = $ordenes->pluck('id')->all();
 

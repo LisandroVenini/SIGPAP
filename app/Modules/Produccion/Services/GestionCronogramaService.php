@@ -11,7 +11,6 @@ use App\Modules\Produccion\Enums\MotivoCambioPrioridad;
 use App\Modules\Produccion\Models\LineaBaseDeCronograma;
 use App\Modules\Produccion\Models\OrdenDeProduccion;
 use App\Modules\Produccion\Models\RegistroPrioridad;
-use App\Modules\Produccion\Queries\CronogramaQuery;
 use App\Modules\Produccion\Queries\HojaDeRutaQuery;
 use App\Modules\Produccion\Queries\PartesDiariosQuery;
 use App\Modules\Usuarios\Models\Usuario;
@@ -29,7 +28,6 @@ class GestionCronogramaService
     public function __construct(
         private readonly AuditoriaService $auditoria,
         private readonly CalendarioLaboral $calendario,
-        private readonly CronogramaQuery $query,
         private readonly GestionArticulosService $articulos,
         private readonly HojaDeRutaQuery $hojaDeRuta,
         private readonly PartesDiariosQuery $partesDiarios,
@@ -44,7 +42,7 @@ class GestionCronogramaService
     public function proyectar(?Collection $ordenesExtra = null): array
     {
         $inicio = Carbon::today();
-        $ordenes = $this->query->ordenesActivas();
+        $ordenes = OrdenDeProduccion::query()->activasEnElCronograma()->get();
 
         if ($ordenesExtra !== null && $ordenesExtra->isNotEmpty()) {
             // A simulated order jumps the queue: priority 1 wins over the rest.
@@ -96,7 +94,7 @@ class GestionCronogramaService
         DB::transaction(function () use ($actor, $orden, $nuevaPrioridad, $motivo, $detalle, $confirmarConflicto, $direccionIp): void {
             $orden = OrdenDeProduccion::query()->whereKey($orden->getKey())->lockForUpdate()->firstOrFail();
 
-            if ($orden->estado === EstadoOrdenProduccion::EnCurso->value) {
+            if (in_array($orden->estado, EstadoOrdenProduccion::enProduccion(), true)) {
                 throw ValidationException::withMessages([
                     'estado' => 'Las órdenes En Curso no pueden reubicarse.',
                 ]);
@@ -164,7 +162,7 @@ class GestionCronogramaService
             $conformadoPorEtapa = $conformado[$orden->id] ?? [];
             $rutaDelProducto = $rutas[$orden->articulo_id] ?? [];
 
-            if ($orden->estado === EstadoOrdenProduccion::EnCurso->value) {
+            if (in_array($orden->estado, EstadoOrdenProduccion::enProduccion(), true)) {
                 $primeraEtapaId = $primerasEtapas[$orden->articulo_id] ?? null;
                 $conformadoPrimera = $primeraEtapaId !== null
                     ? ($conformado[$orden->id][$primeraEtapaId] ?? 0.0)
@@ -261,7 +259,7 @@ class GestionCronogramaService
                 'estado' => $orden->estado,
                 'prioridad' => (int) $orden->prioridad_actual,
                 'fecha_entrega' => $fechaEntrega,
-                'reubicable' => $orden->estado !== EstadoOrdenProduccion::EnCurso->value,
+                'reubicable' => ! in_array($orden->estado, EstadoOrdenProduccion::enProduccion(), true),
                 'conflicto_entrega' => $fechaEntrega !== null
                     && $ultimoFin !== null
                     && $ultimoFin->startOfDay()->greaterThan(Carbon::parse($fechaEntrega)->startOfDay()),
