@@ -25,6 +25,7 @@ interface Etapa {
 interface Maquinaria {
     id: number;
     nombre: string;
+    etapa_ids: number[];
 }
 
 interface ParteHoy {
@@ -108,12 +109,32 @@ const etapaSeleccionada = computed<Etapa | null>(() => {
     );
 });
 
+const maquinariasDeLaEtapa = computed<Maquinaria[]>(() => {
+    if (!ordenActiva.value) {
+        return [];
+    }
+
+    return ordenActiva.value.maquinarias.filter((maquinaria) =>
+        maquinaria.etapa_ids.includes(Number(form.etapa_id)),
+    );
+});
+
 const faltanteMaximo = computed<number | undefined>(() => etapaSeleccionada.value?.faltante);
+
+function elegirMaquinariaUnica(): void {
+    const candidatas = maquinariasDeLaEtapa.value;
+
+    form.maquinaria_id = candidatas.length === 1 ? candidatas[0].id : '';
+}
+
+elegirMaquinariaUnica();
+
+watch(() => form.etapa_id, elegirMaquinariaUnica);
 
 watch(ordenActivaId, () => {
     form.clearErrors();
     form.etapa_id = primeraEtapaConFaltante(ordenActiva.value);
-    form.maquinaria_id = '';
+    elegirMaquinariaUnica();
     form.cantidad = '';
 });
 
@@ -371,17 +392,27 @@ function registrarParte(): void {
                                 <select
                                     id="maquinaria_id"
                                     v-model="form.maquinaria_id"
-                                    class="rounded-control border border-hairline bg-surface px-3 py-2 text-sm text-ink focus:ring-2 focus:ring-teja/40 focus:outline-none"
+                                    required
+                                    :disabled="maquinariasDeLaEtapa.length === 0"
+                                    class="rounded-control border border-hairline bg-surface px-3 py-2 text-sm text-ink focus:ring-2 focus:ring-teja/40 focus:outline-none disabled:opacity-60"
                                 >
-                                    <option value="">Sin maquinaria</option>
+                                    <option value="" disabled>Seleccioná la maquinaria</option>
                                     <option
-                                        v-for="maquinaria in ordenActiva.maquinarias"
+                                        v-for="maquinaria in maquinariasDeLaEtapa"
                                         :key="maquinaria.id"
                                         :value="maquinaria.id"
                                     >
                                         {{ maquinaria.nombre }}
                                     </option>
                                 </select>
+                                <p
+                                    v-if="maquinariasDeLaEtapa.length === 0"
+                                    class="text-xs text-oxide"
+                                    data-testid="etapa-sin-maquinaria"
+                                >
+                                    La etapa no tiene maquinaria asignada a la orden: no se puede
+                                    registrar el parte.
+                                </p>
                                 <p v-if="form.errors.maquinaria_id" class="text-xs text-oxide">
                                     {{ form.errors.maquinaria_id }}
                                 </p>
@@ -439,7 +470,7 @@ function registrarParte(): void {
                             <div class="flex justify-end border-t border-hairline pt-3">
                                 <button
                                     type="submit"
-                                    :disabled="form.processing"
+                                    :disabled="form.processing || maquinariasDeLaEtapa.length === 0"
                                     class="rounded-control bg-teja px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-teja-deep active:scale-[0.98] disabled:opacity-60"
                                 >
                                     {{ form.processing ? 'Registrando…' : 'Registrar parte' }}

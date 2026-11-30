@@ -66,7 +66,10 @@ const ordenA = {
         { etapa_id: 10, nombre: 'Corte', producida: 4, rechazadas: 0, faltante: 6 },
         { etapa_id: 11, nombre: 'Lijado', producida: 0, rechazadas: 0, faltante: 10 },
     ],
-    maquinarias: [{ id: 1, nombre: 'Lijadora orbital' }],
+    maquinarias: [
+        { id: 1, nombre: 'Lijadora orbital', etapa_ids: [11] },
+        { id: 3, nombre: 'Sierra circular', etapa_ids: [10] },
+    ],
     partes_hoy: [
         {
             id: 100,
@@ -109,7 +112,7 @@ const ordenB = {
         { etapa_id: 20, nombre: 'Armado', producida: 5, rechazadas: 0, faltante: 0 },
         { etapa_id: 21, nombre: 'Pintura', producida: 1, rechazadas: 0, faltante: 4 },
     ],
-    maquinarias: [{ id: 2, nombre: 'Compresor' }],
+    maquinarias: [{ id: 2, nombre: 'Compresor', etapa_ids: [21] }],
     partes_hoy: [],
     partes_historial: [],
     controles: [],
@@ -173,6 +176,35 @@ describe('Produccion ParteDiario page', () => {
 
         expect((wrapper.find('#etapa_id').element as HTMLSelectElement).value).toBe('21');
         expect((wrapper.find('#cantidad').element as HTMLInputElement).value).toBe('');
+    });
+
+    it('lists only the machinery of the selected stage', async () => {
+        // Arrange
+        const wrapper = mount(ParteDiario, { props });
+
+        // Act
+        await wrapper.find('#etapa_id').setValue('11');
+
+        // Assert
+        const opciones = wrapper.findAll('#maquinaria_id option').map((opcion) => opcion.text());
+        expect(opciones).toContain('Lijadora orbital');
+        expect(opciones).not.toContain('Sierra circular');
+        expect((wrapper.find('#maquinaria_id').element as HTMLSelectElement).value).toBe('1');
+    });
+
+    it('blocks the registration when the stage has no machinery', async () => {
+        // Arrange
+        const sinMaquinaria = {
+            ...props,
+            ordenes: [{ ...ordenA, maquinarias: [] }, ordenB],
+        };
+        const wrapper = mount(ParteDiario, { props: sinMaquinaria });
+
+        // Assert
+        expect(wrapper.find('[data-testid="etapa-sin-maquinaria"]').exists()).toBe(true);
+        expect(
+            wrapper.find('[data-testid="parte-form"] button[type="submit"]').attributes('disabled'),
+        ).toBeDefined();
     });
 
     it('posts the part to the registration endpoint with the expected payload', async () => {
