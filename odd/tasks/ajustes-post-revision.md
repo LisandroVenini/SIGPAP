@@ -65,9 +65,9 @@ Copiar la UI de Stitch (BI-02): etapas y órdenes con porcentajes, días de retr
 "el usuario [...] pueda tomar la decision de no crear la orden simulada al principio, sino por ejemplo dejar las siguientes 2 ordenes como estan y crearla como tercer orden"
 
 ### Propuestas del asistente (pendientes de aprobación del usuario)
-- P-A: el parte diario no admite más unidades que las pendientes de la etapa.
-- P-B: datos de demo de 1–2 meses (P9 de `modulo-predictivo.md`).
-- P-C: cerrar el refactor de seeders (`ProduccionBaseSeeder`) y sembrar la relación etapa ↔ maquinaria.
+- P-A (ya cubierto por C5 y el tope de unidades pendientes): el parte diario no admite más unidades que las pendientes de la etapa.
+- P-B (hecho, `4142d9b`): datos de demo de 1–2 meses (P9 de `modulo-predictivo.md`).
+- P-C (hecho: `ProduccionBaseSeeder` y pivote sembrados): cerrar el refactor de seeders (`ProduccionBaseSeeder`) y sembrar la relación etapa ↔ maquinaria.
 - P-D: corregir `docs/README.md` (Predictivo figura como no implementado).
 
 ## Tasks
@@ -77,17 +77,17 @@ Copiar la UI de Stitch (BI-02): etapas y órdenes con porcentajes, días de retr
 - [x] A3 — S9: reproducido contra la base de desarrollo. No es un tema de plazos: para 415 unidades hacen falta 207,5 L de barniz (disponible 54,5), 498 m² de tabla (disponible 486,8) y 4.980 tornillos (disponible 4.868); la reserva es todo o nada y el modo "solo disponibles" descartaba la orden sin explicar. Resuelto por A2. Sin código propio.
 - [x] B1 — S1: `ilike` en los scopes de búsqueda (`645db92`) y composable `useFiltrosEnVivo` aplicado en 17 listados (`34883cf`…`db37780`, `af26497`). Inline.
 - [x] B2 — S2: `ToastContainer` global en `AppLayout`, alimentado por el flash y por los errores de negocio de página; banners eliminados de las páginas (`508aff4`…`e24cfc7`). Inline.
-- [~] B3 — S3, S7, S11: hecha la parte B3a (`749677e`, `36f99e3`): cantidades de producto enteras en alta/modificación/cierre de orden, calidad, parte diario y simulador (front y Form Requests). Falta B3b: cantidades de artículos (stock mínimo/máximo, ajuste, ingresos, OC, solicitudes, receta, portal) enteras o decimales según la unidad de medida; requiere columna `permite_decimales` en `unidades_de_medida`. Inline.
+- [~] B3 — S3, S7, S11: (B3b parcial `f336d54`: el front pide cantidades enteras o decimales según el nombre de la unidad; falta `permite_decimales` en `unidades_de_medida` y la validación en los Form Requests) hecha la parte B3a (`749677e`, `36f99e3`): cantidades de producto enteras en alta/modificación/cierre de orden, calidad, parte diario y simulador (front y Form Requests). Falta B3b: cantidades de artículos (stock mínimo/máximo, ajuste, ingresos, OC, solicitudes, receta, portal) enteras o decimales según la unidad de medida; requiere columna `permite_decimales` en `unidades_de_medida`. Inline.
 - [x] C1 — S5: pivote `etapa_maquinaria` (migración nueva), alta/edición de maquinaria por etapa, `iniciar` exige cobertura de todas las etapas de la ruta y el parte diario exige una máquina de la etapa asignada a la orden. Backend `25b0e4d`, `45b95e9`; front `062f182`, `6447b40`. Inline.
 - [x] C2 — S4: `Pendiente` pasó a llamarse `Pendiente de asignación` (migración de datos y default) y nuevo estado `Pendiente de control de calidad` que `GestionEstadoDeProduccionService::sincronizar` aplica tras cada parte diario o control de calidad (todas las etapas sin faltante y sin control de la última etapa u orden; los rechazos o el control lo devuelven a En Curso). Calidad y cierre aceptan ambos estados; el cronograma, el tablero y el dashboard lo cuentan como en producción. Commits `983ff4c`, `e1649ff`, `c525c66`, `39f4431`, `57f0abc`. Inline.
-- [ ] C3 — S8: interfaz de calidad invertida. Inline.
-- [ ] C4 — S6: barra de avance proporcional. Inline.
-- [ ] C5 — S11: etapas y órdenes terminadas fuera del parte diario. Inline.
-- [ ] D1 — S12: cronograma desde Stitch P-09.
-- [ ] D2 — S15: tablero desde Stitch BI-02.
-- [ ] D3 — S14: simulador desde Stitch BI-03 v2.
-- [ ] E1 — S16: recomendaciones por búsqueda de reordenamientos sobre la proyección actual.
-- [ ] E2 — S17: elegir la posición de la orden simulada.
+- [x] C3 — S8: interfaz de calidad invertida: un clic aprueba todo lo conformado, los rechazos aparecen con un interruptor (cantidad con tope, motivo obligatorio), el control se registra por orden o por etapa completa de una vez (migración `etapa_id` nullable en `controles_de_calidad`; las etapas controladas cuentan para los rechazos) y tras registrar se ofrece «Cerrar orden». Commits `95b679f`, `6885134`. Inline.
+- [x] C4 — S6: componente `BarraDeAvance` proporcional al avance de cada etapa y de la orden, con `avance` expuesto por `GestionOrdenesDeProduccionService`. Commit `6af47a7`. Inline.
+- [x] C5 — S11: el parte diario ya no ofrece órdenes terminadas ni etapas completas. Commit `522769a`. Inline.
+- [x] D1 — S12: cronograma con chips de filtro rápido y vista por horas, inspirado en Stitch P-09. Commit `5855a31`.
+- [x] D2 — S15: el tablero predictivo lista cada orden con su avance y su retraso proyectado (`OrdenesConRiesgo`). Commit `ef85412`. Equivalente funcional de BI-02, sin copiar el HTML de Stitch.
+- [x] D3 — S14: el simulador muestra el cronograma con el pedido simulado resaltado. Commit `ef24208`.
+- [x] E1 — S16: `RecomendarReordenamientosService` busca reordenamientos que reducen el retraso total sobre la proyección actual; el tablero los carga diferidos (`Inertia::defer`). Commit `8e547d7`.
+- [x] E2 — S17: el simulador permite elegir la posición de la orden simulada en la cola. Commit `e28483f`.
 
 ## Log
 
@@ -102,3 +102,15 @@ Copiar la UI de Stitch (BI-02): etapas y órdenes con porcentajes, días de retr
 - **L9** (2026-11-29, B1-B3a): gga rechazó una vez por timeout del proveedor (300 s) con slices de ~60 KB: se reintenta o se divide el slice. La clave de error `estado` es ambigua (campo en Reportes y Cronograma, negocio en órdenes): en esas pantallas el error sale inline y como toast. `Portal/Cotizacion.test.ts` falla desde antes (no es de esta feature).
 - **L10** (2026-11-30, C1): la cobertura se valida en `iniciar` y no en `asignar` (se puede asignar parcialmente y el formulario avisa qué etapas faltan). `HojaDeRutaQuery::etapasSinMaquinaria` resuelve la consulta (gga rechazó dejarla en el Service). El commit `45b95e9` arrastró también el slice de parte diario y seeder (índice sucio) aunque su mensaje solo menciona `iniciar`. El seeder asigna una máquina por etapa a cada orden Asignada/EnCurso/Cerrada/Pospuesta y la Lijadora orbital quedó con desgaste 380 para no bloquearse sola.
 - **L11** (2026-11-30, C2): gga exigió reemplazar `CronogramaQuery` por el scope `activasEnElCronograma` del modelo y pasar los estados de Reportes desde el backend (`estadosDeProduccion`). El predicado `enProduccion` del front vive en `lib/estadosDeOrden.ts`. El seeder agrega una orden de 6 unidades con todas las etapas hechas y sin calidad, que queda en `Pendiente de control de calidad`.
+- **L12** (2026-11-30, Fase 1): C3–C5, D1–D3, E1, E2 y las propuestas P-B, P-C, P-D terminadas. P-A ya estaba cubierta. `HistorialProduccionSeeder` (opt-in: `php artisan db:seed --class="App\\Modules\\Produccion\\Database\\Seeders\\HistorialProduccionSeeder"`) siembra 24 órdenes cerradas en ~58 días con partes fechados, retrasos variables y rechazos con retrabajo; reserva insumos por orden y repone stock vía `InventarioHistorialSeeder`. No se agregó a `DatabaseSeeder` para no inflar el stock del demo habitual. `docs/README.md` ya marca Predictivo y Disponibilidad de compra como implementados.
+- **L13** (2026-11-30, verificación final de la Fase 1): `php artisan test --compact`: 957 pasaron, 0 fallaron (3599 aserciones). `npm run test:js`: 299 pasaron, 1 falló: `Portal/Cotizacion.test.ts > submits the quoted prices for every line` (el payload sale con `fecha_prometida: ""` en lugar de las fechas del fixture; archivo sin cambios en esta rama, falla desde antes y depende de la fecha actual). `vue-tsc --noEmit`: 0 errores. ESLint: sin hallazgos.
+- **L14** (Fase 2): plan de recomendaciones del DSS en `docs/plan-recomendaciones-dss.md` (sin código ni commits).
+- **L15** (Fase 3): rediseño visual de todas las pantallas publicado como artifact (sin código ni commits); ver la lista de pantallas en el enlace del resumen final.
+
+## Preguntas pendientes
+
+1. **B3b**: ¿agregamos la columna `permite_decimales` a `unidades_de_medida` (migración nueva, con los seeders actualizados) para que la validación de cantidades enteras o decimales viva en el backend y no dependa del nombre de la unidad?
+2. **Historial de demo**: ¿lo incluimos en `DatabaseSeeder` (el demo siempre arranca con 2 meses de historia, pero el stock queda inflado) o lo dejamos opt-in como ahora?
+3. **Portal/Cotizacion.test.ts**: falla desde antes de esta rama y depende de la fecha de hoy. ¿Lo corregimos en esta rama o en un PR aparte?
+4. **Tablero (D2)**: se implementó el equivalente funcional de Stitch BI-02 con los componentes existentes. ¿Querés además el diseño visual exacto de Stitch (otra iteración)?
+5. **Recomendaciones (E1)**: solo reordena sobre la proyección actual y no considera restricciones de insumos al adelantar una orden. ¿Lo dejamos así hasta definir la Fase 2?
