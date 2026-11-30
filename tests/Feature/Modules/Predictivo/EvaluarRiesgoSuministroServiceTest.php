@@ -115,6 +115,32 @@ class EvaluarRiesgoSuministroServiceTest extends TestCase
         $this->assertSame(1, $resultado['evaluados']);
     }
 
+    public function test_the_prudent_mode_plans_with_the_p80_lead_time_and_reports_its_sample(): void
+    {
+        $insumo = $this->insumoConHistorial();
+        $proveedor = Proveedor::query()->firstOrFail();
+
+        foreach ([1, 2, 3, 4, 6, 7, 8, 9, 10] as $dias) {
+            DesempenoProveedor::factory()->create([
+                'proveedor_id' => $proveedor->id,
+                'tiempo_entrega_real' => $dias,
+                'fecha_registro' => now()->subDays(3)->toDateString(),
+            ]);
+        }
+
+        $fake = $this->fake(['criticidad' => [['articulo_id' => $insumo->id, 'disponible' => 100.0]]]);
+
+        $resultado = $this->servicio()->evaluar('2026-11-24', true);
+
+        $this->assertSame(8.2, $fake->llamadas[0]['datos']['insumos'][0]['lead_time_dias']);
+        $this->assertSame(10, $resultado['criticidad'][0]['lead_time_entregas']);
+        $this->assertFalse($resultado['criticidad'][0]['lead_time_aproximado']);
+
+        $this->servicio()->evaluar('2026-11-24');
+
+        $this->assertSame(5.5, $fake->llamadas[1]['datos']['insumos'][0]['lead_time_dias']);
+    }
+
     public function test_the_warning_window_comes_from_the_global_parameter(): void
     {
         $this->insumoConHistorial();

@@ -6,6 +6,7 @@ use App\Modules\Predictivo\Services\Recomendaciones\GeneradorDeRecomendaciones;
 use App\Modules\Usuarios\Services\ParametroGlobalService;
 use Illuminate\Container\Attributes\Tag;
 use Illuminate\Support\Facades\Cache;
+use Throwable;
 
 /**
  * Runs every recommendation rule and keeps the table in sync.
@@ -31,7 +32,17 @@ class GenerarRecomendacionesService
         $total = ['creadas' => 0, 'actualizadas' => 0, 'vencidas' => 0];
 
         foreach ($this->generadores as $generador) {
-            $resultado = $this->gestion->sincronizar($generador->tipo(), $generador->generar());
+            try {
+                $items = $generador->generar();
+            } catch (Throwable $excepcion) {
+                // A rule that cannot be calculated (for example the engine is
+                // down) must not expire what it already published, nor stop the others.
+                report($excepcion);
+
+                continue;
+            }
+
+            $resultado = $this->gestion->sincronizar($generador->tipo(), $items);
 
             foreach ($resultado as $clave => $cantidad) {
                 $total[$clave] += $cantidad;

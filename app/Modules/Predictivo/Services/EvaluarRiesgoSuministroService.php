@@ -24,9 +24,13 @@ class EvaluarRiesgoSuministroService
     ) {}
 
     /**
+     * With `$prudente` the engine plans with the 80th percentile of the real
+     * deliveries instead of the median, which is what the order-by date of a
+     * recommendation needs: a late delivery should not break the stock.
+     *
      * @return array{fecha_base: string, criticidad: array<int, array<string, mixed>>, evaluados: int}
      */
-    public function evaluar(?string $fechaBase = null): array
+    public function evaluar(?string $fechaBase = null, bool $prudente = false): array
     {
         $fecha = $fechaBase ?? now()->toDateString();
         $inventario = $this->inventario->datosDeInventario();
@@ -38,9 +42,7 @@ class EvaluarRiesgoSuministroService
                 'stock_fisico' => $articulo['stock_fisico'],
                 'comprometido' => $articulo['comprometido'],
                 'consumo_diario' => $articulo['consumo_diario'],
-                'lead_time_dias' => $proveedores['por_articulo'][$articulo['id']]['lead_time_dias']
-                    ?? $proveedores['global']
-                    ?? 0.0,
+                'lead_time_dias' => $this->leadTime($proveedores, $articulo['id'], $prudente),
                 'stock_minimo' => $articulo['stock_minimo'],
                 'stock_maximo' => $articulo['stock_maximo'],
             ])
@@ -57,11 +59,14 @@ class EvaluarRiesgoSuministroService
         return [
             'fecha_base' => $fecha,
             'criticidad' => collect($resultado['criticidad'])
-                ->map(function (array $fila) use ($porArticulo): array {
+                ->map(function (array $fila) use ($porArticulo, $proveedores): array {
                     $articulo = $porArticulo[$fila['articulo_id']] ?? null;
+                    $leadTime = $proveedores['por_articulo'][$fila['articulo_id']] ?? null;
 
                     return [
                         ...$fila,
+                        'lead_time_entregas' => $leadTime['entregas'] ?? null,
+                        'lead_time_aproximado' => $leadTime['p80_aproximado'] ?? null,
                         'descripcion' => $articulo['descripcion'] ?? null,
                         'stock_minimo' => $articulo['stock_minimo'] ?? 0.0,
                         'stock_maximo' => $articulo['stock_maximo'] ?? 0.0,
@@ -71,6 +76,20 @@ class EvaluarRiesgoSuministroService
                 ->all(),
             'evaluados' => (int) $resultado['evaluados'],
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $proveedores
+     */
+    private function leadTime(array $proveedores, int $articuloId, bool $prudente): float
+    {
+        $fila = $proveedores['por_articulo'][$articuloId] ?? null;
+
+        if ($prudente) {
+            return $fila['lead_time_p80_dias'] ?? $proveedores['global_p80'] ?? 0.0;
+        }
+
+        return $fila['lead_time_dias'] ?? $proveedores['global'] ?? 0.0;
     }
 
     private function diasAviso(): int
