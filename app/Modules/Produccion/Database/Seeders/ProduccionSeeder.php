@@ -85,7 +85,7 @@ class ProduccionSeeder extends Seeder
     /**
      * @return array<string, Etapa>
      */
-    private function sembrarEtapas(): array
+    protected function sembrarEtapas(): array
     {
         $definiciones = [
             'Corte' => 'Corte de tableros y piezas según plano.',
@@ -133,7 +133,7 @@ class ProduccionSeeder extends Seeder
      * Resolve an etapa by name ignoring case and soft deletes, because the
      * database enforces a unique index on lower(nombre).
      */
-    private function resolverEtapa(string $nombre): Etapa
+    protected function resolverEtapa(string $nombre): Etapa
     {
         $etapa = Etapa::withTrashed()
             ->whereRaw('lower(nombre) = lower(?)', [$nombre])
@@ -145,7 +145,7 @@ class ProduccionSeeder extends Seeder
     /**
      * @return array<int, Operario>
      */
-    private function sembrarOperarios(): array
+    protected function sembrarOperarios(): array
     {
         $definiciones = [
             ['Ana', 'Gómez', 'Corte'],
@@ -191,7 +191,7 @@ class ProduccionSeeder extends Seeder
     /**
      * @return array<string, Maquinaria>
      */
-    private function sembrarMaquinarias(): array
+    protected function sembrarMaquinarias(): array
     {
         $definiciones = [
             'Sierra circular' => ['tipo' => 'Corte', 'estado' => EstadoMaquinaria::Disponible, 'desgaste' => 120],
@@ -249,7 +249,7 @@ class ProduccionSeeder extends Seeder
      * @param  array<string, array{id: int, codigo_sku: string, descripcion: string}>  $productos
      * @param  array<string, Etapa>  $etapas
      */
-    private function sembrarHojaDeRuta(array $productos, array $etapas): void
+    protected function sembrarHojaDeRuta(array $productos, array $etapas): void
     {
         $rutas = [
             'PT-002' => [['Corte', 8], ['Encolado', 6], ['Lijado', 5], ['Armado', 10], ['Lacado', 7]],
