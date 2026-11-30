@@ -231,6 +231,47 @@ describe('Tablero Predictivo', () => {
         ]);
     });
 
+    it('shows the prudent order-by date and links to the recommendation', () => {
+        const item = {
+            articulo_id: 9,
+            articulo: 'Tabla de pino',
+            disponible: 80,
+            minimo: 20,
+            dias_hasta_quiebre: 16,
+            fecha_limite_pedido: '2026-11-05',
+            fecha_quiebre: '2026-12-10',
+            cantidad_sugerida: 120,
+            riesgo: 'alto',
+        };
+        const wrapper = mount(Tablero, {
+            props: props({
+                abastecimiento: [
+                    {
+                        ...item,
+                        recomendacion: {
+                            id: 4,
+                            urgencia: 'alta',
+                            urgencia_etiqueta: 'Alta',
+                            fecha_pedido_prudente: '2026-11-02',
+                            puede_decidir: true,
+                        },
+                    },
+                    { ...item, articulo_id: 10, articulo: 'Lija', recomendacion: null },
+                ],
+            }),
+        });
+
+        const filas = wrapper.findAll('[data-testid="fila-abastecimiento"]');
+
+        expect(filas[0].get('[data-testid="fecha-prudente"]').text()).toBe('2026-11-02');
+        expect(filas[0].get('[data-testid="decidir-pedido"]').text()).toBe('Pedir ahora');
+        expect(filas[0].get('[data-testid="decidir-pedido"]').attributes('href')).toBe(
+            '/predictivo/recomendaciones?tipo=pedir_insumo',
+        );
+        expect(filas[1].get('[data-testid="fecha-prudente"]').text()).toBe('—');
+        expect(filas[1].find('[data-testid="decidir-pedido"]').exists()).toBe(false);
+    });
+
     it('shows the empty supply message', () => {
         const wrapper = mount(Tablero, { props: props() });
 

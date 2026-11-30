@@ -44,6 +44,13 @@ interface AbastecimientoItem {
     fecha_quiebre: string | null;
     cantidad_sugerida: number;
     riesgo: string;
+    recomendacion?: {
+        id: number;
+        urgencia: string;
+        urgencia_etiqueta: string;
+        fecha_pedido_prudente: string | null;
+        puede_decidir: boolean;
+    } | null;
 }
 
 interface Filtros {
@@ -349,8 +356,12 @@ const tasaPromedio = (valor: number | null): string =>
                                 <th class="px-2 py-2 font-medium">Disponible</th>
                                 <th class="px-2 py-2 font-medium">Quiebre</th>
                                 <th class="px-2 py-2 font-medium">Pedir antes</th>
+                                <th class="px-2 py-2 font-medium">Fecha prudente</th>
                                 <th class="px-2 py-2 font-medium">Sugerido</th>
                                 <th class="px-2 py-2 font-medium">Riesgo</th>
+                                <th class="px-2 py-2 font-medium">
+                                    <span class="sr-only">Acción</span>
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
@@ -373,6 +384,9 @@ const tasaPromedio = (valor: number | null): string =>
                                 >
                                     {{ item.fecha_limite_pedido ?? '—' }}
                                 </td>
+                                <td class="num px-2 py-2 text-steel" data-testid="fecha-prudente">
+                                    {{ item.recomendacion?.fecha_pedido_prudente ?? '—' }}
+                                </td>
                                 <td class="num px-2 py-2 text-steel">
                                     {{ item.cantidad_sugerida }}
                                 </td>
@@ -387,6 +401,20 @@ const tasaPromedio = (valor: number | null): string =>
                                     >
                                         {{ item.riesgo }}
                                     </span>
+                                </td>
+                                <td class="px-2 py-2">
+                                    <a
+                                        v-if="item.recomendacion"
+                                        href="/predictivo/recomendaciones?tipo=pedir_insumo"
+                                        data-testid="decidir-pedido"
+                                        class="text-xs text-steel underline"
+                                    >
+                                        {{
+                                            item.recomendacion.puede_decidir
+                                                ? 'Pedir ahora'
+                                                : 'Ver recomendación'
+                                        }}
+                                    </a>
                                 </td>
                             </tr>
                         </tbody>

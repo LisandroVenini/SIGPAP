@@ -2,6 +2,8 @@
 
 namespace App\Modules\Predictivo\Services;
 
+use App\Modules\Predictivo\Enums\TipoRecomendacion;
+use App\Modules\Predictivo\Models\Recomendacion;
 use App\Modules\Predictivo\Queries\TasasDeRendimientoQuery;
 use App\Modules\Produccion\Enums\EstadoOrdenProduccion;
 use App\Modules\Produccion\Services\CalendarioLaboral;
@@ -24,6 +26,7 @@ class ConsultarTableroPredictivoService
         private readonly TasasDeRendimientoQuery $tasas,
         private readonly AlertaQuery $alertas,
         private readonly CalendarioLaboral $calendario,
+        private readonly GestionRecomendacionesService $recomendaciones,
     ) {}
 
     public function puedeConsultar(Usuario $actor): bool
@@ -84,17 +87,27 @@ class ConsultarTableroPredictivoService
      * Supply layer: the open stock-break alerts carry the dates the manager
      * needs, so the board shows the last evaluated state without recalculating.
      *
-     * @return array<int, array{articulo_id: int|null, articulo: string, disponible: float, minimo: float, dias_hasta_quiebre: mixed, fecha_limite_pedido: mixed, fecha_quiebre: mixed, cantidad_sugerida: float, riesgo: string}>
+     * Each row also carries the order-by recommendation of the input, if any,
+     * so the manager sees the prudent date next to the evaluated one.
+     *
+     * @return array<int, array{articulo_id: int|null, articulo: string, disponible: float, minimo: float, dias_hasta_quiebre: mixed, fecha_limite_pedido: mixed, fecha_quiebre: mixed, cantidad_sugerida: float, riesgo: string, recomendacion: array{id: int, urgencia: string, urgencia_etiqueta: string, fecha_pedido_prudente: string|null, puede_decidir: bool}|null}>
      */
     private function abastecimientoVigente(Usuario $actor): array
     {
+        $recomendaciones = Recomendacion::query()
+            ->nuevas()
+            ->delTipo(TipoRecomendacion::PedirInsumo)
+            ->get()
+            ->keyBy('articulo_id');
+
         return $this->alertas->visiblesPara($actor)
             ->where('tipo', 'quiebre_de_stock')
             ->whereNull('resuelta_en')
             ->orderBy('fecha')
             ->get()
-            ->map(function (Alerta $alerta): array {
+            ->map(function (Alerta $alerta) use ($actor, $recomendaciones): array {
                 $contexto = $alerta->contexto ?? [];
+                $recomendacion = $recomendaciones->get($alerta->articulo_id);
 
                 return [
                     'articulo_id' => $alerta->articulo_id !== null ? (int) $alerta->articulo_id : null,
@@ -106,6 +119,13 @@ class ConsultarTableroPredictivoService
                     'fecha_quiebre' => $contexto['fecha_quiebre'] ?? null,
                     'cantidad_sugerida' => (float) ($contexto['cantidad_sugerida'] ?? 0),
                     'riesgo' => (string) ($contexto['riesgo'] ?? 'alto'),
+                    'recomendacion' => $recomendacion === null ? null : [
+                        'id' => $recomendacion->id,
+                        'urgencia' => $recomendacion->urgencia->value,
+                        'urgencia_etiqueta' => $recomendacion->urgencia->etiqueta(),
+                        'fecha_pedido_prudente' => $recomendacion->evidencia['fecha_pedido_prudente'] ?? null,
+                        'puede_decidir' => $this->recomendaciones->puedeDecidir($actor, $recomendacion),
+                    ],
                 ];
             })
             ->sortBy(fn (array $fila): string => (string) ($fila['fecha_limite_pedido'] ?? '9999-12-31'))
