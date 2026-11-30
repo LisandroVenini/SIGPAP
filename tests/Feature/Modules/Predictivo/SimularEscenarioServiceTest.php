@@ -90,6 +90,42 @@ class SimularEscenarioServiceTest extends TestCase
         $this->assertSame('2026-11-05', $escenario->fecha_limite->toDateString());
     }
 
+    public function test_finishing_on_the_deadline_day_counts_as_meeting_it(): void
+    {
+        $producto = $this->productoConRuta();
+        $this->ordenEnCola($producto);
+
+        $resultado = $this->servicio()->simular($producto->id, 1, '2026-11-03', 2);
+
+        $this->assertSame('2026-11-03', $resultado['pedido']['fecha_fin_proyectada']);
+        $this->assertTrue($resultado['viable']);
+    }
+
+    public function test_calculating_does_not_keep_a_scenario_and_flags_the_deliveries_it_would_break(): void
+    {
+        $producto = $this->productoConRuta();
+        $existente = $this->ordenEnCola($producto);
+        $existente->update(['fecha_entrega' => '2026-11-02']);
+
+        $resultado = $this->servicio()->calcular($producto->id, 1, '2026-11-05');
+
+        $this->assertNull($resultado['escenario_id']);
+        $this->assertSame(0, EscenarioDeSimulacion::query()->count());
+        $this->assertTrue($resultado['retrasos'][0]['incumple_entrega']);
+        $this->assertNotNull($resultado['firma_cola']);
+    }
+
+    public function test_a_delivery_that_was_already_missed_is_not_flagged_as_newly_broken(): void
+    {
+        $producto = $this->productoConRuta();
+        $existente = $this->ordenEnCola($producto);
+        $existente->update(['fecha_entrega' => '2026-11-01']);
+
+        $resultado = $this->servicio()->calcular($producto->id, 1, '2026-11-05');
+
+        $this->assertFalse($resultado['retrasos'][0]['incumple_entrega']);
+    }
+
     public function test_it_places_the_order_after_the_first_ones_and_only_delays_the_following(): void
     {
         $producto = $this->productoConRuta();

@@ -3,6 +3,7 @@
 namespace App\Modules\Predictivo\Services;
 
 use App\Modules\Predictivo\Models\EscenarioDeSimulacion;
+use App\Modules\Predictivo\Services\Recomendaciones\FirmaDeCola;
 use App\Modules\Produccion\DTOs\OrdenDeSimulacion;
 use App\Modules\Produccion\Enums\EstadoOrdenProduccion;
 use App\Modules\Produccion\Services\GestionCronogramaService;
@@ -17,12 +18,42 @@ use Carbon\CarbonImmutable;
  */
 class SimularEscenarioService
 {
-    public function __construct(private readonly GestionCronogramaService $cronograma) {}
+    public function __construct(
+        private readonly GestionCronogramaService $cronograma,
+        private readonly FirmaDeCola $firma,
+    ) {}
 
     /**
-     * @return array{escenario_id: int|null, viable: bool, motivo: string|null, pedido: array{articulo_id: int, articulo: string|null, cantidad: float, fecha_limite: string, fecha_fin_proyectada: string|null, posicion: int}, retrasos: array<int, array{orden_id: int, producto: string, fecha_entrega: string|null, dias_retraso: int}>, impacto_proyectado: float, cronograma: array{inicio: string, hoy: string, dias: int, filas: array<int, array<string, mixed>>}|null}
+     * Simulates the order and keeps the scenario.
+     *
+     * @return array{escenario_id: int|null, viable: bool, motivo: string|null, firma_cola: string|null, pedido: array{articulo_id: int, articulo: string|null, cantidad: float, fecha_limite: string, fecha_fin_proyectada: string|null, posicion: int}, retrasos: array<int, array{orden_id: int, producto: string, fecha_entrega: string|null, dias_retraso: int, incumple_entrega: bool}>, impacto_proyectado: float, cronograma: array{inicio: string, hoy: string, dias: int, filas: array<int, array<string, mixed>>}|null}
      */
     public function simular(int $articuloId, float $cantidad, string $fechaLimite, int $posicion = 1): array
+    {
+        $resultado = $this->calcular($articuloId, $cantidad, $fechaLimite, $posicion);
+
+        if ($resultado['motivo'] === 'articulo_sin_ruta') {
+            return $resultado;
+        }
+
+        $escenario = EscenarioDeSimulacion::query()->create([
+            'articulo_id' => $articuloId,
+            'cantidad_ficticia' => $cantidad,
+            'fecha_limite' => $fechaLimite,
+            'prioridad' => $resultado['pedido']['posicion'],
+            'impacto_proyectado' => $resultado['impacto_proyectado'],
+        ]);
+
+        return [...$resultado, 'escenario_id' => (int) $escenario->id];
+    }
+
+    /**
+     * Simulates the order without keeping anything, so other positions can be
+     * tried freely.
+     *
+     * @return array{escenario_id: int|null, viable: bool, motivo: string|null, firma_cola: string|null, pedido: array{articulo_id: int, articulo: string|null, cantidad: float, fecha_limite: string, fecha_fin_proyectada: string|null, posicion: int}, retrasos: array<int, array{orden_id: int, producto: string, fecha_entrega: string|null, dias_retraso: int, incumple_entrega: bool}>, impacto_proyectado: float, cronograma: array{inicio: string, hoy: string, dias: int, filas: array<int, array<string, mixed>>}|null}
+     */
+    public function calcular(int $articuloId, float $cantidad, string $fechaLimite, int $posicion = 1): array
     {
         $ficticia = $this->ordenFicticia($articuloId, $cantidad, $fechaLimite);
         $posicion = max(1, $posicion);
@@ -38,6 +69,7 @@ class SimularEscenarioService
                 'escenario_id' => null,
                 'viable' => false,
                 'motivo' => 'articulo_sin_ruta',
+                'firma_cola' => null,
                 'pedido' => [
                     'articulo_id' => $articuloId,
                     'articulo' => $filaPedido['producto'] ?? null,
@@ -53,7 +85,8 @@ class SimularEscenarioService
         }
 
         $limite = CarbonImmutable::parse($fechaLimite)->startOfDay();
-        $viable = $finPedido->lessThanOrEqualTo($limite);
+        // Finishing during the deadline day still meets it.
+        $viable = $finPedido->startOfDay()->lessThanOrEqualTo($limite);
 
         $basePorOrden = collect($base['filas'])->keyBy('orden_id');
         $retrasos = [];
@@ -82,6 +115,7 @@ class SimularEscenarioService
                     'producto' => (string) $fila['producto'],
                     'fecha_entrega' => $fila['fecha_entrega'],
                     'dias_retraso' => $dias,
+                    'incumple_entrega' => $this->incumpleAhora($fila['fecha_entrega'], $finBase, $finSimulado),
                 ];
                 $impacto += $dias;
             }
@@ -89,18 +123,11 @@ class SimularEscenarioService
 
         usort($retrasos, fn (array $a, array $b): int => $b['dias_retraso'] <=> $a['dias_retraso']);
 
-        $escenario = EscenarioDeSimulacion::query()->create([
-            'articulo_id' => $articuloId,
-            'cantidad_ficticia' => $cantidad,
-            'fecha_limite' => $fechaLimite,
-            'prioridad' => $posicion,
-            'impacto_proyectado' => round($impacto, 2),
-        ]);
-
         return [
-            'escenario_id' => (int) $escenario->id,
+            'escenario_id' => null,
             'viable' => $viable,
             'motivo' => $viable ? null : 'no_llega_a_la_fecha_limite',
+            'firma_cola' => $this->firma->desde($base['filas']),
             'pedido' => [
                 'articulo_id' => $articuloId,
                 'articulo' => $filaPedido['producto'] ?? null,
@@ -163,6 +190,22 @@ class SimularEscenarioService
             fecha_entrega: CarbonImmutable::parse($fechaLimite)->startOfDay(),
             prioridad_actual: 1,
         );
+    }
+
+    /**
+     * True when the order met its delivery date and the simulated order makes
+     * it miss it.
+     */
+    private function incumpleAhora(?string $fechaEntrega, CarbonImmutable $finBase, CarbonImmutable $finSimulado): bool
+    {
+        if ($fechaEntrega === null) {
+            return false;
+        }
+
+        $entrega = CarbonImmutable::parse($fechaEntrega)->startOfDay();
+
+        return $finBase->startOfDay()->lessThanOrEqualTo($entrega)
+            && $finSimulado->startOfDay()->greaterThan($entrega);
     }
 
     /**
