@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import type { ComponentPublicInstance } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
@@ -48,11 +48,6 @@ type Drawer =
     | 'posponer'
     | 'reanudar';
 
-type SharedProps = {
-    flash: { success: string | null };
-    errors: Record<string, string>;
-};
-
 const TITULOS_DRAWER: Record<Drawer, string> = {
     cerrado: '',
     nueva: 'Nueva orden',
@@ -79,8 +74,6 @@ const props = defineProps<{
     operariosDisponibles: OperarioDisponible[];
     maquinariasDisponibles: MaquinariaDisponible[];
 }>();
-
-const page = usePage<SharedProps>();
 
 const hayFiltros = computed(() =>
     Boolean(
@@ -403,34 +396,6 @@ function labelDePagina(label: string): string {
                 >
                     Nueva orden
                 </button>
-            </div>
-
-            <div
-                v-if="page.props.flash.success"
-                class="rounded-control border border-pine/20 bg-pine-wash px-4 py-2.5 text-sm text-pine"
-            >
-                {{ page.props.flash.success }}
-            </div>
-
-            <div
-                v-if="page.props.errors.estado"
-                class="rounded-control border border-oxide/20 bg-oxide/5 px-4 py-2.5 text-sm text-oxide"
-            >
-                {{ page.props.errors.estado }}
-            </div>
-
-            <div
-                v-if="page.props.errors.insumos"
-                class="rounded-control border border-oxide/20 bg-oxide/5 px-4 py-2.5 text-sm text-oxide"
-            >
-                {{ page.props.errors.insumos }}
-            </div>
-
-            <div
-                v-if="page.props.errors.recursos"
-                class="rounded-control border border-oxide/20 bg-oxide/5 px-4 py-2.5 text-sm text-oxide"
-            >
-                {{ page.props.errors.recursos }}
             </div>
 
             <div class="rounded-panel border border-hairline bg-surface p-4 shadow-diffused">
