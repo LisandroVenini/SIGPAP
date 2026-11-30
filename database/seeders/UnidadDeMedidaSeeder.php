@@ -13,17 +13,17 @@ class UnidadDeMedidaSeeder extends Seeder
     public function run(): void
     {
         $unidades = [
-            'Unidad',
-            'Kilogramo',
-            'Gramo',
-            'Metro',
-            'Metro cuadrado',
-            'Litro',
-            'Mililitro',
+            'Unidad' => false,
+            'Kilogramo' => true,
+            'Gramo' => true,
+            'Metro' => true,
+            'Metro cuadrado' => true,
+            'Litro' => true,
+            'Mililitro' => true,
         ];
 
-        foreach ($unidades as $nombre) {
-            UnidadDeMedida::firstOrCreate(['nombre' => $nombre]);
+        foreach ($unidades as $nombre => $permiteDecimales) {
+            UnidadDeMedida::updateOrCreate(['nombre' => $nombre], ['permite_decimales' => $permiteDecimales]);
         }
     }
 }

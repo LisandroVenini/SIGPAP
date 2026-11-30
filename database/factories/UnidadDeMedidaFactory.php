@@ -22,6 +22,12 @@ class UnidadDeMedidaFactory extends Factory
     {
         return [
             'nombre' => fake()->unique()->word(),
+            'permite_decimales' => true,
         ];
+    }
+
+    public function entera(): static
+    {
+        return $this->state(['permite_decimales' => false]);
     }
 }

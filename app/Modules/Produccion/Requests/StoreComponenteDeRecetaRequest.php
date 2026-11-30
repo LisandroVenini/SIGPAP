@@ -2,6 +2,7 @@
 
 namespace App\Modules\Produccion\Requests;
 
+use App\Modules\Inventario\Rules\CantidadSegunUnidad;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreComponenteDeRecetaRequest extends FormRequest
@@ -18,7 +19,7 @@ class StoreComponenteDeRecetaRequest extends FormRequest
     {
         return [
             'articulo_insumo_id' => ['required', 'integer'],
-            'cantidad' => ['required', 'numeric', 'gt:0', 'max:999999.99'],
+            'cantidad' => ['required', 'numeric', 'gt:0', 'max:999999.99', CantidadSegunUnidad::delArticulo($this->input('articulo_insumo_id'))],
         ];
     }
 }

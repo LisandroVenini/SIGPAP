@@ -72,11 +72,12 @@ class UnidadDeMedidaControllerTest extends TestCase
         // Act
         $response = $this->actingAs($usuario)->post('/inventario/unidades-de-medida', [
             'nombre' => 'Metro cuadrado',
+            'permite_decimales' => true,
         ]);
 
         // Assert
         $response->assertRedirect('/inventario/unidades-de-medida');
-        $this->assertDatabaseHas('unidades_de_medida', ['nombre' => 'Metro cuadrado']);
+        $this->assertDatabaseHas('unidades_de_medida', ['nombre' => 'Metro cuadrado', 'permite_decimales' => true]);
     }
 
     public function test_a_duplicate_name_is_rejected_ignoring_case(): void
@@ -88,6 +89,7 @@ class UnidadDeMedidaControllerTest extends TestCase
         // Act
         $response = $this->actingAs($usuario)->post('/inventario/unidades-de-medida', [
             'nombre' => 'LITRO',
+            'permite_decimales' => true,
         ]);
 
         // Assert
@@ -104,11 +106,44 @@ class UnidadDeMedidaControllerTest extends TestCase
         // Act
         $response = $this->actingAs($usuario)->put("/inventario/unidades-de-medida/{$unidad->id}", [
             'nombre' => 'Litro',
+            'permite_decimales' => false,
         ]);
 
         // Assert
         $response->assertRedirect('/inventario/unidades-de-medida');
-        $this->assertDatabaseHas('unidades_de_medida', ['id' => $unidad->id, 'nombre' => 'Litro']);
+        $this->assertDatabaseHas('unidades_de_medida', ['id' => $unidad->id, 'nombre' => 'Litro', 'permite_decimales' => false]);
+    }
+
+    public function test_a_unit_with_decimal_stock_cannot_be_switched_to_whole_quantities(): void
+    {
+        // Arrange
+        $usuario = $this->usuarioConRol(Rol::EncargadoStock);
+        $unidad = UnidadDeMedida::factory()->create(['nombre' => 'Litro', 'permite_decimales' => true]);
+        Articulo::factory()->create(['unidad_de_medida_id' => $unidad->id, 'stock_fisico' => 10.5]);
+
+        // Act
+        $response = $this->actingAs($usuario)->put("/inventario/unidades-de-medida/{$unidad->id}", [
+            'nombre' => 'Litro',
+            'permite_decimales' => false,
+        ]);
+
+        // Assert
+        $response->assertSessionHasErrors('permite_decimales');
+        $this->assertDatabaseHas('unidades_de_medida', ['id' => $unidad->id, 'permite_decimales' => true]);
+    }
+
+    public function test_the_listing_exposes_whether_a_unit_allows_decimals(): void
+    {
+        // Arrange
+        $usuario = $this->usuarioConRol(Rol::EncargadoStock);
+        UnidadDeMedida::factory()->entera()->create(['nombre' => 'Unidad']);
+
+        // Act
+        $response = $this->actingAs($usuario)->get('/inventario/unidades-de-medida');
+
+        // Assert
+        $response->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('unidades.0.permite_decimales', false));
     }
 
     public function test_a_unit_in_use_cannot_be_deleted(): void

@@ -3,6 +3,7 @@
 namespace App\Modules\Compras\Requests;
 
 use App\Modules\Compras\Models\OrdenDeCompra;
+use App\Modules\Inventario\Rules\CantidadSegunUnidad;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateOrdenRequest extends FormRequest
@@ -23,7 +24,7 @@ class UpdateOrdenRequest extends FormRequest
         return [
             'lineas' => ['required', 'array', 'min:1'],
             'lineas.*.articulo_id' => ['required', 'integer', 'exists:articulos,id', 'distinct'],
-            'lineas.*.cantidad' => ['required', 'numeric', 'gt:0', 'max:9999999999.99'],
+            'lineas.*.cantidad' => ['required', 'numeric', 'gt:0', 'max:9999999999.99', CantidadSegunUnidad::delArticuloDeLaLinea()],
             'lineas.*.precio_pactado' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
         ];
     }

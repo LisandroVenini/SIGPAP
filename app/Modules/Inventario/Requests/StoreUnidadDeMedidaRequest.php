@@ -18,6 +18,7 @@ class StoreUnidadDeMedidaRequest extends FormRequest
     {
         return [
             'nombre' => ['required', 'string', 'max:255'],
+            'permite_decimales' => ['required', 'boolean'],
         ];
     }
 }

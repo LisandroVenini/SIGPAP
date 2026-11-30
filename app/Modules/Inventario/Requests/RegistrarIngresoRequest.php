@@ -2,6 +2,7 @@
 
 namespace App\Modules\Inventario\Requests;
 
+use App\Modules\Inventario\Rules\CantidadSegunUnidad;
 use Illuminate\Foundation\Http\FormRequest;
 
 class RegistrarIngresoRequest extends FormRequest
@@ -24,7 +25,7 @@ class RegistrarIngresoRequest extends FormRequest
             'cerrar_con_faltantes' => ['boolean'],
             'lineas' => ['required', 'array', 'min:1'],
             'lineas.*.articulo_id' => ['required', 'integer'],
-            'lineas.*.cantidad' => ['required', 'numeric', 'gt:0', 'max:9999999999.99'],
+            'lineas.*.cantidad' => ['required', 'numeric', 'gt:0', 'max:9999999999.99', CantidadSegunUnidad::delArticuloDeLaLinea()],
         ];
     }
 }

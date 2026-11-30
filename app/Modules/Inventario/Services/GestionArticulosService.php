@@ -69,11 +69,11 @@ class GestionArticulosService
      */
     public function unidades(): Collection
     {
-        return UnidadDeMedida::query()->orderBy('nombre')->get(['id', 'nombre']);
+        return UnidadDeMedida::query()->orderBy('nombre')->get(['id', 'nombre', 'permite_decimales']);
     }
 
     /**
-     * @return Collection<int, array{id: int, codigo_sku: string, descripcion: string, unidad: string|null}>
+     * @return Collection<int, array{id: int, codigo_sku: string, descripcion: string, unidad: string|null, permite_decimales: bool}>
      */
     public function productosTerminadosFabricados(?string $buscar = null): Collection
     {
@@ -87,7 +87,7 @@ class GestionArticulosService
     }
 
     /**
-     * @return array{id: int, codigo_sku: string, descripcion: string, unidad: string|null}|null
+     * @return array{id: int, codigo_sku: string, descripcion: string, unidad: string|null, permite_decimales: bool}|null
      */
     public function productoTerminadoFabricado(int $id): ?array
     {
@@ -258,7 +258,7 @@ class GestionArticulosService
     }
 
     /**
-     * @return Collection<int, array{id: int, codigo_sku: string, descripcion: string, unidad: string|null}>
+     * @return Collection<int, array{id: int, codigo_sku: string, descripcion: string, unidad: string|null, permite_decimales: bool}>
      */
     public function insumosDisponibles(?string $buscar = null): Collection
     {
@@ -275,7 +275,7 @@ class GestionArticulosService
      * Resolve several articles by their SKU.
      *
      * @param  array<int, string>  $skus
-     * @return array<string, array{id: int, codigo_sku: string, descripcion: string, unidad: string|null}>
+     * @return array<string, array{id: int, codigo_sku: string, descripcion: string, unidad: string|null, permite_decimales: bool}>
      */
     public function porSku(array $skus): array
     {
@@ -295,7 +295,7 @@ class GestionArticulosService
 
     /**
      * @param  array<int, int>  $ids
-     * @return array<int, array{id: int, codigo_sku: string, descripcion: string, unidad: string|null}>
+     * @return array<int, array{id: int, codigo_sku: string, descripcion: string, unidad: string|null, permite_decimales: bool}>
      */
     public function resumenesDeArticulos(array $ids): array
     {
@@ -323,7 +323,7 @@ class GestionArticulosService
     }
 
     /**
-     * @return array{id: int, codigo_sku: string, descripcion: string, unidad: string|null}
+     * @return array{id: int, codigo_sku: string, descripcion: string, unidad: string|null, permite_decimales: bool}
      */
     private function resumenDeArticulo(Articulo $articulo): array
     {
@@ -332,6 +332,7 @@ class GestionArticulosService
             'codigo_sku' => $articulo->codigo_sku,
             'descripcion' => $articulo->descripcion,
             'unidad' => $articulo->unidadDeMedida?->nombre,
+            'permite_decimales' => $articulo->unidadDeMedida?->permite_decimales ?? true,
         ];
     }
 

@@ -24,7 +24,15 @@ class UnidadDeMedida extends Model
     /**
      * @var array<int, string>
      */
-    protected $fillable = ['nombre'];
+    protected $fillable = ['nombre', 'permite_decimales'];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['permite_decimales' => 'boolean'];
+    }
 
     public function articulos(): HasMany
     {

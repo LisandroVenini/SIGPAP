@@ -2,6 +2,7 @@
 
 namespace App\Modules\Compras\Requests;
 
+use App\Modules\Inventario\Rules\CantidadSegunUnidad;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreCotizacionRequest extends FormRequest
@@ -23,7 +24,7 @@ class StoreCotizacionRequest extends FormRequest
             'lineas' => ['required', 'array', 'min:1'],
             'lineas.*.articulo_id' => ['required', 'integer'],
             'lineas.*.precio_unitario' => ['required', 'numeric', 'gt:0', 'max:9999999.99'],
-            'lineas.*.cantidad_ofertada' => ['required', 'numeric', 'gt:0', 'max:9999999.99'],
+            'lineas.*.cantidad_ofertada' => ['required', 'numeric', 'gt:0', 'max:9999999.99', CantidadSegunUnidad::delArticuloDeLaLinea()],
             'lineas.*.fecha_prometida' => ['required', 'date', 'after_or_equal:today'],
         ];
     }
