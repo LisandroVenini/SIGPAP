@@ -6,6 +6,7 @@ import { formatearCantidad } from '@/lib/numeros';
 import DatePicker from '@/Components/DatePicker.vue';
 import { hoyISO } from '@/lib/fechas';
 import { confirmar } from '@/composables/useConfirm';
+import { useFiltrosEnVivo } from '@/composables/useFiltrosEnVivo';
 
 const hoy = hoyISO();
 
@@ -92,6 +93,8 @@ function aplicarFiltros(): void {
         { preserveState: true, preserveScroll: true, replace: true },
     );
 }
+
+useFiltrosEnVivo(() => [busqueda.value, tipoFiltro.value, estadoFiltro.value], aplicarFiltros);
 
 function abrirCrear(): void {
     modo.value = 'crear';
@@ -222,7 +225,6 @@ function labelDePagina(label: string): string {
                                 id="tipo"
                                 v-model="tipoFiltro"
                                 class="rounded-control border border-hairline bg-surface px-3 py-2 text-sm text-ink focus:ring-2 focus:ring-teja/40 focus:outline-none"
-                                @change="aplicarFiltros"
                             >
                                 <option value="">Todos los tipos</option>
                                 <option v-for="tipo in props.tipos" :key="tipo" :value="tipo">
@@ -239,7 +241,6 @@ function labelDePagina(label: string): string {
                                 id="estado"
                                 v-model="estadoFiltro"
                                 class="rounded-control border border-hairline bg-surface px-3 py-2 text-sm text-ink focus:ring-2 focus:ring-teja/40 focus:outline-none"
-                                @change="aplicarFiltros"
                             >
                                 <option value="">Todos los estados</option>
                                 <option value="Activo">Activo</option>

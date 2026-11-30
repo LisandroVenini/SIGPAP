@@ -3,6 +3,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import { formatearCantidad } from '@/lib/numeros';
+import { useFiltrosEnVivo } from '@/composables/useFiltrosEnVivo';
 
 interface Articulo {
     id: number;
@@ -54,6 +55,8 @@ function buscar(): void {
         { preserveState: true, preserveScroll: true, replace: true },
     );
 }
+
+useFiltrosEnVivo(() => [busqueda.value], buscar);
 
 function abrirAjuste(articulo: Articulo): void {
     articuloSeleccionado.value = articulo;
