@@ -53,7 +53,7 @@ class GestionOperariosServiceTest extends TestCase
         Operario::factory()->create(['nombre' => 'Luis', 'apellido' => 'Gómez', 'especialidad' => 'Carpintería']);
 
         // Act
-        $resultados = app(GestionOperariosService::class)->listar(['buscar' => 'Pintura']);
+        $resultados = app(GestionOperariosService::class)->listar(['buscar' => 'PINTURA']);
 
         // Assert
         $this->assertCount(1, $resultados->items());

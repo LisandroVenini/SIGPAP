@@ -63,7 +63,7 @@ class GestionMaquinariasServiceTest extends TestCase
         Maquinaria::factory()->create(['nombre' => 'Pistola de pintura', 'tipo' => 'Pintado']);
 
         // Act
-        $resultados = app(GestionMaquinariasService::class)->listar(['buscar' => 'pint']);
+        $resultados = app(GestionMaquinariasService::class)->listar(['buscar' => 'PINT']);
 
         // Assert
         $this->assertCount(1, $resultados->items());

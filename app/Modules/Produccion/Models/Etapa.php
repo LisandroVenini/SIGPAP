@@ -34,8 +34,8 @@ class Etapa extends Model
         $termino = addcslashes($termino, '%_\\');
 
         $query->where(function (Builder $query) use ($termino): void {
-            $query->where('nombre', 'like', "%{$termino}%")
-                ->orWhere('descripcion', 'like', "%{$termino}%");
+            $query->where('nombre', 'ilike', "%{$termino}%")
+                ->orWhere('descripcion', 'ilike', "%{$termino}%");
         });
     }
 

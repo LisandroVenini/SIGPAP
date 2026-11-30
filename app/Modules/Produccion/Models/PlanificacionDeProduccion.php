@@ -43,8 +43,8 @@ class PlanificacionDeProduccion extends Model
         $termino = addcslashes($termino, '%_\\');
 
         $query->where(function (Builder $query) use ($termino): void {
-            $query->where('nombre', 'like', "%{$termino}%")
-                ->orWhere('observaciones', 'like', "%{$termino}%");
+            $query->where('nombre', 'ilike', "%{$termino}%")
+                ->orWhere('observaciones', 'ilike', "%{$termino}%");
         });
     }
 

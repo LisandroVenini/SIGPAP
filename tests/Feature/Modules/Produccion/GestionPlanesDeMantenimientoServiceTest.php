@@ -156,7 +156,7 @@ class GestionPlanesDeMantenimientoServiceTest extends TestCase
         ]);
 
         // Act
-        $resultados = $this->service()->listar(['buscar' => 'pint']);
+        $resultados = $this->service()->listar(['buscar' => 'PINT']);
 
         // Assert
         $this->assertCount(1, $resultados->items());

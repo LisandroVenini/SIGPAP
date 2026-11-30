@@ -57,7 +57,7 @@ class GestionPlanificacionesServiceTest extends TestCase
         PlanificacionDeProduccion::factory()->create(['nombre' => 'Semana 13']);
 
         // Act
-        $resultados = app(GestionPlanificacionesService::class)->listar(['buscar' => 'Semana 13']);
+        $resultados = app(GestionPlanificacionesService::class)->listar(['buscar' => 'SEMANA 13']);
 
         // Assert
         $this->assertCount(1, $resultados->items());

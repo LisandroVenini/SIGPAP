@@ -157,7 +157,7 @@ class GestionArticulosServiceTest extends TestCase
         $service = $this->service();
 
         // Act / Assert
-        $this->assertSame(1, $service->listar(['buscar' => 'Madera'])->total());
+        $this->assertSame(1, $service->listar(['buscar' => 'MADERA'])->total());
         $this->assertSame(1, $service->listar(['tipo' => TipoArticulo::MateriaPrima->value])->total());
         $this->assertSame(1, $service->listar(['estado' => 'Inactivo'])->total());
         $this->assertSame(3, $service->listar()->total());

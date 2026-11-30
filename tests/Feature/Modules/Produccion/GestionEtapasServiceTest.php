@@ -50,7 +50,7 @@ class GestionEtapasServiceTest extends TestCase
         Etapa::factory()->create(['nombre' => 'Pintado']);
 
         // Act
-        $resultados = app(GestionEtapasService::class)->listar(['buscar' => 'Pint']);
+        $resultados = app(GestionEtapasService::class)->listar(['buscar' => 'PINT']);
 
         // Assert
         $this->assertCount(1, $resultados->items());

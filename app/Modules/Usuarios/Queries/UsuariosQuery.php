@@ -19,9 +19,9 @@ class UsuariosQuery
             ->with('roles')
             ->when($filtros['buscar'] ?? null, function ($query, string $buscar): void {
                 $query->where(function ($query) use ($buscar): void {
-                    $query->where('nombre', 'like', "%{$buscar}%")
-                        ->orWhere('email', 'like', "%{$buscar}%")
-                        ->orWhereHas('roles', fn ($query) => $query->where('name', 'like', "%{$buscar}%"));
+                    $query->where('nombre', 'ilike', "%{$buscar}%")
+                        ->orWhere('email', 'ilike', "%{$buscar}%")
+                        ->orWhereHas('roles', fn ($query) => $query->where('name', 'ilike', "%{$buscar}%"));
                 });
             })
             ->when($filtros['rol'] ?? null, fn ($query, string $rol) => $query->whereHas('roles', fn ($query) => $query->where('name', $rol)))
