@@ -71,7 +71,7 @@ function primeraEtapaConFaltante(orden: Orden | null): number | '' {
 
     const etapa = orden.etapas.find((candidata) => candidata.faltante > 0);
 
-    return etapa?.etapa_id ?? orden.etapas[0]?.etapa_id ?? '';
+    return etapa?.etapa_id ?? '';
 }
 
 function resolverOrdenInicial(): number | null {
@@ -118,6 +118,10 @@ const maquinariasDeLaEtapa = computed<Maquinaria[]>(() => {
         maquinaria.etapa_ids.includes(Number(form.etapa_id)),
     );
 });
+
+const etapasPendientes = computed<Etapa[]>(
+    () => ordenActiva.value?.etapas.filter((etapa) => etapa.faltante > 0) ?? [],
+);
 
 const faltanteMaximo = computed<number | undefined>(() => etapaSeleccionada.value?.faltante);
 
@@ -373,7 +377,7 @@ function registrarParte(): void {
                                     class="rounded-control border border-hairline bg-surface px-3 py-2 text-sm text-ink focus:ring-2 focus:ring-teja/40 focus:outline-none"
                                 >
                                     <option
-                                        v-for="etapa in ordenActiva.etapas"
+                                        v-for="etapa in etapasPendientes"
                                         :key="etapa.etapa_id"
                                         :value="etapa.etapa_id"
                                     >

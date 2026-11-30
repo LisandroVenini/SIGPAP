@@ -234,6 +234,29 @@ class ParteDiarioControllerTest extends TestCase
         $response->assertForbidden();
     }
 
+    public function test_orders_with_every_stage_finished_are_not_listed_for_loading(): void
+    {
+        // Arrange
+        $usuario = $this->usuarioConRol(Rol::SupervisorProduccion);
+        [$orden, $corte] = $this->ordenConHojaDeRuta();
+        ParteDiario::factory()->create([
+            'orden_de_produccion_id' => $orden->id,
+            'etapa_id' => $corte->id,
+            'maquinaria_id' => null,
+            'fecha' => now()->toDateString(),
+            'cantidad_conformada' => 10,
+        ]);
+
+        // Act
+        $response = $this->actingAs($usuario)->get('/produccion/partes-diarios');
+
+        // Assert
+        $response->assertOk();
+        $response->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Produccion/ParteDiario/Index')
+            ->has('ordenes', 0));
+    }
+
     public function test_supervisor_sees_in_progress_orders_with_stage_progress_and_todays_partes(): void
     {
         // Arrange

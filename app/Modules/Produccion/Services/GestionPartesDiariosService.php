@@ -43,7 +43,7 @@ class GestionPartesDiariosService
     /**
      * Orders in progress with everything the daily-part panel needs to render.
      *
-     * @return array<int, array{id:int, producto: array<string, mixed>|null, cantidad_requerida:float, etapas: array<int, array{etapa_id:int, nombre:string, producida:float, rechazadas:float, faltante:float}>, maquinarias: array<int, array{id:int, nombre:string, etapa_ids: array<int, int>}>, partes_hoy: array<int, mixed>, partes_historial: array<int, mixed>, controles: array<int, array{id:int, fecha:string|null, etapa:string|null, aprobada:float, rechazada:float, motivo:string|null}>}>
+     * @return array<int, array{id:int, producto: array<string, mixed>|null, cantidad_requerida:float, etapas: array<int, array{etapa_id:int, nombre:string, producida:float, rechazadas:float, faltante:float, controlada:bool}>, maquinarias: array<int, array{id:int, nombre:string, etapa_ids: array<int, int>}>, partes_hoy: array<int, mixed>, partes_historial: array<int, mixed>, controles: array<int, array{id:int, fecha:string|null, etapa:string|null, aprobada:float, rechazada:float, motivo:string|null}>}>
      */
     public function ordenesEnCursoParaCarga(string $fecha): array
     {
@@ -71,6 +71,10 @@ class GestionPartesDiariosService
         $partesPorOrden = $this->query->porOrdenes($ordenIds, $fecha);
         $historialPorOrden = $this->query->porOrdenes($ordenIds);
         $controlesPorOrden = $this->calidad->controlesPorOrdenes($ordenIds);
+
+        // An order with no units left to produce in any stage has nothing to load.
+        $ordenes = $ordenes->filter(fn (OrdenDeProduccion $orden): bool => collect($etapasPorOrden[$orden->id] ?? [])
+            ->contains(fn (array $etapa): bool => $etapa['faltante'] > 0));
 
         return $ordenes->map(fn (OrdenDeProduccion $orden): array => [
             'id' => $orden->id,
