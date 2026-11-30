@@ -1,3 +1,4 @@
+import { enProduccion } from '@/lib/estadosDeOrden';
 import type { InsumoFaltante } from './InsumosFaltantes.vue';
 
 export interface Producto {
@@ -85,5 +86,5 @@ export interface Orden {
 }
 
 export function puedeRegistrarCalidad(estado: string): boolean {
-    return estado === 'En Curso';
+    return enProduccion(estado);
 }

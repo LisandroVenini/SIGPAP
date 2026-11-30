@@ -1,3 +1,4 @@
+import { enProduccion } from '@/lib/estadosDeOrden';
 import { MS_DIA, aUTC, sumarDias } from '@/lib/fechas';
 
 export interface BloqueDeTrabajo {
@@ -198,7 +199,7 @@ export function claseDeBarra(estado: string, conflicto: boolean): string {
         return 'border border-dashed border-oxide/70 bg-oxide/10 text-oxide';
     }
 
-    if (estado === 'En Curso' || estado === 'Pendiente de control de calidad') {
+    if (enProduccion(estado)) {
         return 'bg-teja text-white';
     }
 
