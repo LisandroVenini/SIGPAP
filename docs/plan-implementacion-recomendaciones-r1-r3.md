@@ -1,6 +1,6 @@
 # Plan de implementación: centro de recomendaciones, R3, R1 y R2
 
-> Estado: **propuesta para aprobación**. No hay código ni commits asociados.
+> Estado: **implementado** (2026-11-30) en la rama `feat/ajustes-post-revision`. Las diferencias respecto del plan original están en la sección «Desvíos respecto del plan» al final.
 > Alcance fijado por el usuario: se implementan la **tabla de recomendaciones**, la **interfaz de recomendaciones** (Centro de recomendaciones) y las recomendaciones **R3, R1 y R2** de `docs/plan-recomendaciones-dss.md`. R1 también se muestra en el simulador. La navegación superior se mantiene y el rediseño global (Salvia & Teja) **no** forma parte de este plan.
 
 ## 1. Decisiones asumidas
@@ -99,7 +99,7 @@
 
 ## 5. R1: reordenar la cola
 
-**Generación**: `RecomendarReordenamientosService` sigue calculando. Se agregan `prioridad_destino` (la prioridad que deja la orden en la posición sugerida) y la `firma` de la cola (ids y prioridades). Su salida se sincroniza como `reordenar_cola`. Cuando la recomendación empeora otra orden más que `predictivo_tolerancia_reordenamiento_dias` (1), se descarta en origen.
+**Generación**: `RecomendarReordenamientosService` sigue calculando. Se agregan la posición sugerida y la `firma` de la cola (ids, prioridades, estados, fechas y fines proyectados). Aplicar mueve la orden con `GestionCronogramaService::moverEnLaCola`, que renumera las prioridades, porque las prioridades suelen empatar y asignar un único valor no garantiza la posición. Su salida se sincroniza como `reordenar_cola`. Cuando la recomendación empeora otra orden más que `predictivo_tolerancia_reordenamiento_dias` (1), se descarta en origen.
 
 **Aplicar**: el aplicador llama a `GestionCronogramaService::reordenar` con la prioridad destino, el motivo elegido y `confirmarConflicto = true` (el usuario ya vio a quién perjudica). Ese método ya escribe `RegistroPrioridad` y la auditoría.
 
@@ -163,3 +163,17 @@ Cada paso lleva sus tests (regla 1 de `AGENTS.md`). Los pasos 1–2 y 6 son inde
 ## 10. Fuera de este plan
 
 R4–R9, alertas por recomendación (D9), «aceptar si se agregan horas extra» (depende de R9), el rediseño visual global y la migración de la tabla a `Shared` si otro módulo emite recomendaciones.
+
+## Desvíos respecto del plan
+
+| Tema | Plan | Implementado | Motivo |
+| --- | --- | --- | --- |
+| R1: cómo se aplica | `prioridad_destino` único | `moverEnLaCola(orden, posición)` con renumeración y registro de cada prioridad cambiada | Las prioridades empatan (valor por defecto 1); un solo valor no fija la posición |
+| R2: dónde se genera | Al correr `riesgo:evaluar` | `GeneradorDePedidosDeInsumo`, junto con las demás reglas (`recomendaciones:generar` cada 30 min y al abrir el Centro) | Un único punto de generación; reutiliza `EvaluarRiesgoSuministroService::evaluar($fecha, prudente: true)` |
+| R2: urgencia | `fecha_pedido_prudente − margen ≤ hoy` | Igual; sin historial de entregas es siempre alta | Sin fecha de quiebre solo queda el umbral estático |
+| R2: p80 | Con pocas entregas cae a la mediana | Menos de 5 entregas usa la mediana y la evidencia lo rotula (`plazo_aproximado`) | — |
+| R2: firma | — | Hash del insumo y su stock disponible; las fechas quedan afuera porque se mueven todos los días | Evita vencer la recomendación a diario |
+| Tablero | Las 3 recomendaciones más urgentes | Resumen de reordenamientos pendientes con enlace al Centro; la fila de abastecimiento muestra la fecha prudente y un enlace a decidir | Alcance acotado; el detalle vive en el Centro |
+| Generación | — | Si una regla falla (por ejemplo el motor está caído) se informa y se conserva lo ya publicado; las otras reglas siguen | Una regla caída no debe vencer sus recomendaciones ni frenar las demás |
+| Veredictos de rechazo | — | No se persisten como recomendación (solo `aceptar` y `aceptar_con_condiciones`) | No hay nada que aplicar |
+
