@@ -9,6 +9,7 @@ use App\Modules\Produccion\Enums\EstadoOrdenProduccion;
 use App\Modules\Produccion\Models\Maquinaria;
 use App\Modules\Produccion\Models\Operario;
 use App\Modules\Produccion\Models\OrdenDeProduccion;
+use App\Modules\Produccion\Queries\HojaDeRutaQuery;
 use App\Modules\Usuarios\Models\Usuario;
 use App\Modules\Usuarios\Services\UsuariosService;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +23,7 @@ class GestionRecursosDeOrdenService
         private readonly GestionReservasService $reservas,
         private readonly UsuariosService $usuarios,
         private readonly CapturarLineaBaseService $lineaBase,
+        private readonly HojaDeRutaQuery $hojaDeRuta,
     ) {}
 
     public function puedeGestionar(Usuario $actor): bool
@@ -30,7 +32,7 @@ class GestionRecursosDeOrdenService
     }
 
     /**
-     * @return array{operarios: array<int, array{id:int, nombre:string}>, maquinarias: array<int, array{id:int, nombre:string, estado:string, seleccionable:bool}>}
+     * @return array{operarios: array<int, array{id:int, nombre:string}>, maquinarias: array<int, array{id:int, nombre:string, estado:string, seleccionable:bool, etapas: array<int, string>}>}
      */
     public function recursosDisponibles(): array
     {
@@ -48,6 +50,7 @@ class GestionRecursosDeOrdenService
             ->all();
 
         $maquinarias = Maquinaria::query()
+            ->with('etapas:id,nombre')
             ->orderBy('nombre')
             ->get()
             ->mapWithKeys(fn (Maquinaria $maquinaria): array => [
@@ -56,6 +59,7 @@ class GestionRecursosDeOrdenService
                     'nombre' => $maquinaria->nombre,
                     'estado' => $maquinaria->estado_operativo,
                     'seleccionable' => $maquinaria->estado_operativo === EstadoMaquinaria::Disponible->value,
+                    'etapas' => $maquinaria->etapas->sortBy('nombre')->pluck('nombre')->values()->all(),
                 ],
             ])
             ->values()
@@ -184,6 +188,14 @@ class GestionRecursosDeOrdenService
                 ]);
             }
 
+            $etapasSinMaquinaria = $this->etapasSinMaquinaria($orden);
+
+            if ($etapasSinMaquinaria !== []) {
+                throw ValidationException::withMessages([
+                    'recursos' => 'Falta asignar maquinaria a las etapas: '.implode(', ', $etapasSinMaquinaria).'.',
+                ]);
+            }
+
             $orden->estado = EstadoOrdenProduccion::EnCurso->value;
             $orden->fecha_inicio = now();
             $orden->save();
@@ -198,5 +210,19 @@ class GestionRecursosDeOrdenService
                 $orden->id,
             );
         });
+    }
+
+    /**
+     * Names of the stages in the product route that none of the machines
+     * assigned to the order can carry out.
+     *
+     * @return array<int, string>
+     */
+    private function etapasSinMaquinaria(OrdenDeProduccion $orden): array
+    {
+        return $this->hojaDeRuta->etapasSinMaquinaria(
+            $orden->articulo_id,
+            $orden->maquinarias()->pluck('maquinarias.id')->all(),
+        );
     }
 }

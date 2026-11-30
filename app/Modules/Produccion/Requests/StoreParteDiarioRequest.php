@@ -21,7 +21,7 @@ class StoreParteDiarioRequest extends FormRequest
     {
         return [
             'etapa_id' => ['required', 'integer', 'exists:etapas,id'],
-            'maquinaria_id' => ['nullable', 'integer', 'exists:maquinarias,id'],
+            'maquinaria_id' => ['required', 'integer', 'exists:maquinarias,id'],
             'fecha' => [
                 'required',
                 'date',

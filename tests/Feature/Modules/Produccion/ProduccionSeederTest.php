@@ -79,9 +79,9 @@ class ProduccionSeederTest extends TestCase
         // Arrange
         $this->seed(ProduccionSeeder::class);
 
-        // Assert: both machine and machine-less parts exist, and there are rejections
+        // Assert: every part names the machine used, and there are rejections
         $this->assertTrue(ParteDiario::query()->whereNotNull('maquinaria_id')->exists());
-        $this->assertTrue(ParteDiario::query()->whereNull('maquinaria_id')->exists());
+        $this->assertFalse(ParteDiario::query()->whereNull('maquinaria_id')->exists());
         $this->assertTrue(ControlDeCalidad::query()->where('cantidad_rechazada', '>', 0)->exists());
 
         // Assert: no stage received more units than the order requested
@@ -122,5 +122,18 @@ class ProduccionSeederTest extends TestCase
         $this->assertTrue(
             collect($cronograma['filas'])->contains(fn (array $fila): bool => $fila['conflicto_entrega']),
         );
+    }
+
+    public function test_every_seeded_machine_is_linked_to_the_stage_of_its_type(): void
+    {
+        // Arrange
+        $this->seed(ProduccionSeeder::class);
+
+        // Assert
+        $sinEtapa = Maquinaria::query()->doesntHave('etapas')->count();
+        $this->assertSame(0, $sinEtapa);
+
+        $lijadora = Maquinaria::query()->where('nombre', 'Lijadora orbital')->firstOrFail();
+        $this->assertSame(['Lijado'], $lijadora->etapas()->pluck('nombre')->all());
     }
 }
