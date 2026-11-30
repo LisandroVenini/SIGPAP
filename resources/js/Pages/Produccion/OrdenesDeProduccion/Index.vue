@@ -14,6 +14,7 @@ import NuevaOrdenForm from '@/Components/Produccion/NuevaOrdenForm.vue';
 import PosponerOrdenForm from '@/Components/Produccion/PosponerOrdenForm.vue';
 import ReanudarOrdenForm from '@/Components/Produccion/ReanudarOrdenForm.vue';
 import { puedeRegistrarCalidad } from '@/Components/Produccion/ordenes';
+import { enProduccion } from '@/lib/estadosDeOrden';
 import type {
     MaquinariaDisponible,
     OperarioDisponible,
@@ -234,15 +235,17 @@ function iniciarOrden(orden: Orden): void {
 }
 
 function puedeAsignar(estado: string): boolean {
-    return ['Pendiente', 'Pendiente por Insumos', 'Asignada'].includes(estado);
+    return ['Pendiente de asignación', 'Pendiente por Insumos', 'Asignada'].includes(estado);
 }
 
 function puedeCerrar(estado: string): boolean {
-    return estado === 'En Curso';
+    return enProduccion(estado);
 }
 
 function puedePosponer(estado: string): boolean {
-    return ['Pendiente', 'Pendiente por Insumos', 'Asignada', 'En Curso'].includes(estado);
+    return ['Pendiente de asignación', 'Pendiente por Insumos', 'Asignada', 'En Curso'].includes(
+        estado,
+    );
 }
 
 function puedeReanudar(estado: string): boolean {
@@ -269,7 +272,7 @@ interface Accion {
 function accionesDeOrden(orden: Orden): Accion[] {
     const acciones: Accion[] = [];
 
-    if (['Pendiente', 'Pendiente por Insumos'].includes(orden.estado)) {
+    if (['Pendiente de asignación', 'Pendiente por Insumos'].includes(orden.estado)) {
         acciones.push({
             key: 'modificar',
             label: 'Modificar',
@@ -350,10 +353,11 @@ function textoAvance(orden: Orden): string {
 
 function claseBadge(estado: string): string {
     const clases: Record<string, string> = {
-        Pendiente: 'bg-pine-wash text-pine',
+        'Pendiente de asignación': 'bg-pine-wash text-pine',
         'Pendiente por Insumos': 'bg-amber-100 text-amber-800',
         Asignada: 'bg-blue-100 text-blue-800',
         'En Curso': 'bg-purple-100 text-purple-800',
+        'Pendiente de control de calidad': 'bg-orange-100 text-orange-800',
         Pospuesta: 'bg-stone-100 text-stone-700',
         Cerrada: 'bg-workshop text-steel',
         Anulada: 'bg-oxide/10 text-oxide',

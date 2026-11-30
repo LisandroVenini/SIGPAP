@@ -85,7 +85,7 @@ const ordenBase = {
     id: 1,
     producto: { id: 10, codigo_sku: 'PT-A', descripcion: 'Silla' },
     planificacion: 'Semana 12',
-    estado: 'Pendiente',
+    estado: 'Pendiente de asignación',
     cantidad_requerida: 10,
     cantidad_producida: 0,
     fecha_entrega: '2026-11-15',
@@ -123,10 +123,11 @@ const props = {
     planificaciones: [planificacion],
     productos: [productoA, productoB],
     estados: [
-        'Pendiente',
+        'Pendiente de asignación',
         'Pendiente por Insumos',
         'Asignada',
         'En Curso',
+        'Pendiente de control de calidad',
         'Pospuesta',
         'Cerrada',
         'Anulada',
@@ -190,7 +191,7 @@ describe('Produccion OrdenesDeProduccion page', () => {
         // Assert
         expect(wrapper.text()).toContain('Silla');
         expect(wrapper.text()).toContain('PT-A');
-        expect(wrapper.text()).toContain('Pendiente');
+        expect(wrapper.text()).toContain('Pendiente de asignación');
     });
 
     it('renders assigned resources', () => {
@@ -698,7 +699,7 @@ describe('Produccion OrdenesDeProduccion page', () => {
         expect(wrapper.text()).toContain('Pospuesta');
     });
 
-    it('shows registrar calidad and cerrar orden only for en curso orders', async () => {
+    it('shows registrar calidad and cerrar orden for en curso orders', async () => {
         // Arrange
         const wrapper = mount(Ordenes, {
             props: ordenCon({ estado: 'En Curso' }),
@@ -709,6 +710,22 @@ describe('Produccion OrdenesDeProduccion page', () => {
         await abrirMenu(wrapper);
 
         // Assert
+        expect(wrapper.text()).toContain('Registrar calidad');
+        expect(wrapper.text()).toContain('Cerrar orden');
+    });
+
+    it('shows registrar calidad and cerrar orden while pending quality control', async () => {
+        // Arrange
+        const wrapper = mount(Ordenes, {
+            props: ordenCon({ estado: 'Pendiente de control de calidad' }),
+            attachTo: document.body,
+        });
+
+        // Act
+        await abrirMenu(wrapper);
+
+        // Assert
+        expect(wrapper.text()).toContain('Pendiente de control de calidad');
         expect(wrapper.text()).toContain('Registrar calidad');
         expect(wrapper.text()).toContain('Cerrar orden');
     });
