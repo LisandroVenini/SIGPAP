@@ -120,12 +120,16 @@ class GestionCalidadService
                 ]);
             }
 
+            $aprobadas = $etapaId !== null && $parteDiarioId === null
+                ? $base - $rechazadasPrevias - $rechazadas
+                : $base - $rechazadas;
+
             $control = ControlDeCalidad::create([
                 'orden_de_produccion_id' => $orden->id,
                 'parte_diario_id' => $parteDiarioId,
                 'etapa_id' => $parteDiarioId === null ? $etapaId : null,
                 'fecha' => now()->toDateString(),
-                'cantidad_aprobada' => round($base - $rechazadas, 2),
+                'cantidad_aprobada' => round($aprobadas, 2),
                 'cantidad_rechazada' => $rechazadas,
                 'motivo_rechazo' => $motivo,
             ]);

@@ -238,10 +238,6 @@ function puedeAsignar(estado: string): boolean {
     return ['Pendiente de asignación', 'Pendiente por Insumos', 'Asignada'].includes(estado);
 }
 
-function puedeCerrar(estado: string): boolean {
-    return enProduccion(estado);
-}
-
 function puedePosponer(estado: string): boolean {
     return ['Pendiente de asignación', 'Pendiente por Insumos', 'Asignada', 'En Curso'].includes(
         estado,
@@ -315,7 +311,7 @@ function accionesDeOrden(orden: Orden): Accion[] {
         });
     }
 
-    if (puedeCerrar(orden.estado)) {
+    if (enProduccion(orden.estado)) {
         acciones.push({
             key: 'cerrar',
             label: 'Cerrar orden',
@@ -783,7 +779,7 @@ function labelDePagina(label: string): string {
                 <CalidadOrden
                     v-else-if="drawerAbierto === 'calidad' && ordenActiva"
                     :orden="ordenActiva"
-                    @cerrar="cerrarDrawer"
+                    @cerrar-orden="abrirDrawer('cerrar', ordenActiva)"
                 />
                 <CerrarOrdenForm
                     v-else-if="drawerAbierto === 'cerrar' && ordenActiva"

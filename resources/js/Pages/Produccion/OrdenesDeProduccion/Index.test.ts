@@ -77,8 +77,8 @@ const maquinariaMantenimiento = {
 };
 
 const etapasDetalle = [
-    { etapa_id: 10, nombre: 'Corte', producida: 4, rechazadas: 0, faltante: 6 },
-    { etapa_id: 11, nombre: 'Lijado', producida: 10, rechazadas: 1, faltante: 0 },
+    { etapa_id: 10, nombre: 'Corte', producida: 4, rechazadas: 0, faltante: 6, controlada: false },
+    { etapa_id: 11, nombre: 'Lijado', producida: 10, rechazadas: 1, faltante: 0, controlada: true },
 ];
 
 const ordenBase = {
@@ -520,7 +520,14 @@ describe('Produccion OrdenesDeProduccion page', () => {
             estado: 'En Curso',
             etapas_detalle: [
                 ...etapasDetalle,
-                { etapa_id: 12, nombre: 'Pintura', producida: 0, rechazadas: 0, faltante: 5 },
+                {
+                    etapa_id: 12,
+                    nombre: 'Pintura',
+                    producida: 0,
+                    rechazadas: 0,
+                    faltante: 5,
+                    controlada: false,
+                },
             ],
         });
         const wrapper = mount(Ordenes, { props: conEtapasProps });
@@ -612,7 +619,14 @@ describe('Produccion OrdenesDeProduccion page', () => {
             id: 2,
             producto: productoB,
             etapas_detalle: [
-                { etapa_id: 20, nombre: 'Armado', producida: 2, rechazadas: 0, faltante: 3 },
+                {
+                    etapa_id: 20,
+                    nombre: 'Armado',
+                    producida: 2,
+                    rechazadas: 0,
+                    faltante: 3,
+                    controlada: false,
+                },
             ],
         };
         const dosOrdenes = {
@@ -796,24 +810,10 @@ describe('Produccion OrdenesDeProduccion page', () => {
         expect(wrapper.text()).not.toContain('Anular');
     });
 
-    it('opens the calidad drawer and posts the payload', async () => {
+    it('approves a whole stage with a single click and no rejections', async () => {
         // Arrange
-        const enCursoProps = ordenCon({
-            estado: 'En Curso',
-            partes: [
-                {
-                    id: 1,
-                    etapa_id: 10,
-                    etapa: 'Corte',
-                    fecha: '2026-10-30',
-                    cantidad: 4,
-                    maquinaria: null,
-                    observaciones: null,
-                },
-            ],
-        });
         const wrapper = mount(Ordenes, {
-            props: enCursoProps,
+            props: ordenCon({ estado: 'En Curso' }),
             attachTo: document.body,
         });
 
@@ -821,12 +821,12 @@ describe('Produccion OrdenesDeProduccion page', () => {
         await ejecutarAccionDeOrden(wrapper, 'Registrar calidad');
 
         const form = wrapper.find('[data-testid="calidad-form"]');
-        await form.find('#parte_diario_id').setValue('1');
-        await form.find('#cantidad_rechazada').setValue('1');
-        await form.find('#motivo_calidad').setValue('Defecto leve');
+        const boton = form.find('[data-testid="registrar-calidad"]');
         await form.trigger('submit.prevent');
 
         // Assert
+        expect(form.find('[data-testid="bloque-rechazos"]').exists()).toBe(false);
+        expect(boton.text()).toContain('Aprobar las 4 unidades');
         expect(hoisted.post).toHaveBeenCalledWith(
             '/produccion/ordenes-de-produccion/1/calidad',
             expect.objectContaining({ preserveScroll: true }),
@@ -834,9 +834,133 @@ describe('Produccion OrdenesDeProduccion page', () => {
         );
 
         const payload = hoisted.post.mock.calls[0][2];
-        expect(Number(payload.parte_diario_id)).toBe(1);
-        expect(Number(payload.cantidad_rechazada)).toBe(1);
-        expect(payload.motivo).toBe('Defecto leve');
+        expect(Number(payload.etapa_id)).toBe(10);
+        expect(Number(payload.cantidad_rechazada)).toBe(0);
+        expect(payload.motivo).toBe('');
+    });
+
+    it('loads rejections only after turning the switch on and requires a reason', async () => {
+        // Arrange
+        const wrapper = mount(Ordenes, {
+            props: ordenCon({ estado: 'En Curso' }),
+            attachTo: document.body,
+        });
+
+        // Act
+        await ejecutarAccionDeOrden(wrapper, 'Registrar calidad');
+
+        const form = wrapper.find('[data-testid="calidad-form"]');
+        await form.find('#hay_rechazos').trigger('click');
+        const boton = form.find('[data-testid="registrar-calidad"]');
+
+        // Assert
+        expect(form.find('[data-testid="bloque-rechazos"]').exists()).toBe(true);
+        expect(boton.attributes('disabled')).toBeDefined();
+
+        // Act
+        await form.find('#cantidad_rechazada').setValue('2');
+        const chip = form.findAll('button').find((boton) => boton.text() === 'Defecto de laca');
+        await chip?.trigger('click');
+        await form.find('#motivo_calidad').setValue('Patas flojas');
+
+        // Assert
+        expect(boton.attributes('disabled')).toBeUndefined();
+        expect(boton.text()).toContain('Registrar con 2 rechazadas');
+
+        // Act
+        await form.trigger('submit.prevent');
+
+        // Assert
+        const payload = hoisted.post.mock.calls[0][2];
+        expect(Number(payload.cantidad_rechazada)).toBe(2);
+        expect(payload.motivo).toBe('Defecto de laca: Patas flojas');
+    });
+
+    it('offers to close the order once the quality control is registered', async () => {
+        // Arrange
+        hoisted.post.mockImplementation((_url: string, options: { onSuccess?: () => void }) => {
+            options.onSuccess?.();
+        });
+        const wrapper = mount(Ordenes, {
+            props: ordenCon({
+                estado: 'Pendiente de control de calidad',
+                etapas_detalle: [
+                    {
+                        etapa_id: 10,
+                        nombre: 'Corte',
+                        producida: 10,
+                        rechazadas: 0,
+                        faltante: 0,
+                        controlada: false,
+                    },
+                ],
+            }),
+            attachTo: document.body,
+        });
+
+        // Act
+        await ejecutarAccionDeOrden(wrapper, 'Registrar calidad');
+        await wrapper.find('[data-testid="calidad-form"]').trigger('submit.prevent');
+
+        // Assert
+        expect(wrapper.text()).toContain('Control registrado');
+        expect(wrapper.find('[data-testid="calidad-form"]').exists()).toBe(false);
+
+        // Act
+        await wrapper.find('[data-testid="cerrar-orden-desde-calidad"]').trigger('click');
+
+        // Assert
+        expect(wrapper.text()).toContain('Unidades finales');
+    });
+
+    it('computes the approved units from the units not rejected before', async () => {
+        // Arrange
+        const wrapper = mount(Ordenes, {
+            props: ordenCon({
+                estado: 'En Curso',
+                etapas_detalle: [
+                    {
+                        etapa_id: 10,
+                        nombre: 'Corte',
+                        producida: 10,
+                        rechazadas: 3,
+                        faltante: 3,
+                        controlada: true,
+                    },
+                ],
+            }),
+            attachTo: document.body,
+        });
+
+        // Act
+        await ejecutarAccionDeOrden(wrapper, 'Registrar calidad');
+
+        const form = wrapper.find('[data-testid="calidad-form"]');
+        await form.find('#hay_rechazos').trigger('click');
+        await form.find('#cantidad_rechazada').setValue('2');
+
+        // Assert
+        expect(form.find('[data-testid="aprobadas"]').text()).toBe('5');
+        expect(form.find('#cantidad_rechazada').attributes('max')).toBe('7');
+    });
+
+    it('caps the rejected quantity at the conformed units of the stage', async () => {
+        // Arrange
+        const wrapper = mount(Ordenes, {
+            props: ordenCon({ estado: 'En Curso' }),
+            attachTo: document.body,
+        });
+
+        // Act
+        await ejecutarAccionDeOrden(wrapper, 'Registrar calidad');
+
+        const form = wrapper.find('[data-testid="calidad-form"]');
+        await form.find('#hay_rechazos').trigger('click');
+        await form.find('#cantidad_rechazada').setValue('50');
+
+        // Assert
+        expect(form.find('[data-testid="rechazadas"]').text()).toBe('4');
+        expect(form.find('#cantidad_rechazada').attributes('max')).toBe('4');
     });
 
     it('shows the quality control history and its summary in the calidad drawer', async () => {

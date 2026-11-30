@@ -36,6 +36,7 @@ export interface EtapaDetalle {
     producida: number;
     rechazadas: number;
     faltante: number;
+    controlada: boolean;
 }
 
 export interface Parte {

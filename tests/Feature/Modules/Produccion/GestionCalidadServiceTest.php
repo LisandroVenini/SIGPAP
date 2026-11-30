@@ -323,6 +323,29 @@ class GestionCalidadServiceTest extends TestCase
         $this->assertFalse($detalle[$ensamble->id]['controlada']);
     }
 
+    public function test_stage_control_discounts_the_units_rejected_before(): void
+    {
+        // Arrange
+        $actor = $this->actor();
+        $insumo = $this->insumo(['stock_fisico' => 100]);
+        $producto = $this->productoFabricado();
+        $this->recetaConComponente($producto, $insumo, 2);
+        [$corte] = $this->hojaDeRutaDeDosEtapas($producto);
+        $orden = $this->ordenEnCurso($producto);
+        ParteDiario::factory()->create([
+            'orden_de_produccion_id' => $orden->id,
+            'etapa_id' => $corte->id,
+            'cantidad_conformada' => 10,
+        ]);
+        $this->service()->registrar($actor, $orden, null, 3, 'Fuera de medida', '127.0.0.1', $corte->id);
+
+        // Act
+        $control = $this->service()->registrar($actor, $orden, null, 2, 'Defecto de laca', '127.0.0.1', $corte->id);
+
+        // Assert
+        $this->assertSame(5.0, (float) $control->cantidad_aprobada);
+    }
+
     public function test_stage_control_of_the_last_stage_counts_for_closing(): void
     {
         // Arrange
