@@ -5,6 +5,7 @@ import AppLayout from '../../../Layouts/AppLayout.vue';
 import DatePicker from '@/Components/DatePicker.vue';
 import { hoyISO, sumarDias } from '@/lib/fechas';
 import { confirmar } from '@/composables/useConfirm';
+import { useFiltrosEnVivo } from '@/composables/useFiltrosEnVivo';
 
 const hoy = hoyISO();
 
@@ -155,9 +156,10 @@ function buscar(): void {
     );
 }
 
+useFiltrosEnVivo(() => ({ ...filtros.value }), buscar);
+
 function limpiarFiltros(): void {
     filtros.value = { proveedor: '', estado: '', fecha_desde: '', fecha_hasta: '' };
-    buscar();
 }
 
 const form = useForm({
