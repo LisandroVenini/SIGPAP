@@ -4,6 +4,7 @@ namespace App\Modules\Demo\Escenarios;
 
 use App\Modules\Demo\Services\ColaSincronica;
 use App\Modules\Produccion\Database\Seeders\Demo\CuelloDeBotellaDemoSeeder;
+use App\Modules\Usuarios\Models\Usuario;
 
 /**
  * P1 — Predictive performance-rate adjustment: a weak daily part makes the
@@ -50,17 +51,17 @@ class CuelloDeBotellaEscenario implements EscenarioDeDemo
         ];
     }
 
-    public function etiquetaDeDisparo(): ?string
+    public function acciones(): array
     {
-        return 'Registrar el parte flojo';
+        return [['clave' => 'parte-flojo', 'etiqueta' => 'Registrar el parte flojo']];
     }
 
-    public function preparar(): void
+    public function preparar(Usuario $actor): void
     {
         $this->cola->ejecutar(fn () => $this->datos->run());
     }
 
-    public function disparar(): string
+    public function ejecutar(Usuario $actor, string $accion): string
     {
         $dia = $this->cola->ejecutar(fn () => $this->datos->registrarParteFlojo());
 

@@ -21,10 +21,6 @@ class EscenariosDeDemoService
 {
     private const CLAVE_DE_ESTADO = 'demo.estado';
 
-    private const PREPARADO = 'preparado';
-
-    private const DISPARADO = 'disparado';
-
     /**
      * @param  iterable<EscenarioDeDemo>  $escenarios
      */
@@ -62,15 +58,27 @@ class EscenariosDeDemoService
         $estado = $this->estado();
 
         return [
-            'escenarios' => array_map(fn (EscenarioDeDemo $escenario): array => [
-                'clave' => $escenario->clave(),
-                'titulo' => $escenario->titulo(),
-                'descripcion' => $escenario->descripcion(),
-                'guion' => $escenario->guion(),
-                'enlaces' => $escenario->enlaces(),
-                'etiqueta_de_disparo' => $escenario->etiquetaDeDisparo(),
-                'estado' => ($estado['clave'] ?? null) === $escenario->clave() ? $estado['fase'] : 'sin_preparar',
-            ], [...$this->escenarios]),
+            'escenarios' => array_map(function (EscenarioDeDemo $escenario) use ($estado): array {
+                $ejecutadas = ($estado['clave'] ?? null) === $escenario->clave() ? ($estado['ejecutadas'] ?? []) : [];
+                $preparado = ($estado['clave'] ?? null) === $escenario->clave();
+
+                return [
+                    'clave' => $escenario->clave(),
+                    'titulo' => $escenario->titulo(),
+                    'descripcion' => $escenario->descripcion(),
+                    'guion' => $escenario->guion(),
+                    'enlaces' => $escenario->enlaces(),
+                    'acciones' => array_map(fn (array $accion): array => [
+                        ...$accion,
+                        'ejecutada' => in_array($accion['clave'], $ejecutadas, true),
+                    ], $escenario->acciones()),
+                    'estado' => match (true) {
+                        ! $preparado => 'sin_preparar',
+                        $ejecutadas === [] => 'preparado',
+                        default => 'disparado',
+                    },
+                ];
+            }, [...$this->escenarios]),
         ];
     }
 
@@ -87,28 +95,44 @@ class EscenariosDeDemoService
         $escenario = $this->escenario($clave);
 
         $this->reiniciarDatos();
-        $escenario->preparar();
-        Cache::put(self::CLAVE_DE_ESTADO, ['clave' => $clave, 'fase' => self::PREPARADO], now()->addDay());
+        $escenario->preparar($actor);
+        Cache::put(self::CLAVE_DE_ESTADO, ['clave' => $clave, 'ejecutadas' => []], now()->addDay());
 
         $this->auditoria->registrarEvento($actor->id, 'demo_preparar', null, ['escenario' => $clave], $direccionIp);
 
         return "Escenario «{$escenario->titulo()}» preparado.";
     }
 
-    public function disparar(Usuario $actor, string $clave, ?string $direccionIp = null): string
+    public function ejecutar(Usuario $actor, string $clave, string $accion, ?string $direccionIp = null): string
     {
         $escenario = $this->escenario($clave);
+        $estado = $this->estado();
 
-        if (($this->estado()['clave'] ?? null) !== $clave || $escenario->etiquetaDeDisparo() === null) {
+        if (($estado['clave'] ?? null) !== $clave) {
             throw ValidationException::withMessages([
-                'escenario' => 'Preparalo primero para poder dispararlo.',
+                'escenario' => 'Preparalo primero para poder ejecutar sus acciones.',
             ]);
         }
 
-        $mensaje = $escenario->disparar();
-        Cache::put(self::CLAVE_DE_ESTADO, ['clave' => $clave, 'fase' => self::DISPARADO], now()->addDay());
+        if (! in_array($accion, array_column($escenario->acciones(), 'clave'), true)) {
+            throw ValidationException::withMessages(['accion' => 'La acción no existe en este escenario.']);
+        }
 
-        $this->auditoria->registrarEvento($actor->id, 'demo_disparar', null, ['escenario' => $clave], $direccionIp);
+        $mensaje = $escenario->ejecutar($actor, $accion);
+
+        Cache::put(
+            self::CLAVE_DE_ESTADO,
+            ['clave' => $clave, 'ejecutadas' => array_values(array_unique([...($estado['ejecutadas'] ?? []), $accion]))],
+            now()->addDay(),
+        );
+
+        $this->auditoria->registrarEvento(
+            $actor->id,
+            'demo_ejecutar',
+            null,
+            ['escenario' => $clave, 'accion' => $accion],
+            $direccionIp,
+        );
 
         return $mensaje;
     }
@@ -120,7 +144,7 @@ class EscenariosDeDemoService
     }
 
     /**
-     * @return array{clave?: string, fase?: string}
+     * @return array{clave?: string, ejecutadas?: array<int, string>}
      */
     private function estado(): array
     {

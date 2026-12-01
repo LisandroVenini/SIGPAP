@@ -2,6 +2,8 @@
 
 namespace App\Modules\Demo\Escenarios;
 
+use App\Modules\Usuarios\Models\Usuario;
+
 /**
  * One demonstration scenario: it leaves the system in a known "before" state
  * and then triggers the real business event that the audience should see.
@@ -33,14 +35,20 @@ interface EscenarioDeDemo
      */
     public function enlaces(): array;
 
-    /** Label of the trigger button, or null when the audience does the step live. */
-    public function etiquetaDeDisparo(): ?string;
+    /**
+     * Buttons of the scenario in presentation order. Empty when the audience
+     * does the step live.
+     *
+     * @return array<int, array{clave: string, etiqueta: string}>
+     */
+    public function acciones(): array;
 
     /** Seed the "before" state. The database already holds the clean base. */
-    public function preparar(): void;
+    public function preparar(Usuario $actor): void;
 
     /**
-     * Run the business event and return a message for the presenter.
+     * Run one business event and return a message for the presenter. It must
+     * refuse, with a validation error, an action whose precondition is not met.
      */
-    public function disparar(): string;
+    public function ejecutar(Usuario $actor, string $accion): string;
 }

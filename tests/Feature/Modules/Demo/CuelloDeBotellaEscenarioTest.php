@@ -11,6 +11,7 @@ use App\Modules\Produccion\Enums\EstadoOrdenProduccion;
 use App\Modules\Produccion\Models\OrdenDeProduccion;
 use App\Modules\Produccion\Models\ParteDiario;
 use App\Modules\Produccion\Services\GestionCronogramaService;
+use App\Modules\Usuarios\Models\Usuario;
 use App\Shared\Alertas\Models\Alerta;
 use Carbon\CarbonImmutable;
 use Database\Seeders\ParametroGlobalSeeder;
@@ -41,6 +42,11 @@ class CuelloDeBotellaEscenarioTest extends TestCase
             ProduccionBaseSeeder::class,
             InventarioHistorialSeeder::class,
         ]);
+    }
+
+    private function admin(): Usuario
+    {
+        return Usuario::factory()->create();
     }
 
     protected function tearDown(): void
@@ -80,7 +86,7 @@ class CuelloDeBotellaEscenarioTest extends TestCase
 
     public function test_preparing_leaves_one_order_in_progress_with_its_previous_parts(): void
     {
-        app(CuelloDeBotellaEscenario::class)->preparar();
+        app(CuelloDeBotellaEscenario::class)->preparar($this->admin());
 
         $orden = OrdenDeProduccion::query()->sole();
 
@@ -94,14 +100,14 @@ class CuelloDeBotellaEscenarioTest extends TestCase
     {
         $this->expectException(ModelNotFoundException::class);
 
-        app(CuelloDeBotellaEscenario::class)->disparar();
+        app(CuelloDeBotellaEscenario::class)->ejecutar($this->admin(), 'parte-flojo');
     }
 
     public function test_before_the_trigger_the_order_meets_its_delivery_date(): void
     {
         $this->usarMotorReal();
 
-        app(CuelloDeBotellaEscenario::class)->preparar();
+        app(CuelloDeBotellaEscenario::class)->preparar($this->admin());
 
         $this->assertFalse($this->filaDeLaOrden()['conflicto_entrega']);
         $this->assertSame(0, Alerta::query()->where('tipo', 'cuello_de_botella_predictivo')->count());
@@ -111,9 +117,9 @@ class CuelloDeBotellaEscenarioTest extends TestCase
     {
         $this->usarMotorReal();
         $escenario = app(CuelloDeBotellaEscenario::class);
-        $escenario->preparar();
+        $escenario->preparar($this->admin());
 
-        $mensaje = $escenario->disparar();
+        $mensaje = $escenario->ejecutar($this->admin(), 'parte-flojo');
 
         $this->assertTrue($this->filaDeLaOrden()['conflicto_entrega']);
         $this->assertSame(1, Alerta::query()->where('tipo', 'cuello_de_botella_predictivo')->count());

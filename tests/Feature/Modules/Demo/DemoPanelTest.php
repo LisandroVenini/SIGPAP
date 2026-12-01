@@ -38,6 +38,12 @@ class DemoPanelTest extends TestCase
         $this->app->tag([EscenarioFalso::class], 'demo.escenarios');
     }
 
+    /** The fake scenario is tagged last, after the real ones. */
+    private function posicionDelFalso(): int
+    {
+        return count(iterator_to_array(app()->tagged('demo.escenarios'))) - 1;
+    }
+
     private function usuarioConRol(Rol $rol): Usuario
     {
         $usuario = Usuario::factory()->create();
@@ -73,11 +79,12 @@ class DemoPanelTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Demo/Index')
-                ->has('escenarios', 2)
+                ->has('escenarios', $this->posicionDelFalso() + 1)
                 ->where('escenarios.0.clave', 'cuello-de-botella')
-                ->where('escenarios.1.clave', 'falso')
-                ->where('escenarios.1.estado', 'sin_preparar')
-                ->where('escenarios.1.etiqueta_de_disparo', 'Disparar el falso')
+                ->where("escenarios.{$this->posicionDelFalso()}.clave", 'falso')
+                ->where("escenarios.{$this->posicionDelFalso()}.estado", 'sin_preparar')
+                ->where("escenarios.{$this->posicionDelFalso()}.acciones.0.etiqueta", 'Disparar el falso')
+                ->where("escenarios.{$this->posicionDelFalso()}.acciones.0.ejecutada", false)
             );
     }
 
@@ -111,33 +118,45 @@ class DemoPanelTest extends TestCase
 
         $this->actingAs($admin)
             ->get('/demo')
-            ->assertInertia(fn (Assert $page) => $page->where('escenarios.1.estado', 'preparado'));
+            ->assertInertia(fn (Assert $page) => $page->where("escenarios.{$this->posicionDelFalso()}.estado", 'preparado'));
     }
 
-    public function test_the_trigger_needs_the_scenario_to_be_prepared_first(): void
+    public function test_an_action_needs_the_scenario_to_be_prepared_first(): void
     {
         $this->actingAs($this->usuarioConRol(Rol::Administrador))
-            ->post('/demo/falso/disparar')
+            ->post('/demo/falso/acciones/disparo')
             ->assertSessionHasErrors('escenario');
 
         $this->assertFalse(app(EscenarioFalso::class)->disparado);
     }
 
-    public function test_triggering_runs_the_scenario_and_marks_it_as_fired(): void
+    public function test_running_an_action_marks_it_and_the_scenario_as_fired(): void
     {
         $admin = $this->usuarioConRol(Rol::Administrador);
 
         $this->actingAs($admin)->post('/demo/falso/preparar');
         $this->actingAs($admin)
-            ->post('/demo/falso/disparar')
+            ->post('/demo/falso/acciones/disparo')
             ->assertSessionHas('success', 'Falso disparado.');
 
         $this->assertTrue(app(EscenarioFalso::class)->disparado);
-        $this->assertDatabaseHas('eventos_de_auditoria', ['accion' => 'demo_disparar', 'usuario_id' => $admin->id]);
+        $this->assertDatabaseHas('eventos_de_auditoria', ['accion' => 'demo_ejecutar', 'usuario_id' => $admin->id]);
 
         $this->actingAs($admin)
             ->get('/demo')
-            ->assertInertia(fn (Assert $page) => $page->where('escenarios.1.estado', 'disparado'));
+            ->assertInertia(fn (Assert $page) => $page
+                ->where("escenarios.{$this->posicionDelFalso()}.estado", 'disparado')
+                ->where("escenarios.{$this->posicionDelFalso()}.acciones.0.ejecutada", true));
+    }
+
+    public function test_an_unknown_action_is_rejected(): void
+    {
+        $admin = $this->usuarioConRol(Rol::Administrador);
+
+        $this->actingAs($admin)->post('/demo/falso/preparar');
+        $this->actingAs($admin)
+            ->post('/demo/falso/acciones/inexistente')
+            ->assertSessionHasErrors('accion');
     }
 
     public function test_an_unknown_scenario_is_rejected(): void
@@ -191,17 +210,17 @@ class EscenarioFalso implements EscenarioDeDemo
         return [];
     }
 
-    public function etiquetaDeDisparo(): ?string
+    public function acciones(): array
     {
-        return 'Disparar el falso';
+        return [['clave' => 'disparo', 'etiqueta' => 'Disparar el falso']];
     }
 
-    public function preparar(): void
+    public function preparar(Usuario $actor): void
     {
         Articulo::factory()->create(['codigo_sku' => 'FALSO-1']);
     }
 
-    public function disparar(): string
+    public function ejecutar(Usuario $actor, string $accion): string
     {
         $this->disparado = true;
 

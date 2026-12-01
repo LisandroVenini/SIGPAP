@@ -94,6 +94,16 @@ class ReinicioDeDatosSeeder extends Seeder
         'usuarios',
     ];
 
+    /**
+     * Parameters a scenario may change, restored to their default on every
+     * reset so one scenario never leaks into the next.
+     *
+     * @var array<string, string>
+     */
+    private const PARAMETROS_DE_DEMO = [
+        'predictivo_licitacion_automatica' => '0',
+    ];
+
     /** Cache keys that describe the state of the data that is about to vanish. */
     private const CLAVES_DE_CACHE = ['recomendaciones.ultima_generacion'];
 
@@ -111,6 +121,10 @@ class ReinicioDeDatosSeeder extends Seeder
                 self::TABLAS_TRANSACCIONALES,
             )));
         });
+
+        foreach (self::PARAMETROS_DE_DEMO as $nombre => $valor) {
+            DB::table('parametros_globales')->where('nombre', $nombre)->update(['valor' => $valor]);
+        }
 
         foreach (self::CLAVES_DE_CACHE as $clave) {
             Cache::forget($clave);

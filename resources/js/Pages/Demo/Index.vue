@@ -11,7 +11,7 @@ interface Escenario {
     descripcion: string;
     guion: string[];
     enlaces: { etiqueta: string; url: string }[];
-    etiqueta_de_disparo: string | null;
+    acciones: { clave: string; etiqueta: string; ejecutada: boolean }[];
     estado: EstadoDelEscenario;
 }
 
@@ -52,8 +52,8 @@ function preparar(clave: string): void {
     ejecutar(clave, `/demo/${clave}/preparar`);
 }
 
-function disparar(clave: string): void {
-    ejecutar(clave, `/demo/${clave}/disparar`);
+function ejecutarAccion(escenario: string, accion: string): void {
+    ejecutar(`${escenario}/${accion}`, `/demo/${escenario}/acciones/${accion}`);
 }
 
 function reiniciar(): void {
@@ -151,14 +151,20 @@ function reiniciar(): void {
                             {{ procesando === escenario.clave ? 'Trabajando…' : 'Preparar' }}
                         </button>
                         <button
-                            v-if="escenario.etiqueta_de_disparo"
+                            v-for="accion in escenario.acciones"
+                            :key="accion.clave"
                             type="button"
-                            data-testid="disparar"
+                            data-testid="accion"
                             class="rounded-md bg-teja px-3 py-1.5 text-sm font-medium text-white hover:bg-teja-deep disabled:opacity-60"
                             :disabled="procesando !== null || escenario.estado === 'sin_preparar'"
-                            @click="disparar(escenario.clave)"
+                            @click="ejecutarAccion(escenario.clave, accion.clave)"
                         >
-                            {{ escenario.etiqueta_de_disparo }}
+                            {{
+                                procesando === `${escenario.clave}/${accion.clave}`
+                                    ? 'Trabajando…'
+                                    : accion.etiqueta
+                            }}
+                            <span v-if="accion.ejecutada" aria-label="Ya ejecutada">✓</span>
                         </button>
                         <Link
                             v-for="enlace in escenario.enlaces"

@@ -33,9 +33,14 @@ class DemoController
         return back()->with('success', $mensaje);
     }
 
-    public function disparar(EscenarioRequest $request): RedirectResponse
+    public function ejecutar(EscenarioRequest $request): RedirectResponse
     {
-        $mensaje = $this->demo->disparar($this->actor($request), $request->validated('escenario'), $request->ip());
+        $mensaje = $this->demo->ejecutar(
+            $this->actor($request),
+            $request->validated('escenario'),
+            (string) $request->route('accion'),
+            $request->ip(),
+        );
 
         return back()->with('success', $mensaje);
     }

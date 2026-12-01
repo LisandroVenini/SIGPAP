@@ -20,10 +20,10 @@ Pronóstico: ~1.300 líneas autoradas, repartidas en commits por escenario.
 
 ## Tasks
 
-- [ ] D0 — Flag, módulo Demo, ruta, middleware, página vacía, menú, reinicio (truncate + base). S3, S6, S8.
-- [ ] D1 — Contrato `Escenario`, orquestador, auditoría, comando `demo:preparar`. S7, S8.
-- [ ] D2 — E1 cuello de botella. S5, S7, S9.
-- [ ] D3 — E2 abastecimiento + licitación + respuestas simuladas. S7, S9.
+- [x] D0 — Flag, módulo Demo, ruta, middleware, página vacía, menú, reinicio (truncate + base). S3, S6, S8.
+- [x] D1 — Contrato `Escenario`, orquestador, auditoría, comando `demo:preparar`. S7, S8.
+- [x] D2 — E1 cuello de botella. S5, S7, S9.
+- [x] D3 — E2 abastecimiento + licitación + respuestas simuladas. S7, S9.
 - [ ] D4 — E3 pedido urgente. S9.
 - [ ] D5 — E4 recomendaciones + cambio externo de la cola. S9.
 - [ ] D6 — S2 reentrenar + pulido del panel. S2.

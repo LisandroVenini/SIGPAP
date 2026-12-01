@@ -26,7 +26,7 @@ function escenario(overrides: Partial<Escenario> = {}): Escenario {
         descripcion: 'El sistema avisa antes de que se incumpla la entrega.',
         guion: ['Mostrar la orden en verde', 'Registrar el parte flojo'],
         enlaces: [{ etiqueta: 'Ver el tablero', url: '/predictivo/tablero' }],
-        etiqueta_de_disparo: 'Registrar parte flojo',
+        acciones: [{ clave: 'parte-flojo', etiqueta: 'Registrar parte flojo', ejecutada: false }],
         estado: 'sin_preparar',
         ...overrides,
     };
@@ -61,28 +61,43 @@ describe('Panel de demostración', () => {
         );
     });
 
-    it('only lets the presenter fire a prepared scenario', async () => {
+    it('only lets the presenter run the actions of a prepared scenario', async () => {
         const sinPreparar = mount(Demo, { props: { escenarios: [escenario()] } });
-        expect(sinPreparar.get('[data-testid="disparar"]').attributes('disabled')).toBeDefined();
+        expect(sinPreparar.get('[data-testid="accion"]').attributes('disabled')).toBeDefined();
 
         const preparado = mount(Demo, {
             props: { escenarios: [escenario({ estado: 'preparado' })] },
         });
-        await preparado.get('[data-testid="disparar"]').trigger('click');
+        await preparado.get('[data-testid="accion"]').trigger('click');
 
         expect(hoisted.post).toHaveBeenCalledWith(
-            '/demo/cuello-de-botella/disparar',
+            '/demo/cuello-de-botella/acciones/parte-flojo',
             {},
             expect.objectContaining({ preserveScroll: true }),
         );
     });
 
-    it('hides the trigger of a scenario the audience completes live', () => {
+    it('shows no buttons for a scenario the audience completes live', () => {
+        const wrapper = mount(Demo, { props: { escenarios: [escenario({ acciones: [] })] } });
+
+        expect(wrapper.find('[data-testid="accion"]').exists()).toBe(false);
+    });
+
+    it('marks the actions that were already run', () => {
         const wrapper = mount(Demo, {
-            props: { escenarios: [escenario({ etiqueta_de_disparo: null })] },
+            props: {
+                escenarios: [
+                    escenario({
+                        estado: 'disparado',
+                        acciones: [
+                            { clave: 'parte-flojo', etiqueta: 'Registrar', ejecutada: true },
+                        ],
+                    }),
+                ],
+            },
         });
 
-        expect(wrapper.find('[data-testid="disparar"]').exists()).toBe(false);
+        expect(wrapper.get('[data-testid="accion"]').text()).toContain('✓');
     });
 
     it('asks for confirmation before wiping the plant data', async () => {

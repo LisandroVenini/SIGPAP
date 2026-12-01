@@ -11,5 +11,5 @@ Route::middleware(['web', 'auth', ModoDemostracionHabilitado::class])
         Route::get('/', [DemoController::class, 'index'])->name('index');
         Route::post('reiniciar', [DemoController::class, 'reiniciar'])->name('reiniciar');
         Route::post('{escenario}/preparar', [DemoController::class, 'preparar'])->name('preparar');
-        Route::post('{escenario}/disparar', [DemoController::class, 'disparar'])->name('disparar');
+        Route::post('{escenario}/acciones/{accion}', [DemoController::class, 'ejecutar'])->name('ejecutar');
     });
