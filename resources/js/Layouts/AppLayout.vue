@@ -16,6 +16,7 @@ type SharedProps = {
     auth: { user: AuthUser | null };
     alertas_no_leidas: number;
     recomendaciones_nuevas?: number;
+    demo_disponible?: boolean;
     alertas_recientes: {
         id: number;
         tipo: string;
@@ -31,6 +32,7 @@ const page = usePage<SharedProps>();
 const user = computed(() => page.props.auth.user);
 const alertasNoLeidas = computed(() => page.props.alertas_no_leidas ?? 0);
 const recomendacionesNuevas = computed(() => page.props.recomendaciones_nuevas ?? 0);
+const demoDisponible = computed(() => page.props.demo_disponible ?? false);
 const alertasRecientes = computed(() => page.props.alertas_recientes ?? []);
 const currentUrl = computed(() => page.url);
 const initials = computed(() =>
@@ -110,6 +112,7 @@ const navEntries = computed<NavEntry[]>(() => [
     },
     { label: 'Reportes', href: '/reportes' },
     { label: 'Auditoría', href: '/auditoria' },
+    ...(demoDisponible.value ? [{ label: 'Demostración', href: '/demo' }] : []),
     {
         label: 'Usuarios',
         items: [

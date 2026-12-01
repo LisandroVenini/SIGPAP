@@ -466,7 +466,7 @@ class ProduccionSeeder extends Seeder
      *
      * @return array<int, int>
      */
-    private function maquinariasQueCubrenLaRuta(OrdenDeProduccion $orden): array
+    protected function maquinariasQueCubrenLaRuta(OrdenDeProduccion $orden): array
     {
         $etapaIds = AsignacionDeEtapa::query()
             ->where('articulo_id', $orden->articulo_id)
