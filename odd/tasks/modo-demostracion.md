@@ -25,8 +25,8 @@ Pronóstico: ~1.300 líneas autoradas, repartidas en commits por escenario.
 - [x] D2 — E1 cuello de botella. S5, S7, S9.
 - [x] D3 — E2 abastecimiento + licitación + respuestas simuladas. S7, S9.
 - [x] D4 — E3 pedido urgente. S9.
-- [ ] D5 — E4 recomendaciones + cambio externo de la cola. S9.
-- [ ] D6 — S2 reentrenar + pulido del panel. S2.
+- [x] D5 — E4 recomendaciones + cambio externo de la cola. S9.
+- [x] D6 — S2 reentrenar + pulido del panel. S2.
 - [ ] D7 — Ensayo completo en el navegador.
 
 ## Log
