@@ -28,6 +28,7 @@ function escenario(overrides: Partial<Escenario> = {}): Escenario {
         enlaces: [{ etiqueta: 'Ver el tablero', url: '/predictivo/tablero' }],
         acciones: [{ clave: 'parte-flojo', etiqueta: 'Registrar parte flojo', ejecutada: false }],
         estado: 'sin_preparar',
+        mensaje: null,
         ...overrides,
     };
 }
@@ -81,6 +82,25 @@ describe('Panel de demostración', () => {
         const wrapper = mount(Demo, { props: { escenarios: [escenario({ acciones: [] })] } });
 
         expect(wrapper.find('[data-testid="accion"]').exists()).toBe(false);
+    });
+
+    it('keeps the result of the last action visible on the card', () => {
+        const wrapper = mount(Demo, {
+            props: {
+                escenarios: [
+                    escenario({
+                        estado: 'disparado',
+                        mensaje: 'Para tipear en el simulador: 200 unidades.',
+                    }),
+                    escenario({ clave: 'otro' }),
+                ],
+            },
+        });
+
+        const mensajes = wrapper.findAll('[data-testid="mensaje-escenario"]');
+
+        expect(mensajes).toHaveLength(1);
+        expect(mensajes[0].text()).toBe('Para tipear en el simulador: 200 unidades.');
     });
 
     it('marks the actions that were already run', () => {

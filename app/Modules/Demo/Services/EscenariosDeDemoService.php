@@ -72,6 +72,7 @@ class EscenariosDeDemoService
                         ...$accion,
                         'ejecutada' => in_array($accion['clave'], $ejecutadas, true),
                     ], $escenario->acciones()),
+                    'mensaje' => $preparado ? ($estado['mensaje'] ?? null) : null,
                     'estado' => match (true) {
                         ! $preparado => 'sin_preparar',
                         $ejecutadas === [] => 'preparado',
@@ -122,7 +123,11 @@ class EscenariosDeDemoService
 
         Cache::put(
             self::CLAVE_DE_ESTADO,
-            ['clave' => $clave, 'ejecutadas' => array_values(array_unique([...($estado['ejecutadas'] ?? []), $accion]))],
+            [
+                'clave' => $clave,
+                'ejecutadas' => array_values(array_unique([...($estado['ejecutadas'] ?? []), $accion])),
+                'mensaje' => $mensaje,
+            ],
             now()->addDay(),
         );
 
@@ -144,7 +149,7 @@ class EscenariosDeDemoService
     }
 
     /**
-     * @return array{clave?: string, ejecutadas?: array<int, string>}
+     * @return array{clave?: string, ejecutadas?: array<int, string>, mensaje?: string}
      */
     private function estado(): array
     {

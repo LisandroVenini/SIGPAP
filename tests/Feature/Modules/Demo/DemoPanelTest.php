@@ -146,6 +146,7 @@ class DemoPanelTest extends TestCase
             ->get('/demo')
             ->assertInertia(fn (Assert $page) => $page
                 ->where("escenarios.{$this->posicionDelFalso()}.estado", 'disparado')
+                ->where("escenarios.{$this->posicionDelFalso()}.mensaje", 'Falso disparado.')
                 ->where("escenarios.{$this->posicionDelFalso()}.acciones.0.ejecutada", true));
     }
 

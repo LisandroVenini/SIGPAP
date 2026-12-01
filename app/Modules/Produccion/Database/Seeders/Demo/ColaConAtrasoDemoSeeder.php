@@ -3,6 +3,7 @@
 namespace App\Modules\Produccion\Database\Seeders\Demo;
 
 use App\Modules\Inventario\Services\GestionArticulosService;
+use App\Modules\Produccion\Enums\EstadoOrdenProduccion;
 use App\Modules\Produccion\Enums\ModoDeAltaOrden;
 use App\Modules\Produccion\Enums\MotivoCambioPrioridad;
 use App\Modules\Produccion\Models\OrdenDeProduccion;
@@ -68,7 +69,7 @@ class ColaConAtrasoDemoSeeder extends Seeder
         $larga = $this->orden($articulos[self::SKU_DE_LA_ORDEN_LARGA]['id'], self::CANTIDAD_DE_LA_ORDEN_LARGA);
         $corta = $this->orden($articulos[self::SKU_DE_LA_ORDEN_CORTA]['id'], self::CANTIDAD_DE_LA_ORDEN_CORTA);
 
-        OrdenDeProduccion::query()->update(['prioridad_actual' => 3]);
+        OrdenDeProduccion::query()->whereIn('estado', EstadoOrdenProduccion::activos())->update(['prioridad_actual' => 3]);
         OrdenDeProduccion::query()->whereKey($larga->id)->update(['prioridad_actual' => 1]);
         OrdenDeProduccion::query()->whereKey($corta->id)->update(['prioridad_actual' => 2]);
 
@@ -82,10 +83,8 @@ class ColaConAtrasoDemoSeeder extends Seeder
      */
     public function cambiarLaCola(Usuario $actor): void
     {
-        $ultima = OrdenDeProduccion::query()
-            ->where('prioridad_actual', 3)
-            ->orderBy('id')
-            ->firstOrFail();
+        $ultima = OrdenDeProduccion::query()->activasEnElCronograma()->get()->last()
+            ?? throw new RuntimeException('No hay órdenes en la cola de demostración.');
 
         app(GestionCronogramaService::class)->reordenar(
             $actor,

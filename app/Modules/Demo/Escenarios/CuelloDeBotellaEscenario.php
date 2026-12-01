@@ -37,7 +37,7 @@ class CuelloDeBotellaEscenario implements EscenarioDeDemo
     {
         return [
             'Mostrar el Gantt del tablero: la orden de las banquetas llega a tiempo, con margen justo.',
-            'Registrar el parte flojo: la sierra produjo la mitad de lo habitual.',
+            'Registrar el parte flojo: la sierra produjo apenas un quinto de lo habitual.',
             'Volver al tablero: la barra se estira y la fecha proyectada supera la de entrega.',
             'Abrir las alertas: el Gerente recibió el aviso "Cuello de botella predictivo".',
         ];

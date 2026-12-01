@@ -104,7 +104,6 @@ describe('AppLayout', () => {
         expect(badges.length).toBeGreaterThanOrEqual(2);
         expect(badges[0].text()).toContain('4');
         expect(wrapper.text()).toContain('4 recomendaciones nuevas');
-
     });
 
     it('adds the demo entry only when the demo mode is available', () => {
@@ -117,7 +116,6 @@ describe('AppLayout', () => {
 
         page.props.demo_disponible = true;
         expect(montar().find('a[href="/demo"]').exists()).toBe(true);
-
     });
 
     it('shows no badge when there are no new recommendations', () => {

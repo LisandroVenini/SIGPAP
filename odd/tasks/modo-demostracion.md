@@ -27,7 +27,7 @@ Pronóstico: ~1.300 líneas autoradas, repartidas en commits por escenario.
 - [x] D4 — E3 pedido urgente. S9.
 - [x] D5 — E4 recomendaciones + cambio externo de la cola. S9.
 - [x] D6 — S2 reentrenar + pulido del panel. S2.
-- [ ] D7 — Ensayo completo en el navegador.
+- [x] D7 — Ensayo completo en el navegador.
 
 ## Log
 
@@ -35,3 +35,6 @@ Pronóstico: ~1.300 líneas autoradas, repartidas en commits por escenario.
 - L2: "perfecto, me gusta el plan. Voy con las decisiones / d1. A / d2. ya tengo conectado mailtrap que es una web que sirve para enviar correos de prueba / d3. el worker (comporser run dev) siempre va a estar prendido a la hora de la presentacion, asi que hacelo como mejor creas recomendable / d4. el alcance va a ser E1-E4, S1 Y S2 / d5. una entrada "demostracion""
 - L3: Hallazgo de diseño: todas las FK del dominio son `restrictOnDelete` y el modelo de datos de un escenario cruza 4 módulos; borrar "datos DEMO" fila por fila exigiría tocar tablas ajenas. Se reemplaza por truncar las tablas transaccionales (`TRUNCATE ... CASCADE`, lista explícita y clasificada) y resembrar el catálogo base: cumple D1-A (rápido, determinista, sin cerrar sesión) con menos superficie. Cada Preparar parte de un mundo limpio.
 - L4: Hallazgo: el motor usa el modelo entrenado `trr_<etapa_id>.joblib` si existe; si no, ajusta una regresión sobre las muestras de la propia orden. Para que E1 sea determinista, usa etapas propias de demostración sin modelo entrenado.
+- L5: Decisión: el comando `demo:preparar` (D1) no se construye; el panel cubre el uso y un segundo punto de entrada sería código sin demanda. Los escenarios guardan el último mensaje de su acción en el estado del panel, porque el aviso emergente desaparece y E3 necesita que el presentador lea los valores del pedido de ejemplo.
+- L6: Ensayo en el navegador (base descartable `sigpap_ensayo`, ya borrada) con el motor ML real: E1 (parte flojo → alerta "Cuello de botella predictivo" a 14 días de la entrega), E2 (alerta de quiebre, licitación a 3 proveedores, respuestas simuladas, informe multicriterio con proveedor recomendado), E3 (valores sugeridos → veredicto "Aceptar con condiciones" y "Probar la posición 2") y E4 (3 recomendaciones; la vieja se rechaza tras cambiar la cola). Hallazgo corregido: "Cambiar la cola por fuera" movía una orden cerrada del historial; ahora usa solo órdenes activas y el test lo cubre. El reentrenamiento (S2) no se ensayó en el navegador: escribe `ml-engine/models/trr_<id>.joblib` con ids que pueden pisar los modelos reales del entorno.
+- L7: Tiempos medidos con el motor real y cola `database`: preparar E1 ≈ 24 s (el reinicio y los partes previos), el resto de los escenarios similar; los botones de acción responden en 4–8 s.

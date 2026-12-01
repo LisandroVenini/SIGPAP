@@ -13,6 +13,7 @@ interface Escenario {
     enlaces: { etiqueta: string; url: string }[];
     acciones: { clave: string; etiqueta: string; ejecutada: boolean }[];
     estado: EstadoDelEscenario;
+    mensaje: string | null;
 }
 
 defineProps<{ escenarios: Escenario[] }>();
@@ -139,6 +140,14 @@ function reiniciar(): void {
                     <ol class="list-decimal space-y-1 pl-5 text-sm text-ink">
                         <li v-for="paso in escenario.guion" :key="paso">{{ paso }}</li>
                     </ol>
+
+                    <p
+                        v-if="escenario.mensaje"
+                        data-testid="mensaje-escenario"
+                        class="rounded-md bg-workshop px-3 py-2 text-sm text-ink"
+                    >
+                        {{ escenario.mensaje }}
+                    </p>
 
                     <div class="mt-auto flex flex-wrap items-center gap-2">
                         <button

@@ -66,6 +66,8 @@ class AbastecimientoDemoSeeder extends Seeder
                 ]);
             }
 
+            $solicitud->proveedores()->attach($proveedor->id, ['token' => null]);
+
             $cotizacion = Cotizacion::query()->create([
                 'solicitud_de_cotizacion_id' => $solicitud->id,
                 'proveedor_id' => $proveedor->id,

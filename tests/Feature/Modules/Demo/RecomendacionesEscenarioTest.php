@@ -11,6 +11,8 @@ use App\Modules\Predictivo\Services\GestionRecomendacionesService;
 use App\Modules\Predictivo\Services\MLEngine;
 use App\Modules\Predictivo\Services\ProcesoMLEngine;
 use App\Modules\Produccion\Database\Seeders\ProduccionBaseSeeder;
+use App\Modules\Produccion\Enums\EstadoOrdenProduccion;
+use App\Modules\Produccion\Models\OrdenDeProduccion;
 use App\Modules\Usuarios\Enums\Rol;
 use App\Modules\Usuarios\Models\Usuario;
 use Database\Seeders\ParametroGlobalSeeder;
@@ -100,10 +102,13 @@ class RecomendacionesEscenarioTest extends TestCase
     public function test_changing_the_queue_outside_makes_the_recommendation_expire_when_applied(): void
     {
         $admin = $this->admin();
+        $historica = OrdenDeProduccion::factory()->create(['estado' => EstadoOrdenProduccion::Cerrada->value]);
         $escenario = app(RecomendacionesEscenario::class);
         $escenario->preparar($admin);
         $escenario->ejecutar($admin, 'generar');
         $escenario->ejecutar($admin, 'cambiar-cola');
+
+        $this->assertDatabaseMissing('registros_de_prioridad', ['orden_de_produccion_id' => $historica->id]);
 
         try {
             app(GestionRecomendacionesService::class)->aplicar(
