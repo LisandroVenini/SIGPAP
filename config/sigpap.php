@@ -18,4 +18,19 @@ return [
         'password' => env('SIGPAP_ADMIN_PASSWORD'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Demo mode
+    |--------------------------------------------------------------------------
+    |
+    | Enables the demonstration scenarios panel. It is off by default and only
+    | works in local/testing, because preparing a scenario resets the
+    | transactional data.
+    |
+    */
+
+    'demo' => [
+        'habilitada' => (bool) env('SIGPAP_DEMO', false),
+    ],
+
 ];

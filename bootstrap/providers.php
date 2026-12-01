@@ -3,6 +3,7 @@
 use App\Modules\Alertas\Providers\AlertasServiceProvider;
 use App\Modules\Auditoria\Providers\AuditoriaServiceProvider;
 use App\Modules\Compras\Providers\ComprasServiceProvider;
+use App\Modules\Demo\Providers\DemoServiceProvider;
 use App\Modules\Inventario\Providers\InventarioServiceProvider;
 use App\Modules\Predictivo\Providers\PredictivoServiceProvider;
 use App\Modules\Produccion\Providers\ProduccionServiceProvider;
@@ -15,6 +16,7 @@ return [
     AlertasServiceProvider::class,
     AuditoriaServiceProvider::class,
     ComprasServiceProvider::class,
+    DemoServiceProvider::class,
     InventarioServiceProvider::class,
     PredictivoServiceProvider::class,
     ProduccionServiceProvider::class,

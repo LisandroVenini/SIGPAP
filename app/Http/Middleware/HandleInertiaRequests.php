@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Modules\Demo\Services\EscenariosDeDemoService;
 use App\Modules\Predictivo\Services\ConsultarRecomendacionesService;
 use App\Shared\Alertas\Models\Alerta;
 use App\Shared\Alertas\Queries\AlertaQuery;
@@ -48,6 +49,7 @@ class HandleInertiaRequests extends Middleware
             'recomendaciones_nuevas' => $user !== null
                 ? fn (): int => app(ConsultarRecomendacionesService::class)->nuevasPara($user)
                 : 0,
+            'demo_disponible' => $user !== null && app(EscenariosDeDemoService::class)->disponiblePara($user),
             'alertas_recientes' => $user !== null
                 ? app(AlertaQuery::class)->ultimas($user, 5)->map(fn (Alerta $alerta): array => [
                     'id' => $alerta->id,

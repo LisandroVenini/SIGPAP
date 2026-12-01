@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 
 const page = vi.hoisted(() => ({
@@ -13,6 +13,7 @@ const page = vi.hoisted(() => ({
         },
         alertas_no_leidas: 0,
         recomendaciones_nuevas: 0,
+        demo_disponible: false,
         alertas_recientes: [] as {
             id: number;
             tipo: string;
@@ -44,6 +45,13 @@ function findMenuTrigger(wrapper: VueWrapper, label: string) {
 }
 
 describe('AppLayout', () => {
+    afterEach(() => {
+        page.props.alertas_no_leidas = 0;
+        page.props.alertas_recientes = [];
+        page.props.recomendaciones_nuevas = 0;
+        page.props.demo_disponible = false;
+    });
+
     it('opens the bell dropdown with the recent alerts and a link to the inbox', async () => {
         // Arrange
         page.props.alertas_no_leidas = 3;
@@ -96,8 +104,18 @@ describe('AppLayout', () => {
         expect(badges.length).toBeGreaterThanOrEqual(2);
         expect(badges[0].text()).toContain('4');
         expect(wrapper.text()).toContain('4 recomendaciones nuevas');
+    });
 
-        page.props.recomendaciones_nuevas = 0;
+    it('adds the demo entry only when the demo mode is available', () => {
+        // Arrange
+        const montar = () =>
+            mount(AppLayout, { props: { title: 'Tablero' }, slots: { default: '<div />' } });
+
+        // Act / Assert
+        expect(montar().find('a[href="/demo"]').exists()).toBe(false);
+
+        page.props.demo_disponible = true;
+        expect(montar().find('a[href="/demo"]').exists()).toBe(true);
     });
 
     it('shows no badge when there are no new recommendations', () => {
