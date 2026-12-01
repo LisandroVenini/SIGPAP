@@ -4,13 +4,14 @@ namespace App\Modules\Demo\Providers;
 
 use App\Modules\Demo\Escenarios\AbastecimientoEscenario;
 use App\Modules\Demo\Escenarios\CuelloDeBotellaEscenario;
+use App\Modules\Demo\Escenarios\PedidoUrgenteEscenario;
 use Illuminate\Support\ServiceProvider;
 
 class DemoServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->tag([CuelloDeBotellaEscenario::class, AbastecimientoEscenario::class], 'demo.escenarios');
+        $this->app->tag([CuelloDeBotellaEscenario::class, AbastecimientoEscenario::class, PedidoUrgenteEscenario::class], 'demo.escenarios');
     }
 
     public function boot(): void
