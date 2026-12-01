@@ -4,6 +4,7 @@ namespace App\Modules\Demo\Escenarios;
 
 use App\Modules\Compras\Database\Seeders\Demo\DiaNormalDemoSeeder;
 use App\Modules\Demo\Services\ColaDescartada;
+use App\Modules\Inventario\Database\Seeders\Demo\DiaNormalDemoSeeder as InventarioDemoSeeder;
 use App\Modules\Inventario\Services\GestionArticulosService;
 use App\Modules\Produccion\Database\Seeders\Demo\DiaNormalDemoSeeder as ProduccionDemoSeeder;
 use App\Modules\Usuarios\Models\Usuario;
@@ -19,6 +20,7 @@ class DiaNormalEscenario implements EscenarioDeDemo
 
     public function __construct(
         private readonly ProduccionDemoSeeder $produccion,
+        private readonly InventarioDemoSeeder $inventario,
         private readonly DiaNormalDemoSeeder $compras,
         private readonly GestionArticulosService $articulos,
         private readonly ColaDescartada $cola,
@@ -68,6 +70,8 @@ class DiaNormalEscenario implements EscenarioDeDemo
     {
         $this->cola->ejecutar(function (): void {
             $this->produccion->setContainer(app())->run();
+
+            $this->inventario->run();
 
             $ids = array_column($this->articulos->porSku(self::SKUS_DE_COMPRA), 'id');
 

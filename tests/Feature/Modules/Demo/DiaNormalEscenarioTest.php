@@ -8,6 +8,8 @@ use App\Modules\Compras\Models\OrdenDeCompra;
 use App\Modules\Compras\Models\Proveedor;
 use App\Modules\Compras\Models\SolicitudDeCotizacion;
 use App\Modules\Demo\Escenarios\DiaNormalEscenario;
+use App\Modules\Inventario\Enums\TipoArticulo;
+use App\Modules\Inventario\Models\Articulo;
 use App\Modules\Predictivo\Models\Recomendacion;
 use App\Modules\Produccion\Database\Seeders\ProduccionBaseSeeder;
 use App\Modules\Produccion\Enums\EstadoMaquinaria;
@@ -79,6 +81,22 @@ class DiaNormalEscenarioTest extends TestCase
             Maquinaria::query()->where('nombre', 'Sierra circular')->value('estado_operativo'),
         );
         $this->assertGreaterThan(0, ParteDiario::query()->whereDate('fecha', '>=', today()->subDays(7))->count());
+    }
+
+    public function test_it_keeps_every_supply_between_its_minimum_and_maximum_stock(): void
+    {
+        $this->seed(ReinicioDeDatosSeeder::class);
+
+        app(DiaNormalEscenario::class)->preparar($this->admin);
+
+        $insumos = Articulo::query()->where('tipo', '!=', TipoArticulo::ProductoTerminado->value)->get();
+
+        $this->assertNotEmpty($insumos);
+
+        foreach ($insumos as $insumo) {
+            $this->assertGreaterThanOrEqual((float) $insumo->stock_minimo, (float) $insumo->stock_fisico, $insumo->codigo_sku);
+            $this->assertLessThanOrEqual((float) $insumo->stock_maximo, (float) $insumo->stock_fisico, $insumo->codigo_sku);
+        }
     }
 
     public function test_it_leaves_the_predictive_processes_asleep(): void
