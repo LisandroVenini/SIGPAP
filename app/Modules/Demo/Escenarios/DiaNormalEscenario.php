@@ -5,7 +5,7 @@ namespace App\Modules\Demo\Escenarios;
 use App\Modules\Compras\Database\Seeders\Demo\DiaNormalDemoSeeder;
 use App\Modules\Demo\Services\ColaDescartada;
 use App\Modules\Inventario\Services\GestionArticulosService;
-use App\Modules\Produccion\Database\Seeders\ProduccionSeeder;
+use App\Modules\Produccion\Database\Seeders\Demo\DiaNormalDemoSeeder as ProduccionDemoSeeder;
 use App\Modules\Usuarios\Models\Usuario;
 
 /**
@@ -18,7 +18,7 @@ class DiaNormalEscenario implements EscenarioDeDemo
     private const SKUS_DE_COMPRA = ['MP-001', 'MP-002'];
 
     public function __construct(
-        private readonly ProduccionSeeder $produccion,
+        private readonly ProduccionDemoSeeder $produccion,
         private readonly DiaNormalDemoSeeder $compras,
         private readonly GestionArticulosService $articulos,
         private readonly ColaDescartada $cola,

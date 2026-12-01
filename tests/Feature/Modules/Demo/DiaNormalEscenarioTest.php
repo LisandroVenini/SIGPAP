@@ -10,12 +10,16 @@ use App\Modules\Compras\Models\SolicitudDeCotizacion;
 use App\Modules\Demo\Escenarios\DiaNormalEscenario;
 use App\Modules\Predictivo\Models\Recomendacion;
 use App\Modules\Produccion\Database\Seeders\ProduccionBaseSeeder;
+use App\Modules\Produccion\Enums\EstadoMaquinaria;
+use App\Modules\Produccion\Models\Maquinaria;
 use App\Modules\Produccion\Models\OrdenDeProduccion;
+use App\Modules\Produccion\Models\ParteDiario;
 use App\Modules\Usuarios\Enums\Rol;
 use App\Modules\Usuarios\Models\Usuario;
 use Database\Seeders\ParametroGlobalSeeder;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\ReglaDeAlertaSeeder;
+use Database\Seeders\ReinicioDeDatosSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -62,6 +66,19 @@ class DiaNormalEscenarioTest extends TestCase
             [EstadoOrdenDeCompra::Confirmada->value, EstadoOrdenDeCompra::Emitida->value, EstadoOrdenDeCompra::Recibida->value],
             OrdenDeCompra::query()->orderBy('estado')->pluck('estado')->all(),
         );
+    }
+
+    public function test_it_works_on_top_of_the_worn_machines_the_history_leaves(): void
+    {
+        $this->seed(ReinicioDeDatosSeeder::class);
+
+        app(DiaNormalEscenario::class)->preparar($this->admin);
+
+        $this->assertSame(
+            EstadoMaquinaria::Disponible->value,
+            Maquinaria::query()->where('nombre', 'Sierra circular')->value('estado_operativo'),
+        );
+        $this->assertGreaterThan(0, ParteDiario::query()->whereDate('fecha', '>=', today()->subDays(7))->count());
     }
 
     public function test_it_leaves_the_predictive_processes_asleep(): void
