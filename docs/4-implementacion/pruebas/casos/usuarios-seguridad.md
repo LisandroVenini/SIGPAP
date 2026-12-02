@@ -196,14 +196,14 @@
 | Campo | Contenido |
 | :--- | :--- |
 | **CU / contrato** | `CU-USR-06` Iniciar/Cerrar Sesión |
-| **Tipo** | Aceptación |
+| **Tipo** | Aceptación · E2E |
 | **Técnica** | Caso de uso (secuencia normal) |
 | **Prioridad** | Alta |
 | **Precondiciones (Dado)** | El usuario existe en el sistema y se encuentra en estado activo. |
 | **Pasos (Cuando)** | 1. El usuario solicita al sistema iniciar sesión.<br>2. El usuario ingresa su email y contraseña.<br>3. El sistema valida las credenciales y carga el rol del usuario.<br>4. El sistema habilita los módulos correspondientes a su rol y muestra la pantalla principal.<br>5. Al finalizar, el usuario solicita cerrar sesión.<br>6. El sistema finaliza la sesión activa del usuario. |
 | **Datos de prueba** | Los del test vinculado |
 | **Resultado esperado (Entonces)** | El usuario queda autenticado (al iniciar) y desautenticado (al cerrar), con acceso limitado según su rol. |
-| **Automatización** | `tests/Feature/Modules/Usuarios/AuthenticationTest.php::test_a_usuario_can_authenticate_with_the_domain_password_column`<br>`tests/Feature/Modules/Usuarios/AuthenticationTest.php::test_a_usuario_can_logout`<br>`resources/js/Pages/Auth/Login.test.ts › Login page › posts the credentials and resets the password on finish` |
+| **Automatización** | `tests/Feature/Modules/Usuarios/AuthenticationTest.php::test_a_usuario_can_authenticate_with_the_domain_password_column`<br>`tests/Feature/Modules/Usuarios/AuthenticationTest.php::test_a_usuario_can_logout`<br>`resources/js/Pages/Auth/Login.test.ts › Login page › posts the credentials and resets the password on finish`<br>`tests/e2e/e2e-01-acceso-por-rol.spec.ts › inicia sesión y solo entra a sus áreas` |
 | **Cobertura automatizada** | parcial — Login redirige a /dashboard y queda autenticado; logout desautentica. No se asevera la habilitacion de modulos segun rol en este flujo. |
 
 #### CP-USR-06-E1 — Excepción del paso 3 de CU-USR-06
@@ -211,14 +211,14 @@
 | Campo | Contenido |
 | :--- | :--- |
 | **CU / contrato** | `CU-USR-06` Iniciar/Cerrar Sesión |
-| **Tipo** | Aceptación |
+| **Tipo** | Aceptación · E2E |
 | **Técnica** | Caso de uso (excepción) |
 | **Prioridad** | Alta |
 | **Precondiciones (Dado)** | El usuario existe en el sistema y se encuentra en estado activo. |
 | **Pasos (Cuando)** | 1. El usuario solicita al sistema iniciar sesión.<br>2. El usuario ingresa su email y contraseña.<br>3. Se da la condición de la excepción. |
 | **Datos de prueba** | Los del test vinculado |
 | **Resultado esperado (Entonces)** | Si las credenciales son inválidas, el sistema muestra un error de autenticación y no concede el acceso. |
-| **Automatización** | `tests/Feature/Modules/Usuarios/AuthenticationTest.php::test_a_usuario_cannot_authenticate_with_an_invalid_password`<br>`resources/js/Pages/Auth/Login.test.ts › Login page › renders validation errors` |
+| **Automatización** | `tests/Feature/Modules/Usuarios/AuthenticationTest.php::test_a_usuario_cannot_authenticate_with_an_invalid_password`<br>`resources/js/Pages/Auth/Login.test.ts › Login page › renders validation errors`<br>`tests/e2e/e2e-01-acceso-por-rol.spec.ts › credenciales inválidas: el login rechaza y no abre sesión` |
 | **Cobertura automatizada** | completa — Credenciales invalidas: error en email y sigue invitado. |
 
 #### CP-USR-06-E2 — Excepción del paso 3 de CU-USR-06
@@ -243,14 +243,14 @@
 | Campo | Contenido |
 | :--- | :--- |
 | **CU / contrato** | `CU-USR-07` Configurar Parámetros del Sistema |
-| **Tipo** | Aceptación |
+| **Tipo** | Aceptación · E2E |
 | **Técnica** | Caso de uso (secuencia normal) |
 | **Prioridad** | Alta |
 | **Precondiciones (Dado)** | El usuario ha iniciado sesión con el rol de Administrador. |
 | **Pasos (Cuando)** | 1. El usuario ingresa a la vista de "Configuración del Sistema".<br>2. El sistema muestra los parámetros globales agrupados por categoría (Producción, Compras, Motor Predictivo). La categoría Compras incluye los criterios de adjudicación: cota máxima de compra directa, pesos del Informe Multicriterio y umbral de tolerancia de disponibilidad.<br>3. El usuario modifica un parámetro (ej. cambiar los días estándar de vigencia de una Solicitud de Cotización de 7 a 5 días) y presiona "Guardar Cambios".<br>4. El sistema valida el formato de los datos ingresados.<br>5. El sistema sobrescribe los parámetros y notifica que los cambios se aplicaron correctamente. |
 | **Datos de prueba** | Los del test vinculado |
 | **Resultado esperado (Entonces)** | El sistema adopta las nuevas variables de configuración para su funcionamiento. |
-| **Automatización** | `tests/Feature/Modules/Usuarios/ConfiguracionTest.php::test_an_administrador_can_update_parameters_and_the_change_is_audited`<br>`tests/Feature/Modules/Usuarios/ConfiguracionTest.php::test_an_administrador_can_view_and_edit_the_configuration`<br>`resources/js/Pages/Usuarios/Configuracion.test.ts › Configuracion page › renders one section per categoria with its inputs` |
+| **Automatización** | `tests/Feature/Modules/Usuarios/ConfiguracionTest.php::test_an_administrador_can_update_parameters_and_the_change_is_audited`<br>`tests/Feature/Modules/Usuarios/ConfiguracionTest.php::test_an_administrador_can_view_and_edit_the_configuration`<br>`resources/js/Pages/Usuarios/Configuracion.test.ts › Configuracion page › renders one section per categoria with its inputs`<br>`tests/e2e/e2e-08-trazabilidad-auditoria.spec.ts › el cambio de un parámetro global queda registrado en la auditoría`<br>`tests/e2e/e2e-08-trazabilidad-auditoria.spec.ts › el parámetro numérico compras_ranking_ventana_meses editado se guarda`<br>`tests/e2e/e2e-08-trazabilidad-auditoria.spec.ts › el parámetro numérico prod_umbral_calidad editado se guarda` |
 | **Cobertura automatizada** | parcial — Vista agrupada por categoria, update de compras_vigencia_cotizacion_dias (valor persistido y auditado). La categoria Motor Predictivo y los parametros de adjudicacion se cubren solo parcialmente (ConfiguracionMulticriterioTest/RankingTest). |
 
 #### CP-USR-07-E1 — Excepción del paso 4 de CU-USR-07

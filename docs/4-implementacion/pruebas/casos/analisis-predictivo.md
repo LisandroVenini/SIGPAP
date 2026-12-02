@@ -43,14 +43,14 @@
 | Campo | Contenido |
 | :--- | :--- |
 | **CU / contrato** | `CU-PRED-02` Recalcular Tiempo de Producción |
-| **Tipo** | Aceptación |
+| **Tipo** | Aceptación · E2E |
 | **Técnica** | Caso de uso (secuencia normal) |
 | **Prioridad** | Media |
 | **Precondiciones (Dado)** | El Supervisor de Producción cerró exitosamente un Parte Diario (CU-PROD-13), lo que dispara automáticamente este proceso. |
 | **Pasos (Cuando)** | 1. El sistema principal envía los datos del avance de la Orden de Producción al Componente Predictivo.<br>2. El componente predictivo procesa la información y calcula la Tasa de Rendimiento Real (TRR) comparándola con los estándares esperados.<br>3. El componente predictivo proyecta la nueva fecha estimada de finalización para la Orden de Producción basándose en la TRR.<br>4. El componente predictivo devuelve los resultados de la proyección al sistema principal.<br>5. El sistema principal actualiza las métricas en la base de datos.<br>6. Si la fecha proyectada supera la fecha límite de la orden, el sistema principal genera una "Alerta de Cuello de Botella" en el tablero gerencial. |
 | **Datos de prueba** | Los del test vinculado |
 | **Resultado esperado (Entonces)** | El cronograma general del sistema (Gantt gerencial) se actualiza reflejando la realidad productiva calculada. |
-| **Automatización** | `tests/Feature/Modules/Predictivo/PrediccionDeTiemposServiceTest.php::test_it_persists_the_rate_and_projects_the_finish_date`<br>`tests/Feature/Modules/Produccion/RecalcularTiempoProduccionJobTest.php::test_it_emits_the_bottleneck_alert_when_the_projection_exceeds_the_deadline`<br>`tests/Feature/Modules/Predictivo/PrediccionDeTiemposServiceTest.php::test_it_flags_the_deadline_when_the_projection_exceeds_it` |
+| **Automatización** | `tests/Feature/Modules/Predictivo/PrediccionDeTiemposServiceTest.php::test_it_persists_the_rate_and_projects_the_finish_date`<br>`tests/Feature/Modules/Produccion/RecalcularTiempoProduccionJobTest.php::test_it_emits_the_bottleneck_alert_when_the_projection_exceeds_the_deadline`<br>`tests/Feature/Modules/Predictivo/PrediccionDeTiemposServiceTest.php::test_it_flags_the_deadline_when_the_projection_exceeds_it`<br>`tests/e2e/e2e-06-cierre-parte-trr.spec.ts › un parte flojo recalcula la proyección y el Gantt muestra el conflicto de entrega` |
 | **Cobertura automatizada** | completa — Envio de datos al motor, TRR y fecha proyectada persistidas, y alerta 'cuello_de_botella_predictivo' cuando se excede el plazo. Calculo TRR en Python: ml-engine/tests/test_trr.py. El disparo desde el cierre del Parte Diario no se verifico en estos tests (el job se ejecuta directamente). |
 
 ### CU-PRED-03 — Evaluar Riesgo de Suministro
@@ -94,12 +94,12 @@
 | Campo | Contenido |
 | :--- | :--- |
 | **CU / contrato** | `CU-PRED-05` Consultar Tablero Predictivo |
-| **Tipo** | Aceptación |
+| **Tipo** | Aceptación · E2E |
 | **Técnica** | Caso de uso (secuencia normal) |
 | **Prioridad** | Media |
 | **Precondiciones (Dado)** | El usuario ha iniciado sesión con el rol de Gerente. Existen datos analíticos procesados por el componente predictivo. |
 | **Pasos (Cuando)** | 1. El usuario solicita al sistema acceder al "Tablero Predictivo"<br>2. El sistema recopila la información transaccional y los cálculos más recientes del motor predictivo.<br>3. El sistema renderiza la interfaz gráfica, mostrando indicadores clave (ej. volumen producido, stock crítico) y el diagrama de Gantt con fechas reales vs. proyectadas.<br>4. El usuario selecciona un filtro específico (ej. "Ver solo alertas críticas de esta semana").<br>5. El sistema actualiza los gráficos en tiempo real reflejando el filtro aplicado. |
 | **Datos de prueba** | Los del test vinculado |
 | **Resultado esperado (Entonces)** | El Gerente obtiene visibilidad instantánea del estado real y proyectado de la fábrica para la toma de decisiones. |
-| **Automatización** | `tests/Feature/Modules/Predictivo/TableroPredictivoControllerTest.php::test_a_gerente_sees_the_board`<br>`tests/Feature/Modules/Predictivo/TableroPredictivoControllerTest.php::test_the_risk_filter_keeps_only_conflicting_orders`<br>`resources/js/Pages/Predictivo/Tablero/Index.test.ts › Tablero Predictivo › renders the KPIs and the shared gantt` |
+| **Automatización** | `tests/Feature/Modules/Predictivo/TableroPredictivoControllerTest.php::test_a_gerente_sees_the_board`<br>`tests/Feature/Modules/Predictivo/TableroPredictivoControllerTest.php::test_the_risk_filter_keeps_only_conflicting_orders`<br>`resources/js/Pages/Predictivo/Tablero/Index.test.ts › Tablero Predictivo › renders the KPIs and the shared gantt`<br>`tests/e2e/e2e-07-dashboard-gerencial.spec.ts › el tablero muestra los KPIs de producción consistentes con los datos`<br>`tests/e2e/e2e-07-dashboard-gerencial.spec.ts › el tablero predictivo muestra KPIs, el Gantt con la orden y la alerta`<br>`tests/e2e/e2e-07-dashboard-gerencial.spec.ts › la lista de alertas incluye la alerta activa de cuello de botella` |
 | **Cobertura automatizada** | completa — Gerente accede al tablero con KPIs, cronograma (Gantt) y alertas; el filtro 'solo_riesgo' actualiza filas/KPIs en backend; la UI envia el filtro al servidor (test 'sends the filters to the server'). Alertas criticas semanales como filtro exacto no existe: el filtro es solo_riesgo/estado. |

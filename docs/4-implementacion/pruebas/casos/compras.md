@@ -227,14 +227,14 @@
 | Campo | Contenido |
 | :--- | :--- |
 | **CU / contrato** | `CU-COM-06` Alta de Solicitud de Cotización |
-| **Tipo** | Aceptación |
+| **Tipo** | Aceptación · E2E |
 | **Técnica** | Caso de uso (secuencia normal) |
 | **Prioridad** | Alta |
 | **Precondiciones (Dado)** | Los artículos a cotizar existen en el catálogo y hay proveedores activos en el sistema. |
 | **Pasos (Cuando)** | 1. El usuario ingresa a la gestión de Solicitudes de Cotización.<br>2. El sistema resalta un "Borrador de Solicitud" generado automáticamente por el motor predictivo.<br>3. El usuario selecciona el borrador para revisarlo.<br>4. El sistema muestra los artículos sugeridos, las cantidades y los proveedores preseleccionados.<br>5. El usuario hace clic en "Aprobar y Enviar Solicitud".<br>6. El sistema consolida la solicitud, le asigna una fecha de vencimiento y genera los enlaces web únicos por cada proveedor.<br>7. El sistema envía los correos electrónicos automáticamente e informa del éxito al usuario. |
 | **Datos de prueba** | Los del test vinculado |
 | **Resultado esperado (Entonces)** | La solicitud de cotización queda enviada y el sistema queda a la espera de las respuestas de los proveedores. |
-| **Automatización** | `tests/Feature/Modules/Compras/SolicitudDeCotizacionControllerTest.php::test_a_purchasing_manager_sends_a_draft`<br>`tests/Feature/Modules/Compras/GestionSolicitudesDeCotizacionServiceTest.php::test_it_fires_a_draft_and_sends_the_invitations`<br>`resources/js/Pages/Compras/SolicitudesDeCotizacion/Index.test.ts › Compras SolicitudesDeCotizacion page › sends a draft request for quotation` |
+| **Automatización** | `tests/Feature/Modules/Compras/SolicitudDeCotizacionControllerTest.php::test_a_purchasing_manager_sends_a_draft`<br>`tests/Feature/Modules/Compras/GestionSolicitudesDeCotizacionServiceTest.php::test_it_fires_a_draft_and_sends_the_invitations`<br>`resources/js/Pages/Compras/SolicitudesDeCotizacion/Index.test.ts › Compras SolicitudesDeCotizacion page › sends a draft request for quotation`<br>`tests/e2e/e2e-05-licitacion-compra.spec.ts › licitación completa: solicitud, cotizaciones de dos proveedores, adjudicación y orden de compra` |
 | **Cobertura automatizada** | completa — Borrador por riesgo (test_creates_a_draft_for_an_article_at_risk) se aprueba y envía: estado Enviada, token único por proveedor y mails enviados. |
 
 #### CP-COM-06-E1 — Excepción del paso 3 de CU-COM-06
@@ -402,14 +402,14 @@
 | Campo | Contenido |
 | :--- | :--- |
 | **CU / contrato** | `CU-COM-11` Alta de Orden de Compra |
-| **Tipo** | Aceptación |
+| **Tipo** | Aceptación · E2E |
 | **Técnica** | Caso de uso (secuencia normal) |
 | **Prioridad** | Alta |
 | **Precondiciones (Dado)** | Existe una Solicitud de Cotización con respuestas cargadas por los proveedores, o el usuario decide crear una OC manual. |
 | **Pasos (Cuando)** | 1. El usuario ingresa a la gestión de Órdenes de Compra y selecciona una Solicitud de Cotización cerrada.<br>2. El sistema presenta el "Informe Multicriterio", destacando visualmente la oferta ganadora según la fórmula matemática (relación precio / tiempo de entrega / ranking del proveedor).<br>3. El usuario revisa el informe y selecciona "Aprobar Sugerencia y Emitir Orden".<br>4. El sistema genera la Orden de Compra oficial para el proveedor ganador.<br>5. El sistema envía un correo electrónico al proveedor para que confirme la recepción de la orden.<br>6. El sistema actualiza el estado de la OC a "Emitida" e informa el éxito de la operación. |
 | **Datos de prueba** | Los del test vinculado |
 | **Resultado esperado (Entonces)** | La Orden de Compra queda en estado "Emitida", a la espera de confirmación por parte del proveedor. |
-| **Automatización** | `tests/Feature/Modules/Compras/OrdenDeCompraControllerTest.php::test_a_purchasing_manager_can_emit_an_orden`<br>`tests/Feature/Modules/Compras/GestionOrdenesDeCompraServiceTest.php::test_emits_an_orden_from_a_quote_and_adjudicates_the_solicitud`<br>`tests/Feature/Modules/Compras/GestionOrdenesDeCompraServiceTest.php::test_mails_the_orden_after_the_transaction` |
+| **Automatización** | `tests/Feature/Modules/Compras/OrdenDeCompraControllerTest.php::test_a_purchasing_manager_can_emit_an_orden`<br>`tests/Feature/Modules/Compras/GestionOrdenesDeCompraServiceTest.php::test_emits_an_orden_from_a_quote_and_adjudicates_the_solicitud`<br>`tests/Feature/Modules/Compras/GestionOrdenesDeCompraServiceTest.php::test_mails_the_orden_after_the_transaction`<br>`tests/e2e/e2e-05-licitacion-compra.spec.ts › licitación completa: solicitud, cotizaciones de dos proveedores, adjudicación y orden de compra` |
 | **Cobertura automatizada** | completa — Emite OC Emitida para el proveedor de la cotización, adjudica la solicitud, envía el mail con token. El informe multicriterio con oferta recomendada se cubre en test_the_index_includes_the_multicriteria_report_for_solicitudes_with_quotes y en el Vitest 'shows the multicriteria report with the recommended quote highlighted'. |
 
 #### CP-COM-11-E1 — Excepción del paso 1 de CU-COM-11
@@ -592,14 +592,14 @@
 | Campo | Contenido |
 | :--- | :--- |
 | **CU / contrato** | `CU-COM-16` Enviar Cotización |
-| **Tipo** | Aceptación |
+| **Tipo** | Aceptación · E2E |
 | **Técnica** | Caso de uso (secuencia normal) |
 | **Prioridad** | Alta |
 | **Precondiciones (Dado)** | El Proveedor ha recibido un correo electrónico con un Link válido y la solicitud o consulta sigue abierta. |
 | **Pasos (Cuando)** | 1. El Proveedor Externo hace clic en el enlace recibido en su correo.<br>2. El sistema valida el token de seguridad del enlace y despliega una pantalla web con la lista de insumos solicitados.<br>3. El Proveedor ingresa su Precio Unitario y el Tiempo Estimado de Entrega para cada artículo (y disponibilidad, en el Flujo A).<br>4. El Proveedor hace clic en "Enviar Cotización".<br>5. El sistema almacena los datos, los vincula a la solicitud original y cierra el token para evitar re-envíos.<br>6. El sistema muestra un mensaje de confirmación al proveedor y notifica internamente al Encargado de Compras. |
 | **Datos de prueba** | Los del test vinculado |
 | **Resultado esperado (Entonces)** | La oferta comercial del proveedor queda registrada para ser evaluada por el motor multicriterio (Flujo B) o por el componente predictivo (Flujo A). |
-| **Automatización** | `tests/Feature/Modules/Compras/PortalCotizacionControllerTest.php::test_a_valid_token_opens_the_quote_form`<br>`tests/Feature/Modules/Compras/PortalCotizacionControllerTest.php::test_a_quote_is_registered_and_the_token_is_invalidated`<br>`resources/js/Pages/Portal/Cotizacion.test.ts › Portal Cotizacion page › submits the quoted prices for every line` |
+| **Automatización** | `tests/Feature/Modules/Compras/PortalCotizacionControllerTest.php::test_a_valid_token_opens_the_quote_form`<br>`tests/Feature/Modules/Compras/PortalCotizacionControllerTest.php::test_a_quote_is_registered_and_the_token_is_invalidated`<br>`resources/js/Pages/Portal/Cotizacion.test.ts › Portal Cotizacion page › submits the quoted prices for every line`<br>`tests/e2e/e2e-05-licitacion-compra.spec.ts › licitación completa: solicitud, cotizaciones de dos proveedores, adjudicación y orden de compra` |
 | **Cobertura automatizada** | parcial — Abre el formulario con token válido, registra cotización y líneas, cierra el token (no reutilizable) y muestra confirmación. No se encontró notificación interna al Encargado al registrar (GestionCotizacionesService::registrar). |
 
 #### CP-COM-16-E1 — Excepción del paso 2 de CU-COM-16

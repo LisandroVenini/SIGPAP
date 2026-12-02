@@ -262,14 +262,14 @@
 | Campo | Contenido |
 | :--- | :--- |
 | **CU / contrato** | `CU-PROD-06` Alta de Orden de Producción |
-| **Tipo** | Aceptación |
+| **Tipo** | Aceptación · E2E |
 | **Técnica** | Caso de uso (secuencia normal) |
 | **Prioridad** | Alta |
 | **Precondiciones (Dado)** | Existe al menos una Planificación activa. El producto a fabricar existe en el catálogo de productos terminados y tiene su hoja de ruta (etapas) y su receta (lista de materiales) definidas. |
 | **Pasos (Cuando)** | 1. El usuario solicita al sistema acceder a la gestión de Órdenes de Producción.<br>2. El sistema muestra el listado de las OP actuales.<br>3. El usuario selecciona la opción "Crear nueva Orden".<br>4. El usuario selecciona el Producto, ingresa la Cantidad requerida, la Fecha de entrega esperada, vincula la orden a una Planificación y elige el modo de alta ("Solo Disponibles" o "Todas").<br>5. El usuario confirma la operación.<br>6. El sistema genera la OP, le asigna el estado "Pendiente" y carga internamente la hoja de ruta del producto.<br>7. El sistema informa al usuario el éxito de la operación. |
 | **Datos de prueba** | Los del test vinculado |
 | **Resultado esperado (Entonces)** | La Orden de Producción queda creada en estado "Pendiente" y los materiales necesarios quedan "Comprometidos" en el inventario (reserva lógica). |
-| **Automatización** | `tests/Feature/Modules/Produccion/OrdenDeProduccionControllerTest.php::test_a_supervisor_can_create_orders_in_batch`<br>`tests/Feature/Modules/Produccion/GestionOrdenesDeProduccionServiceTest.php::test_creates_covered_order_as_pendiente_with_reservations`<br>`resources/js/Pages/Produccion/OrdenesDeProduccion/Index.test.ts › Produccion OrdenesDeProduccion page › posts a batch order with both lines and the chosen mode` |
+| **Automatización** | `tests/Feature/Modules/Produccion/OrdenDeProduccionControllerTest.php::test_a_supervisor_can_create_orders_in_batch`<br>`tests/Feature/Modules/Produccion/GestionOrdenesDeProduccionServiceTest.php::test_creates_covered_order_as_pendiente_with_reservations`<br>`resources/js/Pages/Produccion/OrdenesDeProduccion/Index.test.ts › Produccion OrdenesDeProduccion page › posts a batch order with both lines and the chosen mode`<br>`tests/e2e/e2e-04-reserva-stock.spec.ts › una orden con insumos cubiertos reserva stock: baja el disponible y el físico no cambia` |
 | **Cobertura automatizada** | completa — Crea OP Pendiente vinculada a planificación, con reservas Vigentes y auditoría, mensaje de éxito; Vitest verifica payload con modo. |
 
 #### CP-PROD-06-E1 — Excepción del paso 6 de CU-PROD-06
@@ -546,14 +546,14 @@
 | Campo | Contenido |
 | :--- | :--- |
 | **CU / contrato** | `CU-PROD-13` Cargar Parte Diario |
-| **Tipo** | Aceptación |
+| **Tipo** | Aceptación · E2E |
 | **Técnica** | Caso de uso (secuencia normal) |
 | **Prioridad** | Alta |
 | **Precondiciones (Dado)** | Existe al menos una Orden de Producción en estado "En Curso". |
 | **Pasos (Cuando)** | 1. El Supervisor selecciona en su terminal una OP activa y solicita "Cargar Parte Diario".<br>2. El sistema muestra la etapa actual de la orden y la cantidad objetivo.<br>3. El Supervisor ingresa la cantidad de unidades completadas en su turno de trabajo y observaciones (opcional).<br>4. El Supervisor pulsa en confirmar.<br>5. El sistema asienta el avance, acumulando las unidades terminadas para la etapa en cuestión.<br>6. El sistema consume el stock físico de los insumos según la receta del producto (libera la reserva lógica y descuenta existencias).<br>7. El sistema incrementa el desgaste acumulado de la maquinaria utilizada.<br>8. El sistema envía una petición asíncrona al Componente Predictivo para evaluar la Tasa de Rendimiento Real (TRR).<br>9. El sistema notifica al usuario que el parte se registró exitosamente. |
 | **Datos de prueba** | Los del test vinculado |
 | **Resultado esperado (Entonces)** | El progreso de la OP se actualiza, el stock físico se consume, se incrementa el desgaste de la maquinaria y el motor predictivo recibe nueva información para evaluar desviaciones. |
-| **Automatización** | `tests/Feature/Modules/Produccion/ParteDiarioControllerTest.php::test_supervisor_can_register_a_parte_with_machine`<br>`tests/Feature/Modules/Produccion/GestionPartesDiariosServiceTest.php::test_registers_parte_in_first_stage_and_consumes_insulation`<br>`tests/Feature/Modules/Produccion/GestionPartesDiariosServiceTest.php::test_dispatches_the_predictive_recalculation_after_registering_a_part` |
+| **Automatización** | `tests/Feature/Modules/Produccion/ParteDiarioControllerTest.php::test_supervisor_can_register_a_parte_with_machine`<br>`tests/Feature/Modules/Produccion/GestionPartesDiariosServiceTest.php::test_registers_parte_in_first_stage_and_consumes_insulation`<br>`tests/Feature/Modules/Produccion/GestionPartesDiariosServiceTest.php::test_dispatches_the_predictive_recalculation_after_registering_a_part`<br>`tests/e2e/e2e-02-parte-diario.spec.ts › el parte diario suma al avance de la etapa y al desgaste de la maquinaria` |
 | **Cobertura automatizada** | completa — Registra parte, consume stock y reserva, incrementa desgaste (test_increments_machine_wear_by_declared_quantity) y despacha job predictivo. |
 
 #### CP-PROD-13-E1 — Excepción del paso 5 de CU-PROD-13
@@ -896,14 +896,14 @@
 | Campo | Contenido |
 | :--- | :--- |
 | **CU / contrato** | `CU-PROD-23` Gestionar Cronograma de Producción |
-| **Tipo** | Aceptación |
+| **Tipo** | Aceptación · E2E |
 | **Técnica** | Caso de uso (secuencia normal) |
 | **Prioridad** | Alta |
 | **Precondiciones (Dado)** | El usuario ha iniciado sesión con el rol de Supervisor de Producción. Existen órdenes de producción registradas con sus hojas de ruta (etapas y tiempos por unidad) definidas. |
 | **Pasos (Cuando)** | 1. El usuario solicita al sistema acceder al Cronograma de Producción.<br>2. El sistema recopila las órdenes de producción activas y calcula su proyección temporal a partir del tiempo por unidad de cada etapa de su hoja de ruta.<br>3. El sistema renderiza el diagrama de Gantt, mostrando cada orden y sus etapas ubicadas en el calendario según sus tiempos estimados.<br>4. El usuario visualiza qué órdenes de producción y qué etapas corresponden a cada día.<br>5. El usuario selecciona una orden del cronograma y la reordena (asignándole una nueva posición o prioridad). Al cambiar la prioridad de una orden, el sistema solicita la justificación del cambio mediante un catálogo de motivos (Urgencia comercial, Falta de insumos, Decisión gerencial u Otro) con detalle libre opcional.<br>6. El sistema recalcula el cronograma y despliega el impacto del reordenamiento sobre las demás órdenes.<br>7. El usuario confirma los cambios y el sistema persiste el nuevo cronograma.<br>8. El sistema informa al usuario que el cronograma fue actualizado con éxito. |
 | **Datos de prueba** | Los del test vinculado |
 | **Resultado esperado (Entonces)** | El cronograma de producción queda actualizado con el nuevo ordenamiento y refleja la proyección temporal recalculada de las órdenes. Cada cambio de prioridad queda registrado en `RegistroPrioridad` (prioridad anterior, nueva, motivo, autor y fecha) y en la auditoría del sistema. |
-| **Automatización** | `tests/Feature/Modules/Produccion/CronogramaControllerTest.php::test_a_supervisor_can_see_the_schedule`<br>`tests/Feature/Modules/Produccion/CronogramaControllerTest.php::test_a_supervisor_can_reorder_an_order`<br>`tests/Feature/Modules/Produccion/GestionCronogramaServiceTest.php::test_reordering_persists_priority_and_creates_a_registro` |
+| **Automatización** | `tests/Feature/Modules/Produccion/CronogramaControllerTest.php::test_a_supervisor_can_see_the_schedule`<br>`tests/Feature/Modules/Produccion/CronogramaControllerTest.php::test_a_supervisor_can_reorder_an_order`<br>`tests/Feature/Modules/Produccion/GestionCronogramaServiceTest.php::test_reordering_persists_priority_and_creates_a_registro`<br>`tests/e2e/e2e-06-cierre-parte-trr.spec.ts › un parte flojo recalcula la proyección y el Gantt muestra el conflicto de entrega` |
 | **Cobertura automatizada** | completa — Proyección/Gantt, reordenamiento con motivo del catálogo, registro de prioridad y auditoría; Vitest verifica envío del motivo. |
 
 #### CP-PROD-23-E1 — Excepción del paso 2 de CU-PROD-23

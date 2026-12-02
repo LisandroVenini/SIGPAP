@@ -202,12 +202,12 @@
 | Campo | Contenido |
 | :--- | :--- |
 | **CU / contrato** | `CU-MANT-11` Registrar Mantenimiento |
-| **Tipo** | Aceptación |
+| **Tipo** | Aceptación · E2E |
 | **Técnica** | Caso de uso (secuencia normal) |
 | **Prioridad** | Media |
 | **Precondiciones (Dado)** | La maquinaria se encuentra bloqueada por alcanzar su umbral de desgaste, o el mantenimiento se realiza de forma programada. |
 | **Pasos (Cuando)** | 1. El usuario selecciona una maquinaria bloqueada (o programada) y solicita "Registrar Mantenimiento".<br>2. El sistema muestra los datos de la maquinaria y el plan de mantenimiento aplicable.<br>3. El usuario ingresa los datos de la intervención: fecha, tipo de mantenimiento y observaciones.<br>4. El usuario confirma la operación.<br>5. El sistema registra la intervención y reinicia el desgaste acumulado de la maquinaria a cero.<br>6. El sistema desbloquea la maquinaria y la deja disponible para su asignación.<br>7. El sistema informa al usuario que el mantenimiento se registró con éxito. |
 | **Datos de prueba** | Los del test vinculado |
 | **Resultado esperado (Entonces)** | La maquinaria queda con su desgaste reiniciado y habilitada para volver a operar en las órdenes de producción. |
-| **Automatización** | `tests/Feature/Modules/Produccion/IntervencionDeMantenimientoControllerTest.php::test_supervisor_can_register_an_intervention`<br>`tests/Feature/Modules/Produccion/GestionMantenimientosServiceTest.php::test_registers_intervention_and_resets_wear_and_unblocks_machine`<br>`resources/js/Pages/Produccion/Mantenimiento/Index.test.ts › Produccion Mantenimiento page › opens the intervention drawer and posts the intervention` |
+| **Automatización** | `tests/Feature/Modules/Produccion/IntervencionDeMantenimientoControllerTest.php::test_supervisor_can_register_an_intervention`<br>`tests/Feature/Modules/Produccion/GestionMantenimientosServiceTest.php::test_registers_intervention_and_resets_wear_and_unblocks_machine`<br>`resources/js/Pages/Produccion/Mantenimiento/Index.test.ts › Produccion Mantenimiento page › opens the intervention drawer and posts the intervention`<br>`tests/e2e/e2e-03-intervencion-mantenimiento.spec.ts › una intervención libera la máquina bloqueada y deja su desgaste en 0` |
 | **Cobertura automatizada** | completa — Registro de intervencion (fecha, tipo, responsable, observaciones) con desgaste en 0, estado Disponible, mensaje 'Intervencion registrada.' y auditoria; UI envia el POST. |
