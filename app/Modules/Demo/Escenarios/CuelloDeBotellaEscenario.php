@@ -33,16 +33,6 @@ class CuelloDeBotellaEscenario implements EscenarioDeDemo
         return 'Un parte diario flojo hace que el sistema recalcule la fecha de la orden y avise antes de que se incumpla la entrega.';
     }
 
-    public function guion(): array
-    {
-        return [
-            'Mostrar el Gantt del tablero: la orden de las banquetas llega a tiempo, con margen justo.',
-            'Registrar el parte flojo: la sierra produjo apenas un quinto de lo habitual.',
-            'Volver al tablero: la barra se estira y la fecha proyectada supera la de entrega.',
-            'Abrir las alertas: el Gerente recibió el aviso "Cuello de botella predictivo".',
-        ];
-    }
-
     public function enlaces(): array
     {
         return [

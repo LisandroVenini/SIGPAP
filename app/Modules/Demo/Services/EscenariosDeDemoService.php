@@ -66,7 +66,6 @@ class EscenariosDeDemoService
                     'clave' => $escenario->clave(),
                     'titulo' => $escenario->titulo(),
                     'descripcion' => $escenario->descripcion(),
-                    'guion' => $escenario->guion(),
                     'enlaces' => $escenario->enlaces(),
                     'acciones' => array_map(fn (array $accion): array => [
                         ...$accion,

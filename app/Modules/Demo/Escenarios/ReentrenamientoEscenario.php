@@ -29,15 +29,6 @@ class ReentrenamientoEscenario implements EscenarioDeDemo
         return 'El modelo vuelve a aprender del historial de producción, como lo hace solo cada domingo.';
     }
 
-    public function guion(): array
-    {
-        return [
-            'Explicar que el historial de dos meses de producción ya está cargado.',
-            'Reentrenar con el botón del panel: el motor ajusta un modelo por etapa.',
-            'Abrir el tablero predictivo y mostrar las métricas de cada etapa.',
-        ];
-    }
-
     public function enlaces(): array
     {
         return [['etiqueta' => 'Tablero predictivo', 'url' => '/predictivo/tablero']];

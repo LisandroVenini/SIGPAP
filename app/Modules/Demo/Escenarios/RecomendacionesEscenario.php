@@ -52,17 +52,6 @@ class RecomendacionesEscenario implements EscenarioDeDemo
         return 'El sistema convierte lo que detecta en acciones aplicables con un clic, y no deja aplicar una que quedó vieja.';
     }
 
-    public function guion(): array
-    {
-        return [
-            'Generar las recomendaciones con el botón del panel y abrir el centro.',
-            'Leer las tres: adelantar una orden atrasada, pedir la lenga a tiempo y aceptar el pedido urgente.',
-            'Aplicar la de la cola: pide el motivo, mueve la orden y deja el registro de prioridades.',
-            'Volver a la cola de otra forma con "Cambiar la cola por fuera".',
-            'Intentar aplicar la que quedaba: el sistema responde que los datos cambiaron y la marca como vencida.',
-        ];
-    }
-
     public function enlaces(): array
     {
         return [
