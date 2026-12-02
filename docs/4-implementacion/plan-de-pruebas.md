@@ -78,6 +78,10 @@ Las tres capas ya superan el 70% de líneas. La Fase 1 no apunta a subir ese nú
 | Frontend (Vitest) | 6 | 341 en verde | 84,50% |
 | Motor ML (pytest) | 19 | 68 en verde | 99% |
 
+### 3.3 Después de la Fase 2 (2026-12-01)
+
+47 tests de integración nuevos (6 archivos en `tests/Feature/Integracion/` y 2 en `tests/Feature/Modules/Compras/`). PHPUnit: **1.268 tests en verde**, código de salida 0, líneas 96,25%. La matriz contrato → test está en §5.2.
+
 ## 4. Metodología de desarrollo: TDD
 
 ### 4.1 Situación actual
@@ -172,13 +176,37 @@ En frontend y en el motor ML, los objetivos faltantes se definieron con el **rep
 | :--- | :--- |
 | Inventario | `verificarDisponibilidad`, `reservar`, `liberarReserva`, `consumir`, `registrarIngreso`, `datosDeInventario` |
 | Producción | `datosDeProduccion` |
-| Compras | `datosDeProveedores`, `datosDeCompras` |
-| Predictivo | `recalcularTiempoProduccion`, `evaluarRiesgoSuministro`, `resolverDisponibilidad`, `evaluarRiesgoProveedor`, `simularEscenario`, `predicciones` |
+| Compras | `datosDeProveedores` |
+| Predictivo | `recalcularTiempoProduccion`, `evaluarRiesgoSuministro`, `resolverDisponibilidad`, `simularEscenario` |
 | Auditoría | `registrarEvento` |
 | Usuarios | `autorizar`, `parametro`, `definirParametro` |
 | Alertas (shared kernel) | Emisión única vía el subsistema de alertas |
 
 **Contrato Laravel ↔ `ml-engine`.** Se verifica contra el proceso Python real (`ProcesoMLEngine`, stdin/stdout JSON) para cada operación del motor: `entrenar`, `predecir_trr`, `evaluar_riesgo` y `resolver_disponibilidad`. El `FakeMLEngine` se usa solo en los tests que no prueban ese contrato.
+
+**Matriz contrato → test (Fase 2, 2026-12-01).** `DIRECTO` prueba el método del proveedor; `CRUZADO` prueba el flujo del consumidor y verifica el efecto del lado del proveedor. Los archivos en **negrita** se agregaron en la Fase 2.
+
+| Operación | Implementación real | Tests |
+| :--- | :--- | :--- |
+| `verificarDisponibilidad` | `Inventario\GestionReservasService::disponibles` | DIRECTO `GestionReservasServiceTest` · CRUZADO `GestionOrdenesDeProduccionServiceTest`, **`Integracion/ReservaDeInsumosEnOrdenTest`** |
+| `reservar` | `GestionReservasService::reservar` | DIRECTO `GestionReservasServiceTest` · CRUZADO `GestionOrdenesDeProduccionServiceTest`, **`Integracion/ReservaDeInsumosEnOrdenTest`** (todo o nada, rollback del lote) |
+| `liberarReserva` | `GestionReservasService::liberar` | DIRECTO `GestionReservasServiceTest` · CRUZADO `GestionCierreServiceTest`, **`Integracion/ReservaDeInsumosEnOrdenTest`** (Vigente → Liberada, stock físico intacto) |
+| `consumir` | `GestionReservasService::consumir` | DIRECTO `GestionReservasServiceTest` · CRUZADO `GestionPartesDiariosServiceTest`, **`Integracion/ParteDiarioConsumeInsumosTest`** (fallas sin escrituras parciales) |
+| `registrarIngreso` | `Inventario\GestionIngresosService::registrar` → `Compras\GestionRecepcionesService::registrarRecepcionPorNumero` | DIRECTO `GestionIngresosServiceTest` · CRUZADO **`Integracion/RecepcionDeCompraActualizaInventarioTest`** (stock, OC, desempeño, auditoría y rollback entre módulos) |
+| `datosDeInventario` | `ConsultaInventarioService::datosDeInventario` | DIRECTO `ConsultaInventarioServiceTest` · CRUZADO `EvaluarRiesgoSuministroServiceTest` |
+| `datosDeProduccion` | `ConsultaProduccionService::datosDeProduccion` | DIRECTO `ConsultaProduccionServiceTest` · CRUZADO `PrediccionDeTiemposServiceTest` |
+| `datosDeProveedores` | `ConsultaProveedoresService::datosDeProveedores` | DIRECTO **`Compras/ConsultaProveedoresServiceTest`** · CRUZADO `EvaluarRiesgoSuministroServiceTest` |
+| `recalcularTiempoProduccion` | `PrediccionDeTiemposService::recalcularTiempoProduccion` | DIRECTO `PrediccionDeTiemposServiceTest` · CRUZADO `RecalcularTiempoProduccionJobTest` |
+| `evaluarRiesgoSuministro` | `Predictivo\EvaluarRiesgoSuministroService::evaluar` | DIRECTO `EvaluarRiesgoSuministroServiceTest` · CRUZADO `Inventario/EvaluarRiesgoDeSuministroServiceTest` |
+| `resolverDisponibilidad` | `ResolverDisponibilidadService::resolver` | DIRECTO `ResolverDisponibilidadServiceTest` · CRUZADO `GestionDisponibilidadServiceTest`, **`Compras/GestionDisponibilidadMotorFallaTest`** (falla del motor) |
+| `simularEscenario` | `SimularEscenarioService::simular` | DIRECTO `SimularEscenarioServiceTest` · CRUZADO `Demo/PedidoUrgenteEscenarioTest`, `VeredictoDePedidoUrgenteServiceTest` |
+| `registrarEvento` | `AuditoriaService::registrarEvento` | DIRECTO `AuditoriaServiceTest` · CRUZADO en los tests de cada Service que audita |
+| `autorizar` | `UsuariosService::autorizar` (aplicado en Form Requests y Policies) | DIRECTO `UsuariosServiceTest` · CRUZADO **`Integracion/AutorizacionEntreModulosTest`** (Compras, Inventario, Producción, Auditoría) |
+| `parametro` | `ParametroGlobalService::parametro` | DIRECTO `ParametroGlobalServiceTest` · CRUZADO **`Integracion/ParametroGlobalAfectaConsumidoresTest`** |
+| `definirParametro` | `ParametroGlobalService::actualizar` | DIRECTO `ParametroGlobalServiceTest` · CRUZADO **`Integracion/ParametroGlobalAfectaConsumidoresTest`** |
+| Alertas (shared kernel) | `AlertaService` | DIRECTO `Shared/Alertas/*` · CRUZADO `RecalcularTiempoProduccionJobTest`, `EvaluarRiesgoDeSuministroServiceTest`, `GestionDisponibilidadServiceTest` |
+
+**Motor real.** `Integracion/ContratoMLEngineRealTest` ejecuta `ml-engine/main.py` con el virtualenv del motor para las cuatro operaciones (respuesta válida y error de dominio de cada una), con un directorio de modelos temporal. En CI, el job `quality` crea `ml-engine/.venv`, así que estos tests y los escenarios Demo con motor real ya no se saltean. `ProcesoMLEngineTest` sigue probando el protocolo (falla, timeout, JSON inválido) contra un stub.
 
 ### 5.3 Pruebas de aceptación
 
