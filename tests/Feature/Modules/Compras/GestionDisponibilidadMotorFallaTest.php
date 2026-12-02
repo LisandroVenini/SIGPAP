@@ -173,6 +173,27 @@ class GestionDisponibilidadMotorFallaTest extends TestCase
         $this->assertSame(0, $this->alertasTecnicasAbiertas());
         $this->assertSame(1, Alerta::query()->where('tipo', self::ALERTA_TECNICA)->whereNotNull('resuelta_en')->count());
         $this->assertSame(1, Alerta::query()->where('tipo', 'variacion_fuerte_disponibilidad')->count());
+        $this->assertSame(1, Cotizacion::query()->where('solicitud_de_disponibilidad_id', $solicitud->id)->count());
+        $this->assertSame(1, DB::table('eventos_de_auditoria')->where('accion', 'resolver_disponibilidad')->count());
+    }
+
+    public function test_a_resolved_answer_is_not_resolved_again_by_a_later_run(): void
+    {
+        // Arrange
+        [$solicitud] = $this->solicitudEnviada();
+        $this->motorQueFalla();
+        $this->servicio()->responder((string) $solicitud->token, 40, 200, '2026-12-05');
+        $this->motorQueResponde();
+        $this->servicio()->reevaluarPendientes();
+
+        // Act
+        $resueltas = $this->servicio()->reevaluarPendientes();
+
+        // Assert
+        $this->assertSame(0, $resueltas);
+        $this->assertSame(1, Cotizacion::query()->where('solicitud_de_disponibilidad_id', $solicitud->id)->count());
+        $this->assertSame(1, DB::table('eventos_de_auditoria')->where('accion', 'resolver_disponibilidad')->count());
+        $this->assertSame(1, Alerta::query()->where('tipo', self::ALERTA_TECNICA)->count());
     }
 
     public function test_reevaluation_keeps_the_answer_pending_while_the_engine_keeps_failing(): void
@@ -292,7 +313,7 @@ class GestionDisponibilidadMotorFallaTest extends TestCase
 
         // Act
         $this->artisan('disponibilidad:reevaluar')
-            ->expectsOutputToContain('1')
+            ->expectsOutput('Respuestas de disponibilidad evaluadas: 1.')
             ->assertSuccessful();
 
         // Assert
