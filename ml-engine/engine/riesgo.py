@@ -74,6 +74,10 @@ def evaluar(datos: dict[str, Any]) -> dict[str, Any]:
         else:
             continue
 
+        # An order-by date already gone is not actionable: the latest moment
+        # to order is now. The risk above keeps the fact that it is late.
+        fecha_limite = max(fecha_limite, fecha_base)
+
         criticidad.append(
             {
                 "articulo_id": articulo_id,

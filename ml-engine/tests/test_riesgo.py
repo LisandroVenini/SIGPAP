@@ -30,7 +30,8 @@ def datos(**overrides) -> dict:
 
 def test_an_input_that_breaks_before_replenishment_is_high_risk():
     # 80 available / 5 per day = 16 days → breaks 2026-12-10.
-    # 17-day lead time → the order was already due on 2026-11-23.
+    # 17-day lead time → the order was already due on 2026-11-23, so it is
+    # due today: an order-by date in the past cannot be acted upon.
     resultado = evaluar(datos(insumos=[insumo(lead_time_dias=17)]))
 
     fila = resultado["criticidad"][0]
@@ -39,8 +40,19 @@ def test_an_input_that_breaks_before_replenishment_is_high_risk():
     assert fila["motivo"] == "quiebre_antes_de_reposicion"
     assert fila["disponible"] == 80.0
     assert fila["fecha_quiebre"] == "2026-12-10"
-    assert fila["fecha_limite_pedido"] == "2026-11-23"
+    assert fila["fecha_limite_pedido"] == "2026-11-24"
     assert fila["cantidad_sugerida"] == 120.0
+
+
+def test_the_order_by_date_never_falls_before_the_base_date():
+    # 80 available / 5 per day = 16 days, but a 30-day lead time: the raw
+    # order-by date would be 2026-11-10, two weeks in the past.
+    resultado = evaluar(datos(insumos=[insumo(lead_time_dias=30)]))
+
+    fila = resultado["criticidad"][0]
+
+    assert fila["riesgo"] == "alto"
+    assert fila["fecha_limite_pedido"] == "2026-11-24"
 
 
 def test_an_input_due_inside_the_warning_window_is_medium_risk():
