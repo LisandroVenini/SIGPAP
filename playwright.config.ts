@@ -1,6 +1,12 @@
 import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
-import { PORT, ROOT, BASE_URL, laravelEnvironment } from './tests/e2e/support/environment';
+import {
+    BASE_URL,
+    DATABASE,
+    PORT,
+    ROOT,
+    laravelEnvironment,
+} from './tests/e2e/support/environment';
 
 /**
  * End-to-end suite (plan de pruebas §5.4). One worker: every flow prepares the
@@ -14,11 +20,12 @@ export default defineConfig({
     forbidOnly: !!process.env.CI,
     retries: 0,
     timeout: 60_000,
-    outputDir: './coverage/e2e/resultados',
+    // Separate outputs per database so parallel local runs never overwrite each other.
+    outputDir: `./coverage/e2e/${DATABASE}/resultados`,
     reporter: [
         ['list'],
-        ['html', { outputFolder: './coverage/e2e/html', open: 'never' }],
-        ['junit', { outputFile: './coverage/junit/e2e.xml' }],
+        ['html', { outputFolder: `./coverage/e2e/${DATABASE}/html`, open: 'never' }],
+        ['junit', { outputFile: `./coverage/junit/e2e-${DATABASE}.xml` }],
     ],
     use: {
         baseURL: BASE_URL,

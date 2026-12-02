@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
+import { DATABASE } from './environment';
 
-export const AUTH_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '.auth');
+export const AUTH_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '.auth', DATABASE);
 
 export const CREDENTIALS_FILE = join(AUTH_DIR, 'credenciales.json');
 
