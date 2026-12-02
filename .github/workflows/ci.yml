@@ -158,6 +158,9 @@ jobs:
 
     e2e:
         runs-on: ubuntu-latest
+        # Rebuilding the data and preparing the demo scenarios takes ~20 min; a hung
+        # server or test must not hold the runner for the 6-hour default.
+        timeout-minutes: 60
 
         services:
             postgres:
@@ -179,8 +182,10 @@ jobs:
             DB_CONNECTION: pgsql
             DB_HOST: 127.0.0.1
             DB_PORT: 5432
+            DB_DATABASE: sigpap_e2e
             DB_USERNAME: postgres
             DB_PASSWORD: postgres
+            E2E_DB: sigpap_e2e
 
         steps:
             - name: Checkout

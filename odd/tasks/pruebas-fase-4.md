@@ -41,6 +41,7 @@ Objetivo: implementar la Fase 4 de `docs/4-implementacion/plan-de-pruebas.md` (�
 - **L9**: primera corrida completa: 21/22, falló E2E-06 por una carrera al leer el historial. Arreglado en `7c113eb`.
 - **L10**: corrida final completa desde cero (commit `7c113eb`): 22 passed, exit 0. El CI de GitHub Actions **no se verificó**: no hubo push.
 - **L11**: en local, la aplicación usa el servidor de Vite del desarrollador si existe `public/hot` (`npm run dev` corriendo). En CI no hay `public/hot`, así que usa los assets compilados del paso `npm run build`.
+- **L12**: revisión nativa acotada al commit del CI (`e4f58d6`, lineage `review-f2f1597c1e5ee95c`): aprobada y reconocida. La lente de riesgo no tuvo hallazgos; la de resiliencia dejó 2 advertencias, aplicadas: `timeout-minutes: 60` en el job `e2e`, y `DB_DATABASE`/`E2E_DB` explícitos en su entorno.
 
 ## Preguntas pendientes
 
@@ -48,4 +49,4 @@ Objetivo: implementar la Fase 4 de `docs/4-implementacion/plan-de-pruebas.md` (�
 - **P2**: el supervisor recibe 403 en `/predictivo/tablero` (`predictivo.consultar` lo tienen solo el Administrador y el Gerente). E2E-06 verifica el recálculo en el Gantt de Producción. ¿El supervisor también debería ver el tablero predictivo?
 - **P3**: DEF-19 (los parámetros numéricos sin regla propia se rechazan) quedó fijado como falla esperada. ¿Se corrige ahora, en un PR aparte, o se deja para después de la entrega?
 - **P4**: cada revisión de gga que no está en caché daña el índice de git (L8). ¿Lo revisás en la configuración de gga/opencode (por ejemplo, que opencode no herede `GIT_INDEX_FILE`), o seguimos recuperando el índice después de cada commit?
-- **P5**: la revisión nativa (receipt-driven development) de toda la rama no entra en el presupuesto de contexto del revisor (`lens_context_budget_exceeded`). Se preparó una revisión acotada al commit del job de CI (`e4f58d6`, 2 archivos y 87 líneas, desde el worktree `SIGPAP-worktrees/revision-ci-e2e`), que espera tu consentimiento.
+- **P5**: la revisión nativa (receipt-driven development) de toda la rama no entra en el presupuesto de contexto del revisor (`lens_context_budget_exceeded`). Se hizo una revisión acotada al commit del job de CI (`e4f58d6`): aprobada (L12). Queda pendiente revisar el resto de la rama en candidatos más chicos, si querés.
