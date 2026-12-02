@@ -11,7 +11,8 @@ export function php(args: string[], extraEnv: Record<string, string> = {}): stri
         env: { ...process.env, ...laravelEnvironment(), ...extraEnv },
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'pipe'],
-        timeout: 300_000,
+        // Demo scenarios rebuild two months of plant history; under load that takes minutes.
+        timeout: 900_000,
     });
 }
 
