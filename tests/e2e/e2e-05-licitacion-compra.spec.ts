@@ -139,10 +139,14 @@ test('licitación completa: solicitud, cotizaciones de dos proveedores, adjudica
         .locator('[data-testid^="cotizacion-"]')
         .filter({ hasText: GANADORA.proveedor });
     await cotizacionGanadora.getByRole('button', { name: 'Adjudicar y emitir OC' }).click();
+    // Wait for the award and purchase-order POST to answer before leaving the page:
+    // Inertia submits over XHR, so there is no navigation to wait for.
+    const adjudicacion = page.waitForResponse(
+        (respuesta) => respuesta.request().method() === 'POST',
+    );
     await page.getByRole('alertdialog').getByRole('button', { name: 'Adjudicar' }).click();
-    // Let the award and purchase-order request finish before leaving the page.
+    expect((await adjudicacion).status()).toBeLessThan(400);
     await expect(page.getByRole('alertdialog')).toBeHidden();
-    await page.waitForLoadState('networkidle');
 
     // Assert: the purchase order exists with the winning supplier and amounts.
     await page.goto('/compras/ordenes-de-compra');

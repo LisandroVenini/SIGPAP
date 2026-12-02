@@ -62,9 +62,11 @@ test('una intervención libera la máquina bloqueada y deja su desgaste en 0', a
 
     await page.goto('/produccion/partes-diarios');
     await page.getByLabel('Cantidad').fill(String(CANTIDAD));
+    // Inertia submits over XHR without a new navigation, so wait for the POST
+    // response itself: the table may already be visible before it finishes.
+    const envio = page.waitForResponse((respuesta) => respuesta.request().method() === 'POST');
     await page.getByRole('button', { name: 'Registrar parte' }).click();
-    // The table may already be visible: wait for the submit itself to finish.
-    await page.waitForLoadState('networkidle');
+    await envio;
     await expect(page.locator('[data-testid="partes-hoy-table"]')).toBeVisible({
         timeout: 60_000,
     });
