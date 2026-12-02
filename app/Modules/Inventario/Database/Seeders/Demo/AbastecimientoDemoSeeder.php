@@ -25,7 +25,12 @@ class AbastecimientoDemoSeeder extends Seeder
 
     public const SKU_DEL_PRODUCTO = 'PT-101';
 
-    public const STOCK_INICIAL = 1200.0;
+    /**
+     * After the large order reserves 900, 220 are left: 11 days of consumption,
+     * so with deliveries of about five days the order-by date falls inside the
+     * warning window but is still ahead.
+     */
+    public const STOCK_INICIAL = 1120.0;
 
     /** Units consumed on each consumption day. */
     public const CONSUMO_POR_MOVIMIENTO = 60.0;

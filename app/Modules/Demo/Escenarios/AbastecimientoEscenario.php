@@ -6,6 +6,7 @@ use App\Modules\Compras\Database\Seeders\Demo\AbastecimientoDemoSeeder as Compra
 use App\Modules\Demo\Services\ColaSincronica;
 use App\Modules\Inventario\Database\Seeders\Demo\AbastecimientoDemoSeeder as InventarioDemoSeeder;
 use App\Modules\Inventario\Services\GestionArticulosService;
+use App\Modules\Predictivo\Services\GenerarRecomendacionesService;
 use App\Modules\Produccion\Database\Seeders\Demo\AbastecimientoDemoSeeder as ProduccionDemoSeeder;
 use App\Modules\Usuarios\Models\Usuario;
 use App\Modules\Usuarios\Services\ParametroGlobalService;
@@ -24,6 +25,7 @@ class AbastecimientoEscenario implements EscenarioDeDemo
         private readonly ProduccionDemoSeeder $produccion,
         private readonly GestionArticulosService $articulos,
         private readonly ParametroGlobalService $parametros,
+        private readonly GenerarRecomendacionesService $recomendaciones,
         private readonly ColaSincronica $cola,
     ) {}
 
@@ -39,13 +41,14 @@ class AbastecimientoEscenario implements EscenarioDeDemo
 
     public function descripcion(): string
     {
-        return 'Un pedido grande compromete casi toda la lenga: el sistema anticipa el quiebre, avisa y lanza la licitación a los mejores proveedores.';
+        return 'Un pedido grande compromete casi toda la lenga: el sistema anticipa el quiebre, avisa hasta qué fecha conviene pedir y, desde la recomendación, lanza la licitación a los mejores proveedores.';
     }
 
     public function enlaces(): array
     {
         return [
             ['etiqueta' => 'Alertas', 'url' => '/alertas'],
+            ['etiqueta' => 'Recomendaciones', 'url' => '/predictivo/recomendaciones'],
             ['etiqueta' => 'Solicitudes de cotización', 'url' => '/compras/solicitudes-de-cotizacion'],
         ];
     }
@@ -83,9 +86,10 @@ class AbastecimientoEscenario implements EscenarioDeDemo
             $this->produccion->crearPedidoGrande(InventarioDemoSeeder::SKU_DEL_PRODUCTO);
 
             Artisan::call('riesgo:evaluar');
+            $this->recomendaciones->generar();
         });
 
-        return 'Entró el pedido de mesas: el sistema evaluó el riesgo de suministro de la lenga.';
+        return 'Entró el pedido de mesas: el sistema avisó el quiebre de la lenga y recomienda hasta qué fecha pedir.';
     }
 
     private function simularRespuestas(Usuario $actor): string
