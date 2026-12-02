@@ -80,7 +80,8 @@ class DemoPanelTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Demo/Index')
                 ->has('escenarios', $this->posicionDelFalso() + 1)
-                ->where('escenarios.0.clave', 'cuello-de-botella')
+                ->where('escenarios.0.clave', 'dia-normal')
+                ->where('escenarios.1.clave', 'cuello-de-botella')
                 ->where("escenarios.{$this->posicionDelFalso()}.clave", 'falso')
                 ->where("escenarios.{$this->posicionDelFalso()}.estado", 'sin_preparar')
                 ->where("escenarios.{$this->posicionDelFalso()}.acciones.0.etiqueta", 'Disparar el falso')
