@@ -81,8 +81,10 @@ class AutorizacionEntreModulosTest extends TestCase
         array $payload,
         string $permiso,
         Rol $rolSinPermiso,
+        Rol $rolAutorizado,
     ): void {
         // Arrange
+        $this->assertNotSame($rolAutorizado, $rolSinPermiso);
         $usuario = $this->usuarioConRol($rolSinPermiso);
 
         // Act
@@ -103,15 +105,20 @@ class AutorizacionEntreModulosTest extends TestCase
         string $uri,
         string $tabla,
         array $payload,
+        string $permiso,
+        Rol $rolSinPermiso,
+        Rol $rolAutorizado,
     ): void {
         // Arrange
         $usuario = $this->usuarioConRol(null);
+        $this->assertFalse($usuario->hasAnyRole([$rolSinPermiso->value, $rolAutorizado->value]));
 
         // Act
         $response = $this->actingAs($usuario)->post($uri, $payload);
 
         // Assert
         $response->assertForbidden();
+        $this->assertFalse(app(UsuariosService::class)->autorizar($usuario, $permiso));
         $this->assertSame(0, DB::table($tabla)->count());
         $this->assertSame(0, DB::table('eventos_de_auditoria')->count());
     }
