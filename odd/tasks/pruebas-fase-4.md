@@ -19,11 +19,11 @@ Objetivo: implementar la Fase 4 de `docs/4-implementacion/plan-de-pruebas.md` (�
 |---|---|---|---|---|
 | T1 | S1, S2, S7, S8 | inline | hecho | Playwright 1.65.2 + Chromium; `playwright.config.ts`, `tests/e2e/support/*` (identificadores de infraestructura en inglés, AGENTS.md); corrida local 11/11, exit 0 |
 | T2 | S3 | inline | hecho | E2E-01 en `tests/e2e/e2e-01-acceso-por-rol.spec.ts` |
-| T3 | S3 | delegado (W-Prod, base `sigpap_e2e_w1`) | pendiente | E2E-02, E2E-03, E2E-06 |
-| T4 | S3 | delegado (W-Abast, base `sigpap_e2e_w2`) | pendiente | E2E-04, E2E-05 |
-| T5 | S3 | delegado (W-Ger, base `sigpap_e2e_w3`) | pendiente | E2E-07, E2E-08 |
-| T6 | S4, S5 | inline | pendiente | job `e2e` en CI |
-| T7 | S3, S7 | inline | pendiente | corrida completa de los 8 flujos en la base `sigpap_e2e` |
+| T3 | S3 | delegado (W-Prod, base `sigpap_e2e_w1`) | hecho | E2E-02, E2E-03, E2E-06 (`34db41b`, `7c113eb`); corrida aislada 8/8, exit 0 |
+| T4 | S3 | delegado (W-Abast, base `sigpap_e2e_w2`) | hecho | E2E-04, E2E-05 (`3b2063a`); corrida aislada 7/7, exit 0 |
+| T5 | S3 | delegado (W-Ger, base `sigpap_e2e_w3`) | hecho | E2E-07, E2E-08 (`34db41b`); corrida 11/11, exit 0 |
+| T6 | S4, S5 | inline | hecho | job `e2e` en `.github/workflows/ci.yml` (`e4f58d6`); **no verificado en GitHub Actions** (sin push) |
+| T7 | S3, S7 | inline | hecho | corrida completa desde cero en `sigpap_e2e`, commit `7c113eb`: 22 passed (19,7 min), exit 0 |
 
 ## Log
 
@@ -32,6 +32,20 @@ Objetivo: implementar la Fase 4 de `docs/4-implementacion/plan-de-pruebas.md` (�
 - **L3**: no hace falta cambiar código de la aplicación para la infraestructura. `preparar.php` vive en `tests/e2e/support/` y solo corre en local/testing.
 - **L4**: E2E-01: cada rol inicia sesión por el formulario y abre una pantalla por área; la matriz esperada es la de `PermissionSeeder`. Más un caso con credenciales inválidas. Corrida: 11/11, exit 0 (4,4 min, casi todo el setup de datos).
 
+- **L10**: corrida final completa desde cero (commit `7c113eb`): 22 passed, exit 0. El CI de GitHub Actions **no se verificó**: no hubo push.
+- **L11**: en local, la aplicación usa el servidor de Vite del desarrollador si existe `public/hot` (`npm run dev` corriendo). En CI no hay `public/hot`, así que usa los assets compilados del paso `npm run build`.
+
 ## Preguntas pendientes
 
 - **P1**: el plan nombra el escenario Demo "Un día normal", pero ese escenario vive en el PR #115, que todavía no está mergeado en `main`. La Fase 4 usa `ReinicioDeDatosSeeder` (catálogo y dos meses de historial) y los escenarios Demo que sí están en `main` (cuello de botella, abastecimiento, pedido urgente, recomendaciones, reentrenamiento). ¿Se mantiene así o se espera al #115?
+- **L5**: tres escritores en paralelo, cada uno con su base (`sigpap_e2e_w1`, `w2`, `w3`) y su puerto. Las sesiones y los reportes se separaron por base para que no se pisaran (`1034bbe`). Dos escritores se cortaron por el límite de uso y se reanudaron. Preparar un escenario Demo tarda hasta ~5 min con la máquina cargada, así que el timeout del helper se subió a 900 s.
+- **L6**: E2E-02 a E2E-08 implementados sin cambios en el código de la aplicación. Ajustes propios:
+  - E2E-07 usa el helper compartido.
+  - E2E-08 elige un valor distinto del actual, para que funcione aunque se reutilice la base.
+  - E2E-06 espera las filas del historial y verifica el recálculo de la proyección en lugar del banner de conflicto, que depende del margen del escenario y del modelo entrenado.
+- **L7**: hallazgo de E2E-08, verificado con validación directa: los parámetros que la pantalla muestra como numéricos pero no tienen regla numérica propia (por ejemplo `prod_umbral_calidad`) se rechazan con "must be a string". Queda fijado como falla esperada (DEF-19). El escritor había informado que fallaba "cualquier parámetro numérico", pero `compras_ranking_ventana_meses` sí se guarda: lo comprobé.
+- **L8**: incidente recurrente: cada revisión de gga que no estaba en caché dejó el índice de git con entradas sin objeto, y el commit fallaba. La causa probable es que `opencode run` hereda `GIT_INDEX_FILE` del hook de pre-commit y escribe nuestro índice desde sus snapshots. Se recuperó cada vez con `git read-tree HEAD` y un reintento con la revisión en caché; `git fsck` quedó limpio después de cada commit. No se usó `--no-verify`.
+- **L9**: primera corrida completa: 21/22, falló E2E-06 por una carrera al leer el historial. Arreglado en `7c113eb`.
+- **P2**: el supervisor recibe 403 en `/predictivo/tablero` (`predictivo.consultar` lo tienen solo el Administrador y el Gerente). E2E-06 verifica el recálculo en el Gantt de Producción. ¿El supervisor también debería ver el tablero predictivo?
+- **P3**: DEF-19 (los parámetros numéricos sin regla propia se rechazan) quedó fijado como falla esperada. ¿Se corrige ahora, en un PR aparte, o se deja para después de la entrega?
+- **P4**: cada revisión de gga que no está en caché daña el índice de git (L8). ¿Lo revisás en la configuración de gga/opencode (por ejemplo, que opencode no herede `GIT_INDEX_FILE`), o seguimos recuperando el índice después de cada commit?

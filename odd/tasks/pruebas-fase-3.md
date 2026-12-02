@@ -17,8 +17,8 @@ Objetivo: implementar la Fase 3 de `docs/4-implementacion/plan-de-pruebas.md` (�
 | T1 | S1 | inline (script) | hecho | 185 casos en `docs/4-implementacion/pruebas/casos/*.md` (91 de secuencia normal y 94 negativos), generados desde los CU |
 | T2 | S2 | delegado (4 exploradores, solo lectura) | hecho | mapeo caso → tests: 118 completa, 40 parcial, 27 ninguna |
 | T3 | S4 | inline | hecho | `docs/4-implementacion/pruebas/protocolo-beta.md`, acta sin firmar |
-| T4 | S2, S3 | inline | pendiente | Alfa: corrida de PHPUnit, Vitest, pytest y Playwright con JUnit, y estado por caso |
-| T5 | S3 | inline (Fase 5) | pendiente | registro de ejecución e informe |
+| T4 | S2, S3 | inline | hecho | PHPUnit 1.278, Vitest 342, pytest 68 (`2d43e59`) y Playwright 22 (`7c113eb`), todos con exit 0. Casos: 116 Pasa, 24 Pasa parcial, 1 Falla, 23 No conforme, 21 Pendiente manual |
+| T5 | S3 | inline (Fase 5) | hecho | `registro-de-ejecucion.md` e `informe-de-pruebas.md` generados desde JUnit (Fase 5) |
 
 ## Log
 
@@ -50,6 +50,8 @@ Objetivo: implementar la Fase 3 de `docs/4-implementacion/plan-de-pruebas.md` (�
     - No se guarda la "fecha del último entrenamiento" (CU-PRED-01).
     - El tablero no tiene el filtro "alertas críticas de esta semana" (CU-PRED-05).
   El detalle de cada uno está en la nota del caso, en `casos/<modulo>.md`.
+
+- **L6**: Alfa ejecutada. El estado de cada caso se calcula con un script desde los reportes JUnit; ningún caso se marca a mano. Un caso de un defecto observado figura como "No conforme" aunque sus tests pasen, porque esos tests verifican el comportamiento actual, no el que pide el CU. Resultado: 116 Pasa, 24 Pasa parcial, 1 Falla (`CP-USR-07-N`, DEF-19), 23 No conforme y 21 Pendiente manual. CU: 40 aceptados en Alfa, 21 rechazados y 30 pendientes. Beta pendiente.
 
 ## Pendientes heredados de la Fase 2 (S5)
 
