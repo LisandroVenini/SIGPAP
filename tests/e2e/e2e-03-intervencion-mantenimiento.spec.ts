@@ -63,6 +63,8 @@ test('una intervención libera la máquina bloqueada y deja su desgaste en 0', a
     await page.goto('/produccion/partes-diarios');
     await page.getByLabel('Cantidad').fill(String(CANTIDAD));
     await page.getByRole('button', { name: 'Registrar parte' }).click();
+    // The table may already be visible: wait for the submit itself to finish.
+    await page.waitForLoadState('networkidle');
     await expect(page.locator('[data-testid="partes-hoy-table"]')).toBeVisible({
         timeout: 60_000,
     });

@@ -140,6 +140,9 @@ test('licitación completa: solicitud, cotizaciones de dos proveedores, adjudica
         .filter({ hasText: GANADORA.proveedor });
     await cotizacionGanadora.getByRole('button', { name: 'Adjudicar y emitir OC' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Adjudicar' }).click();
+    // Let the award and purchase-order request finish before leaving the page.
+    await expect(page.getByRole('alertdialog')).toBeHidden();
+    await page.waitForLoadState('networkidle');
 
     // Assert: the purchase order exists with the winning supplier and amounts.
     await page.goto('/compras/ordenes-de-compra');

@@ -42,6 +42,30 @@ Objetivo: implementar la Fase 4 de `docs/4-implementacion/plan-de-pruebas.md` (�
 - **L10**: corrida final completa desde cero (commit `7c113eb`): 22 passed, exit 0. El CI de GitHub Actions **no se verificó**: no hubo push.
 - **L11**: en local, la aplicación usa el servidor de Vite del desarrollador si existe `public/hot` (`npm run dev` corriendo). En CI no hay `public/hot`, así que usa los assets compilados del paso `npm run build`.
 - **L12**: revisión nativa acotada al commit del CI (`e4f58d6`, lineage `review-f2f1597c1e5ee95c`): aprobada y reconocida. La lente de riesgo no tuvo hallazgos; la de resiliencia dejó 2 advertencias, aplicadas: `timeout-minutes: 60` en el job `e2e`, y `DB_DATABASE`/`E2E_DB` explícitos en su entorno.
+- **L13**: la revisión de la rama completa vuelve a dar `lens_context_budget_exceeded`, así que se revisó por tramos con tu consentimiento. Los tres tramos quedaron aprobados y reconocidos:
+  - **A** (infraestructura, `e7defc3` + `1034bbe`, lineage `review-cb6d10765e26a26d`). Aplicado:
+    - el setup se niega a correr si `E2E_DB` no es una base `…_e2e`, porque corre `migrate:fresh`;
+    - el directorio de modelos se vacía al reconstruir;
+    - sesión y caché van a la base E2E (`database`) en lugar de archivos compartidos.
+
+    No aplicado:
+    - la reutilización de sesiones por rol, porque el revisor vio solo ese tramo y los specs de B sí la usan;
+    - el reconstruir siempre el build;
+    - el enmascarar la contraseña de la traza, porque es aleatoria por corrida.
+  - **B** (specs, `3b2063a`..`7c113eb`, `review-2766a532a803c7a5`). Aplicado:
+    - E2E-05 espera a que termine la adjudicación antes de navegar;
+    - E2E-03 espera el envío del parte;
+    - E2E-04 deja de mirar el estado de la primera fila, que podía ser otra orden; los deltas de stock prueban la reserva;
+    - E2E-02 lee los números con formato es-AR;
+    - E2E-06 compara la proyección de las barras sin el % de avance y saca la precondición del banner.
+
+    No aplicado:
+    - la repetibilidad de E2E-05 con `E2E_REUSE_DB`: la corrida completa reconstruye la base;
+    - restaurar los parámetros que cambia E2E-08;
+    - el mensaje de error de JSON.
+  - **C** (`00d1db5`, `review-909e4d61aaa0ac2f`): sin hallazgos.
+
+  No se revisaron los commits de documentación generada: son casos, tablas y logs en Markdown.
 
 ## Preguntas pendientes
 
@@ -49,4 +73,4 @@ Objetivo: implementar la Fase 4 de `docs/4-implementacion/plan-de-pruebas.md` (�
 - **P2**: el supervisor recibe 403 en `/predictivo/tablero` (`predictivo.consultar` lo tienen solo el Administrador y el Gerente). E2E-06 verifica el recálculo en el Gantt de Producción. ¿El supervisor también debería ver el tablero predictivo?
 - **P3**: DEF-19 (los parámetros numéricos sin regla propia se rechazan) quedó fijado como falla esperada. ¿Se corrige ahora, en un PR aparte, o se deja para después de la entrega?
 - **P4**: cada revisión de gga que no está en caché daña el índice de git (L8). ¿Lo revisás en la configuración de gga/opencode (por ejemplo, que opencode no herede `GIT_INDEX_FILE`), o seguimos recuperando el índice después de cada commit?
-- **P5**: la revisión nativa (receipt-driven development) de toda la rama no entra en el presupuesto de contexto del revisor (`lens_context_budget_exceeded`). Se hizo una revisión acotada al commit del job de CI (`e4f58d6`): aprobada (L12). Queda pendiente revisar el resto de la rama en candidatos más chicos, si querés.
+- **P5**: la revisión nativa (receipt-driven development) de toda la rama no entra en el presupuesto de contexto del revisor (`lens_context_budget_exceeded`). Se hizo una revisión acotada al commit del job de CI (`e4f58d6`): aprobada (L12). El resto del código se revisó por tramos (L13).

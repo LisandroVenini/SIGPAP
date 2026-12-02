@@ -15,6 +15,16 @@ test.use({ storageState: sessionStateFile('supervisor') });
 
 const CANTIDAD = 50;
 
+/**
+ * Parses a number as the screens show it: plain ("2229.00") or with es-AR
+ * formatting ("2.229,00"), where "." separates thousands only if "," is the decimal mark.
+ */
+function numeroAR(texto: string | null): number {
+    const limpio = (texto ?? '').trim();
+
+    return Number(limpio.includes(',') ? limpio.replace(/\./g, '').replace(',', '.') : limpio);
+}
+
 test.beforeAll(() => {
     test.setTimeout(900_000);
     prepararEscenario('cuello-de-botella');
@@ -27,7 +37,7 @@ async function desgasteDe(page: Page, maquinaria: string): Promise<number> {
     const fila = page.getByRole('row').filter({ hasText: maquinaria }).first();
     await expect(fila).toBeVisible();
 
-    return Number(((await fila.getByRole('cell').nth(3).textContent()) ?? '').trim());
+    return numeroAR(await fila.getByRole('cell').nth(3).textContent());
 }
 
 test('el parte diario suma al avance de la etapa y al desgaste de la maquinaria', async ({
@@ -38,12 +48,8 @@ test('el parte diario suma al avance de la etapa y al desgaste de la maquinaria'
     // Arrange
     await page.goto('/produccion/partes-diarios');
     const primeraFila = page.locator('[data-testid="etapas-table"] tbody tr').first();
-    const producidaAntes = Number(
-        ((await primeraFila.getByRole('cell').nth(2).textContent()) ?? '').trim(),
-    );
-    const faltanteAntes = Number(
-        ((await primeraFila.getByRole('cell').nth(3).textContent()) ?? '').trim(),
-    );
+    const producidaAntes = numeroAR(await primeraFila.getByRole('cell').nth(2).textContent());
+    const faltanteAntes = numeroAR(await primeraFila.getByRole('cell').nth(3).textContent());
     const maquinaria = (
         (await page.locator('#maquinaria_id option:checked').textContent()) ?? ''
     ).trim();
@@ -63,7 +69,11 @@ test('el parte diario suma al avance de la etapa y al desgaste de la maquinaria'
     });
     await expect(tablaHoy).toContainText(maquinaria);
     const fila = page.locator('[data-testid="etapas-table"] tbody tr').first();
-    await expect(fila.getByRole('cell').nth(2)).toHaveText(String(producidaAntes + CANTIDAD));
-    await expect(fila.getByRole('cell').nth(3)).toHaveText(String(faltanteAntes - CANTIDAD));
+    await expect
+        .poll(async () => numeroAR(await fila.getByRole('cell').nth(2).textContent()))
+        .toBe(producidaAntes + CANTIDAD);
+    await expect
+        .poll(async () => numeroAR(await fila.getByRole('cell').nth(3).textContent()))
+        .toBe(faltanteAntes - CANTIDAD);
     expect(await desgasteDe(page, maquinaria)).toBe(desgasteAntes + CANTIDAD);
 });

@@ -28,8 +28,10 @@ export function laravelEnvironment(): Record<string, string> {
         APP_URL: BASE_URL,
         DB_CONNECTION: 'pgsql',
         DB_DATABASE: DATABASE,
-        SESSION_DRIVER: 'file',
-        CACHE_STORE: 'file',
+        // Sessions and cache live in the end-to-end database, so parallel runs and the
+        // developer's own environment never share them.
+        SESSION_DRIVER: 'database',
+        CACHE_STORE: 'database',
         QUEUE_CONNECTION: 'sync',
         MAIL_MAILER: 'log',
         BROADCAST_CONNECTION: 'log',

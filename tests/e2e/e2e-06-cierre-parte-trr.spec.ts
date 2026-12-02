@@ -28,8 +28,12 @@ async function barrasDelGantt(page: Page): Promise<string[]> {
     const barras = page.locator('[data-testid^="barra-orden-"]');
     await expect(barras.first()).toBeVisible();
 
+    // Titles read "stage · start → end · … · N% de avance"; drop the progress so only
+    // the projected schedule is compared.
     return barras.evaluateAll((elementos) =>
-        elementos.map((elemento) => elemento.getAttribute('title') ?? ''),
+        elementos.map((elemento) =>
+            (elemento.getAttribute('title') ?? '').replace(/ · \d+% de avance$/, ''),
+        ),
     );
 }
 
@@ -40,7 +44,6 @@ test('un parte flojo recalcula la proyección y el Gantt la muestra actualizada'
 
     // Arrange
     const barrasAntes = await barrasDelGantt(page);
-    await expect(page.getByTestId('banner-conflictos')).toHaveCount(0);
 
     await page.goto('/produccion/partes-diarios');
     const historial = page.locator('[data-testid="partes-historial-table"] tbody tr');
