@@ -24,7 +24,6 @@ function escenario(overrides: Partial<Escenario> = {}): Escenario {
         clave: 'cuello-de-botella',
         titulo: 'Cuello de botella predictivo',
         descripcion: 'El sistema avisa antes de que se incumpla la entrega.',
-        guion: ['Mostrar la orden en verde', 'Registrar el parte flojo'],
         enlaces: [{ etiqueta: 'Ver el tablero', url: '/predictivo/tablero' }],
         acciones: [{ clave: 'parte-flojo', etiqueta: 'Registrar parte flojo', ejecutada: false }],
         estado: 'sin_preparar',
@@ -38,13 +37,13 @@ describe('Panel de demostración', () => {
         hoisted.post.mockReset();
     });
 
-    it('lists every scenario with its script and links', () => {
+    it('lists every scenario with its links and no presenter script', () => {
         const wrapper = mount(Demo, { props: { escenarios: [escenario()] } });
 
         const tarjeta = wrapper.get('[data-testid="escenario"]');
 
         expect(tarjeta.text()).toContain('Cuello de botella predictivo');
-        expect(tarjeta.text()).toContain('Registrar el parte flojo');
+        expect(tarjeta.find('ol').exists()).toBe(false);
         expect(tarjeta.get('[data-testid="enlace-escenario"]').attributes('href')).toBe(
             '/predictivo/tablero',
         );

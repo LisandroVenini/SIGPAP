@@ -9,7 +9,6 @@ interface Escenario {
     clave: string;
     titulo: string;
     descripcion: string;
-    guion: string[];
     enlaces: { etiqueta: string; url: string }[];
     acciones: { clave: string; etiqueta: string; ejecutada: boolean }[];
     estado: EstadoDelEscenario;
@@ -136,10 +135,6 @@ function reiniciar(): void {
                             {{ etiquetasDeEstado[escenario.estado] }}
                         </span>
                     </div>
-
-                    <ol class="list-decimal space-y-1 pl-5 text-sm text-ink">
-                        <li v-for="paso in escenario.guion" :key="paso">{{ paso }}</li>
-                    </ol>
 
                     <p
                         v-if="escenario.mensaje"

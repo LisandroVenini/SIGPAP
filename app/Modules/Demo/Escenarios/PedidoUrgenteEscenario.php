@@ -44,17 +44,6 @@ class PedidoUrgenteEscenario implements EscenarioDeDemo
         return 'Una cola cargada con poca holgura: el simulador muestra a quién atrasa un pedido urgente y qué conviene hacer.';
     }
 
-    public function guion(): array
-    {
-        return [
-            'Mostrar el cronograma: tres órdenes en fila, todas llegan a tiempo con un día de margen.',
-            'Pedir los valores del pedido de ejemplo con el botón del panel.',
-            'Abrir el simulador y tipear el pedido urgente en vivo (producto, cantidad y fecha).',
-            'Leer el efecto dominó: qué órdenes se atrasan y cuántos días.',
-            'Leer el veredicto y probar la posición sugerida.',
-        ];
-    }
-
     public function enlaces(): array
     {
         return [

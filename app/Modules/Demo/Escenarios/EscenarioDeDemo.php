@@ -22,13 +22,6 @@ interface EscenarioDeDemo
     public function descripcion(): string;
 
     /**
-     * Talking points in presentation order.
-     *
-     * @return array<int, string>
-     */
-    public function guion(): array;
-
-    /**
      * Screens worth opening next.
      *
      * @return array<int, array{etiqueta: string, url: string}>

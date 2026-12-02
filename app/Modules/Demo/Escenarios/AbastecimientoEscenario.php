@@ -42,17 +42,6 @@ class AbastecimientoEscenario implements EscenarioDeDemo
         return 'Un pedido grande compromete casi toda la lenga: el sistema anticipa el quiebre, avisa y lanza la licitación a los mejores proveedores.';
     }
 
-    public function guion(): array
-    {
-        return [
-            'Mostrar el inventario: la lenga tiene stock de sobra y no hay alertas.',
-            'Hacer entrar el pedido grande de mesas: se reservan 900 m² de lenga.',
-            'Abrir las alertas: "Quiebre de stock" con la fecha límite para pedir.',
-            'Abrir Solicitudes de cotización: la licitación salió sola a los tres proveedores de mejor desempeño.',
-            'Simular las respuestas de los proveedores y abrir el informe multicriterio para comparar.',
-        ];
-    }
-
     public function enlaces(): array
     {
         return [
