@@ -18,6 +18,7 @@ class GestionPlanesDeMantenimientoService
         private readonly AuditoriaService $auditoria,
         private readonly PlanesDeMantenimientoQuery $query,
         private readonly UsuariosService $usuarios,
+        private readonly DesgasteDeMaquinaria $desgaste = new DesgasteDeMaquinaria,
     ) {}
 
     public function puedeGestionar(Usuario $actor): bool
@@ -136,7 +137,7 @@ class GestionPlanesDeMantenimientoService
 
     private function validarUmbral(float $umbralUso): void
     {
-        if ($umbralUso <= 0) {
+        if (! $this->desgaste->umbralValido($umbralUso)) {
             throw ValidationException::withMessages([
                 'umbral_uso' => 'El umbral de uso debe ser mayor a 0.',
             ]);

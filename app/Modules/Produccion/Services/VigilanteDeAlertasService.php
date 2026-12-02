@@ -14,6 +14,7 @@ class VigilanteDeAlertasService
     public function __construct(
         private readonly AlertaService $alertas,
         private readonly GestionArticulosService $articulos,
+        private readonly DesgasteDeMaquinaria $desgaste = new DesgasteDeMaquinaria,
     ) {}
 
     public function evaluar(): int
@@ -87,7 +88,7 @@ class VigilanteDeAlertasService
             ->each(function (Maquinaria $maquinaria) use (&$contextos): void {
                 $plan = $maquinaria->planesDeMantenimiento->first();
 
-                if ($plan === null || (float) $maquinaria->desgaste_acumulado < (float) $plan->umbral_uso) {
+                if ($plan === null || ! $this->desgaste->alcanzaUmbral((float) $maquinaria->desgaste_acumulado, (float) $plan->umbral_uso)) {
                     return;
                 }
 
