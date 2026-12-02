@@ -1088,13 +1088,14 @@ describe('Produccion OrdenesDeProduccion page', () => {
 
     it('opens the posponer drawer and posts the payload', async () => {
         // Arrange
+        const nuevaFecha = sumarDias(hoyISO(), 7);
         const wrapper = mount(Ordenes, { props, attachTo: document.body });
 
         // Act
         await ejecutarAccionDeOrden(wrapper, 'Posponer');
 
         const form = wrapper.find('[data-testid="posponer-orden-form"]');
-        await form.find('#fecha_prevista_inicio').setValue('2026-12-01');
+        await form.find('#fecha_prevista_inicio').setValue(nuevaFecha);
         const checkbox = form.find('input[type="checkbox"]');
         await checkbox.setValue(true);
         await form.find('#motivo_posponer').setValue('Falta personal');
@@ -1108,7 +1109,7 @@ describe('Produccion OrdenesDeProduccion page', () => {
         );
 
         const payload = hoisted.post.mock.calls[0][2];
-        expect(payload.fecha_prevista_inicio).toBe('2026-12-01');
+        expect(payload.fecha_prevista_inicio).toBe(nuevaFecha);
         expect(payload.liberar_reservas).toBe(true);
         expect(payload.motivo).toBe('Falta personal');
     });
