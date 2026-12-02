@@ -481,12 +481,13 @@ class OrdenDeProduccionControllerTest extends TestCase
         $orden = OrdenDeProduccion::factory()->create([
             'estado' => EstadoOrdenProduccion::EnCurso->value,
         ]);
+        $nuevaFecha = today()->addDays(7)->toDateString();
 
         // Act
         $response = $this->actingAs($usuario)
             ->from('/produccion/ordenes-de-produccion')
             ->post("/produccion/ordenes-de-produccion/{$orden->id}/posponer", [
-                'fecha_prevista_inicio' => '2026-12-01',
+                'fecha_prevista_inicio' => $nuevaFecha,
                 'liberar_reservas' => true,
                 'motivo' => 'Falta personal',
             ]);
@@ -497,7 +498,7 @@ class OrdenDeProduccionControllerTest extends TestCase
         $this->assertDatabaseHas('ordenes_de_produccion', [
             'id' => $orden->id,
             'estado' => EstadoOrdenProduccion::Pospuesta->value,
-            'fecha_prevista_inicio' => '2026-12-01',
+            'fecha_prevista_inicio' => $nuevaFecha,
         ]);
     }
 
