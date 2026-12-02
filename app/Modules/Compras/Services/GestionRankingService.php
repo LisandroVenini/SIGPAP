@@ -39,6 +39,7 @@ class GestionRankingService
         private readonly ParametroGlobalService $parametros,
         private readonly RankingProveedoresQuery $ranking,
         private readonly UsuariosService $usuarios,
+        private readonly CalculadoraDePuntajeDeProveedor $calculadora = new CalculadoraDePuntajeDeProveedor,
     ) {}
 
     public function puedeVer(Usuario $actor): bool
@@ -149,48 +150,25 @@ class GestionRankingService
     private function resumen(Collection $desempenos, array $pesos): array
     {
         $conteos = ['perfecta' => 0, 'retraso' => 0, 'faltante' => 0, 'rotura' => 0];
-        $pesoAcumulado = 0.0;
+        $categorias = [];
 
         foreach ($desempenos as $desempeno) {
-            $categoria = $this->categoriaDeEntrega(
+            $categoria = $this->calculadora->categoriaDeEntrega(
                 $desempeno->ordenDeCompra?->incidencias->pluck('tipo')->all() ?? [],
             );
 
             $conteos[$categoria]++;
-            $pesoAcumulado += $pesos[$categoria];
+            $categorias[] = $categoria;
         }
 
-        $cantidad = $desempenos->count();
-
         return [
-            'entregas' => $cantidad,
+            'entregas' => $desempenos->count(),
             'perfectas' => $conteos['perfecta'],
             'retrasos' => $conteos['retraso'],
             'faltantes' => $conteos['faltante'],
             'roturas' => $conteos['rotura'],
-            'puntaje' => round(($pesoAcumulado / $cantidad) * 100, 2),
+            'puntaje' => $this->calculadora->puntaje($categorias, $pesos),
         ];
-    }
-
-    /**
-     * The worst incident of the order determines the weight of the delivery.
-     *
-     * @param  array<int, string>  $tipos
-     */
-    private function categoriaDeEntrega(array $tipos): string
-    {
-        $tipos = array_map(
-            fn (string $tipo): string => strtolower(trim($tipo)),
-            $tipos,
-        );
-
-        foreach (['rotura', 'faltante', 'retraso'] as $categoria) {
-            if (in_array($categoria, $tipos, true)) {
-                return $categoria;
-            }
-        }
-
-        return 'perfecta';
     }
 
     /**
