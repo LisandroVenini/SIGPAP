@@ -43,3 +43,4 @@ __pycache__/
 .pytest_cache/
 /coverage
 /ml-engine/.coverage
+/tests/e2e/.auth
