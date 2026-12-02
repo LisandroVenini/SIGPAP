@@ -42,7 +42,7 @@ jobs:
               with:
                   php-version: '8.3'
                   extensions: pdo_pgsql
-                  coverage: none
+                  coverage: pcov
 
             - name: Install Composer dependencies
               run: composer install --prefer-dist --no-interaction --no-progress
@@ -55,8 +55,8 @@ jobs:
             - name: Run Pint
               run: ./vendor/bin/pint --test
 
-            - name: Run PHPUnit
-              run: php artisan test
+            - name: Run PHPUnit with coverage
+              run: composer test:coverage
 
             - name: Setup Node
               uses: actions/setup-node@v4
@@ -73,8 +73,73 @@ jobs:
             - name: Lint JavaScript / Vue
               run: npm run lint:js
 
-            - name: Run Vitest
-              run: npm run test:js
+            - name: Run Vitest with coverage
+              run: npm run test:js:coverage
 
             - name: Build assets
               run: npm run build
+
+            - name: Publish coverage summary
+              if: always()
+              run: |
+                  {
+                      echo '## Coverage — PHP (PHPUnit)'
+                      echo '```'
+                      sed -n '/Summary:/,/Lines:/p' coverage/php/coverage.txt 2>/dev/null || echo 'No report'
+                      echo '```'
+                      echo '## Coverage — Vue (Vitest)'
+                      node -e "const t=require('./coverage/js/coverage-summary.json').total; for (const k of ['lines','statements','branches','functions']) console.log('- ' + k + ': ' + t[k].pct + '%')" 2>/dev/null || echo 'No report'
+                  } >> "$GITHUB_STEP_SUMMARY"
+
+            - name: Upload coverage and test reports
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: reports-laravel-vue
+                  path: coverage/
+                  if-no-files-found: warn
+
+    ml-engine:
+        runs-on: ubuntu-latest
+
+        defaults:
+            run:
+                working-directory: ml-engine
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Setup Python
+              uses: actions/setup-python@v5
+              with:
+                  python-version: '3.12'
+                  cache: pip
+                  cache-dependency-path: ml-engine/requirements.txt
+
+            - name: Install Python dependencies
+              run: pip install -r requirements.txt
+
+            - name: Run pytest with coverage
+              run: >-
+                  python -m pytest --cov
+                  --cov-report=term
+                  --cov-report=xml:../coverage/ml/coverage.xml
+                  --cov-report=html:../coverage/ml/html
+                  --junitxml=../coverage/junit/ml.xml
+
+            - name: Publish coverage summary
+              if: always()
+              run: |
+                  {
+                      echo '## Coverage — ML engine (pytest)'
+                      echo "- lines: $(python -m coverage report --format=total 2>/dev/null || echo 'n/a')%"
+                  } >> "$GITHUB_STEP_SUMMARY"
+
+            - name: Upload coverage and test reports
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: reports-ml-engine
+                  path: coverage/
+                  if-no-files-found: warn

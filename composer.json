@@ -53,6 +53,11 @@
             "@php artisan config:clear --ansi",
             "@php artisan test"
         ],
+        "test:coverage": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php artisan config:clear --ansi",
+            "@php vendor/bin/phpunit --colors=never --coverage-text=coverage/php/coverage.txt --coverage-clover=coverage/php/clover.xml --coverage-html=coverage/php/html --log-junit=coverage/junit/php.xml"
+        ],
         "lint": "pint --test",
         "lint:fix": "pint",
         "post-autoload-dump": [

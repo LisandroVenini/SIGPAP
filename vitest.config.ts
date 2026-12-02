@@ -15,5 +15,12 @@ export default defineConfig({
     test: {
         environment: 'jsdom',
         include: ['resources/js/**/*.test.ts'],
+        coverage: {
+            provider: 'v8',
+            include: ['resources/js/**/*.{ts,vue}'],
+            exclude: ['resources/js/**/*.test.ts', 'resources/js/**/*.d.ts'],
+            reportsDirectory: 'coverage/js',
+            reporter: ['text-summary', 'html', 'json-summary', 'clover'],
+        },
     },
 });
