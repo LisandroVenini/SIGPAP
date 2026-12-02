@@ -8,6 +8,7 @@ use App\Modules\Produccion\Models\ControlDeCalidad;
 use App\Modules\Produccion\Models\OrdenDeProduccion;
 use App\Modules\Produccion\Models\ParteDiario;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class HistorialProduccionSeederTest extends TestCase
@@ -35,6 +36,25 @@ class HistorialProduccionSeederTest extends TestCase
         $this->seed(HistorialProduccionSeeder::class);
         $ordenes = OrdenDeProduccion::count();
         $partes = ParteDiario::count();
+
+        // Act
+        $this->seed(HistorialProduccionSeeder::class);
+
+        // Assert
+        $this->assertSame($ordenes, OrdenDeProduccion::count());
+        $this->assertSame($partes, ParteDiario::count());
+    }
+
+    public function test_running_it_twice_does_not_duplicate_the_history_when_the_product_rows_come_back_in_another_order(): void
+    {
+        // Arrange
+        $this->seed(HistorialProduccionSeeder::class);
+        $ordenes = OrdenDeProduccion::count();
+        $partes = ParteDiario::count();
+        // Updating a row makes PostgreSQL store its new version at the end of the
+        // heap, so an unordered read returns PT-001 last (PT-002, PT-003, PT-004,
+        // PT-001), as happens when earlier tests in the process leave dead tuples.
+        DB::table('articulos')->where('codigo_sku', 'PT-001')->update(['updated_at' => now()]);
 
         // Act
         $this->seed(HistorialProduccionSeeder::class);
