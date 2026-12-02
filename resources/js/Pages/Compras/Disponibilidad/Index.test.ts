@@ -71,6 +71,7 @@ describe('Disponibilidad de proveedores', () => {
                         fecha_requerida: '2026-12-01',
                         estado: 'Respondida',
                         respondida: true,
+                        evaluacion_pendiente: false,
                         recomendacion: {
                             escenario: 'Variación Fuerte',
                             motivos: ['precio_sobre_umbral'],
@@ -89,6 +90,34 @@ describe('Disponibilidad de proveedores', () => {
 
         expect(wrapper.get('[data-testid="fila-solicitud"]').text()).toContain('Variación Fuerte');
         expect(wrapper.text()).toContain('el precio supera el umbral esperado');
+    });
+
+    it('shows a pending evaluation when the engine could not evaluate the answer', () => {
+        const wrapper = mount(Disponibilidad, {
+            props: {
+                ...baseProps,
+                solicitudes: [
+                    {
+                        id: 1,
+                        articulo: 'Tabla de pino',
+                        proveedor: 'Aceros del Sur',
+                        cantidad_solicitada: 50,
+                        fecha: '2026-11-24',
+                        fecha_requerida: '2026-12-01',
+                        estado: 'Enviada',
+                        respondida: true,
+                        recomendacion: null,
+                        evaluacion_pendiente: true,
+                    },
+                ],
+            },
+        });
+
+        const fila = wrapper.get('[data-testid="fila-solicitud"]');
+        expect(fila.get('[data-testid="evaluacion-pendiente"]').text()).toBe(
+            'Evaluación pendiente',
+        );
+        expect(fila.text()).not.toContain('Sin respuesta');
     });
 
     it('says when there are no requests', () => {

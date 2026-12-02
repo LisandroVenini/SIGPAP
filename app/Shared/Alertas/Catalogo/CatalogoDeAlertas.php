@@ -275,6 +275,18 @@ final class CatalogoDeAlertas
                 'Motivos: {{motivos}} · Precio: {{precio_anterior}} → {{precio_actual}}',
             ),
             new TipoDeAlerta(
+                'evaluacion_disponibilidad_fallida',
+                'Evaluación de disponibilidad pendiente',
+                'El motor predictivo no pudo evaluar la respuesta de un proveedor; la respuesta quedó guardada y se reintenta automáticamente.',
+                ModuloDeAlerta::Compras,
+                OrigenAlerta::Evento,
+                SeveridadAlerta::Atencion,
+                [Rol::EncargadoCompras, Rol::Administrador],
+                [],
+                ['articulo', 'proveedor', 'motivo'],
+                'Proveedor: {{proveedor}} · Motivo: {{motivo}}',
+            ),
+            new TipoDeAlerta(
                 'reentrenamiento_fallido',
                 'Reentrenamiento del modelo fallido',
                 'El componente predictivo no respondió durante el reentrenamiento.',

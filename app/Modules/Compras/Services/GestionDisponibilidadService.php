@@ -11,6 +11,7 @@ use App\Modules\Compras\Models\SolicitudDeDisponibilidad;
 use App\Modules\Compras\Queries\PreciosDeReferenciaQuery;
 use App\Modules\Inventario\Services\ConsultaInventarioService;
 use App\Modules\Inventario\Services\GestionArticulosService;
+use App\Modules\Predictivo\Services\MLEngineException;
 use App\Modules\Predictivo\Services\ResolverDisponibilidadService;
 use App\Modules\Usuarios\Models\Usuario;
 use App\Modules\Usuarios\Services\ParametroGlobalService;
@@ -32,6 +33,10 @@ use Illuminate\Validation\ValidationException;
  */
 class GestionDisponibilidadService
 {
+    private const ALERTA_EVALUACION_FALLIDA = 'evaluacion_disponibilidad_fallida';
+
+    private const CODIGO_TIMEOUT = 'timeout';
+
     public function __construct(
         private readonly AuditoriaService $auditoria,
         private readonly UsuariosService $usuarios,
@@ -70,9 +75,13 @@ class GestionDisponibilidadService
     }
 
     /**
-     * Register the supplier answer and evaluate it in one transaction.
+     * Register the supplier answer, then evaluate it.
      *
-     * @return array<string, mixed>
+     * The answer is persisted first and survives an engine failure: the
+     * request stays pending, a technical alert is raised and the scheduled
+     * re-evaluation (`reevaluarPendientes`) resolves it later.
+     *
+     * @return array<string, mixed>|null the resolution, or null when it is pending or was already resolved
      */
     public function responder(
         string $token,
@@ -80,21 +89,59 @@ class GestionDisponibilidadService
         float $precioUnitario,
         string $fechaPrometida,
         ?string $direccionIp = null,
-    ): array {
-        return DB::transaction(function () use ($token, $cantidadDisponible, $precioUnitario, $fechaPrometida, $direccionIp): array {
-            $cotizacion = $this->registrarRespuesta(
-                $token,
-                $cantidadDisponible,
-                $precioUnitario,
-                $fechaPrometida,
-                $direccionIp,
-            );
+    ): ?array {
+        $cotizacion = $this->registrarRespuesta(
+            $token,
+            $cantidadDisponible,
+            $precioUnitario,
+            $fechaPrometida,
+            $direccionIp,
+        );
 
-            $solicitud = SolicitudDeDisponibilidad::query()
-                ->findOrFail($cotizacion->solicitud_de_disponibilidad_id);
+        $solicitud = SolicitudDeDisponibilidad::query()
+            ->findOrFail($cotizacion->solicitud_de_disponibilidad_id);
 
-            return $this->resolver($solicitud, null, $direccionIp);
-        });
+        try {
+            return $this->resolverEnTransaccion($solicitud, $direccionIp);
+        } catch (MLEngineException $error) {
+            $this->registrarEvaluacionFallida($solicitud, $error);
+
+            return null;
+        }
+    }
+
+    /**
+     * Retry the evaluation of every answered request still pending.
+     *
+     * A timeout means the engine is unavailable, so the batch stops and the
+     * next scheduled run retries; any other engine error only skips that request.
+     *
+     * @return int number of requests resolved
+     */
+    public function reevaluarPendientes(): int
+    {
+        $resueltas = 0;
+
+        $pendientes = SolicitudDeDisponibilidad::query()
+            ->pendientesDeEvaluacion()
+            ->orderBy('id')
+            ->get();
+
+        foreach ($pendientes as $solicitud) {
+            try {
+                if ($this->resolverEnTransaccion($solicitud, null) !== null) {
+                    $resueltas++;
+                }
+            } catch (MLEngineException $error) {
+                $this->registrarEvaluacionFallida($solicitud, $error);
+
+                if ($error->codigo === self::CODIGO_TIMEOUT) {
+                    break;
+                }
+            }
+        }
+
+        return $resueltas;
     }
 
     public function crear(
@@ -273,8 +320,10 @@ class GestionDisponibilidadService
                 'fecha_prometida' => $resultado['fecha_prometida'],
                 'fecha_requerida' => $solicitud->fecha_requerida?->toDateString() ?? '—',
                 'articulo_id' => (int) $solicitud->articulo_id,
-            ], 'disponibilidad:'.$solicitud->id);
+            ], $this->referenciaDeAlerta($solicitud));
         }
+
+        $this->alertas->resolverPorTipo(self::ALERTA_EVALUACION_FALLIDA, $this->referenciaDeAlerta($solicitud));
 
         return [...$resultado, 'proveedor_sugerido' => $proveedorSugerido];
     }
@@ -425,8 +474,29 @@ class GestionDisponibilidadService
             $solicitudes->pluck('articulo_id')->unique()->values()->all(),
         );
 
+        // After a timeout the engine is considered unavailable for the rest of the listing.
+        $motorDisponible = true;
+
         return $solicitudes
-            ->map(function (SolicitudDeDisponibilidad $solicitud) use ($resumenes): array {
+            ->map(function (SolicitudDeDisponibilidad $solicitud) use ($resumenes, &$motorDisponible): array {
+                $recomendacion = null;
+                $evaluacionPendiente = false;
+
+                if ($solicitud->respondida) {
+                    try {
+                        $recomendacion = $motorDisponible ? $this->recomendar($solicitud) : null;
+                        $evaluacionPendiente = ! $motorDisponible;
+                    } catch (MLEngineException $error) {
+                        Log::warning('No se pudo evaluar la respuesta de disponibilidad para el listado.', [
+                            'solicitud_de_disponibilidad_id' => $solicitud->id,
+                            'codigo' => $error->codigo,
+                        ]);
+
+                        $evaluacionPendiente = true;
+                        $motorDisponible = $error->codigo !== self::CODIGO_TIMEOUT;
+                    }
+                }
+
                 return [
                     'id' => (int) $solicitud->id,
                     'articulo_id' => (int) $solicitud->articulo_id,
@@ -438,7 +508,8 @@ class GestionDisponibilidadService
                     'fecha_requerida' => $solicitud->fecha_requerida?->toDateString(),
                     'estado' => (string) $solicitud->estado,
                     'respondida' => (bool) $solicitud->respondida,
-                    'recomendacion' => $solicitud->respondida ? $this->recomendar($solicitud) : null,
+                    'recomendacion' => $recomendacion,
+                    'evaluacion_pendiente' => $evaluacionPendiente,
                 ];
             })
             ->values()
@@ -465,6 +536,55 @@ class GestionDisponibilidadService
             SolicitudDeDisponibilidad::class,
             $solicitud->id,
         );
+    }
+
+    /**
+     * Resolve a pending request under a row lock, so the scheduled retry and
+     * the portal answer never resolve the same request twice.
+     *
+     * @return array<string, mixed>|null null when the request is no longer pending
+     */
+    private function resolverEnTransaccion(SolicitudDeDisponibilidad $solicitud, ?string $direccionIp): ?array
+    {
+        return DB::transaction(function () use ($solicitud, $direccionIp): ?array {
+            $bloqueada = SolicitudDeDisponibilidad::query()
+                ->lockForUpdate()
+                ->find($solicitud->id);
+
+            if ($bloqueada === null || $bloqueada->estado !== EstadoSolicitudDeDisponibilidad::Enviada->value) {
+                return null;
+            }
+
+            return $this->resolver($bloqueada, null, $direccionIp);
+        });
+    }
+
+    /**
+     * Leave the answer pending and tell Compras the engine could not evaluate it.
+     */
+    private function registrarEvaluacionFallida(SolicitudDeDisponibilidad $solicitud, MLEngineException $error): void
+    {
+        Log::error('No se pudo evaluar la respuesta de disponibilidad.', [
+            'solicitud_de_disponibilidad_id' => $solicitud->id,
+            'codigo' => $error->codigo,
+            'error' => $error->getMessage(),
+        ]);
+
+        $solicitud->loadMissing('proveedor');
+        $resumen = $this->articulos->resumenesDeArticulos([$solicitud->articulo_id])[$solicitud->articulo_id] ?? null;
+
+        $this->alertas->emitirPorTipo(self::ALERTA_EVALUACION_FALLIDA, [
+            'articulo' => $resumen['descripcion'] ?? 'Artículo #'.$solicitud->articulo_id,
+            'proveedor' => (string) $solicitud->proveedor->razon_social,
+            // The raw engine output stays in the log; the alert only carries the error code.
+            'motivo' => 'el motor predictivo no respondió ('.($error->codigo ?? 'error_desconocido').')',
+            'articulo_id' => (int) $solicitud->articulo_id,
+        ], $this->referenciaDeAlerta($solicitud));
+    }
+
+    private function referenciaDeAlerta(SolicitudDeDisponibilidad $solicitud): string
+    {
+        return 'disponibilidad:'.$solicitud->id;
     }
 
     private function enviarInvitacion(SolicitudDeDisponibilidad $solicitud, string $token): void
