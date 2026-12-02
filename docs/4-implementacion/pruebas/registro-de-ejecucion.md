@@ -5,7 +5,7 @@
 
 ## Ejecuciones de aceptación y E2E — Alfa
 
-Alfa ejecutada por el equipo de desarrollo el 2026-12-02 en el entorno de pruebas local. Playwright corrió sobre el commit `7c113eb`; PHPUnit, Vitest y pytest sobre `2d43e59`. El código de la aplicación es el mismo en los dos: entre ellos solo cambiaron tests E2E y documentación.
+Alfa ejecutada por el equipo de desarrollo el 2026-12-02 en el entorno de pruebas local. Playwright corrió sobre el commit `8c54372`; PHPUnit, Vitest y pytest sobre `2d43e59`. El código de la aplicación es el mismo en los dos: entre ellos solo cambiaron tests E2E y documentación.
 - PostgreSQL `sigpap_test` para PHPUnit.
 - `sigpap_e2e` para Playwright, con el servidor de PHP y Chromium headless.
 
@@ -217,7 +217,7 @@ Pendiente. Depende del cliente. Protocolo, casos y acta (sin firmar) en `protoco
 | 2026-12-02 | `2d43e59` | local | PHPUnit | 1278 | 0 | 0 | 0 |
 | 2026-12-02 | `2d43e59` | local | Vitest | 342 | 0 | 0 | 0 |
 | 2026-12-02 | `2d43e59` | local | pytest | 68 | 0 | 0 | 0 |
-| 2026-12-02 | `7c113eb` | local | Playwright | 22 | 0 | 0 | 0 |
+| 2026-12-02 | `8c54372` | local | Playwright | 22 | 0 | 0 | 0 |
 
 El CI (GitHub Actions) de esta rama **no se verificó** desde este entorno: no se hizo push. Los jobs `quality`, `ml-engine` y `e2e` corren al abrir el PR.
 

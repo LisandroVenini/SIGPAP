@@ -23,7 +23,7 @@ Objetivo: implementar la Fase 4 de `docs/4-implementacion/plan-de-pruebas.md` (�
 | T4 | S3 | delegado (W-Abast, base `sigpap_e2e_w2`) | hecho | E2E-04, E2E-05 (`3b2063a`); corrida aislada 7/7, exit 0 |
 | T5 | S3 | delegado (W-Ger, base `sigpap_e2e_w3`) | hecho | E2E-07, E2E-08 (`34db41b`); corrida 11/11, exit 0 |
 | T6 | S4, S5 | inline | hecho | job `e2e` en `.github/workflows/ci.yml` (`e4f58d6`); **no verificado en GitHub Actions** (sin push) |
-| T7 | S3, S7 | inline | hecho | corrida completa desde cero en `sigpap_e2e`, commit `7c113eb`: 22 passed (19,7 min), exit 0 |
+| T7 | S3, S7 | inline | hecho | corrida completa desde cero en `sigpap_e2e`, commit `8c54372` (código final, tras las revisiones): 22 passed (20,0 min), exit 0 |
 
 ## Log
 
@@ -66,6 +66,7 @@ Objetivo: implementar la Fase 4 de `docs/4-implementacion/plan-de-pruebas.md` (�
   - **C** (`00d1db5`, `review-909e4d61aaa0ac2f`): sin hallazgos.
 
   No se revisaron los commits de documentación generada: son casos, tablas y logs en Markdown.
+- **L14**: tramo D (`955001f`, correcciones de la revisión, lineage `review-5c9bcd47b3cce010`): aprobado y reconocido. Observación válida: `waitForLoadState('networkidle')` no espera los envíos XHR de Inertia. E2E-03 y E2E-05 ahora esperan la respuesta del `POST` (`8c54372`; 7/7, exit 0 en `sigpap_e2e_w1`). El parser de números de E2E-02 trata `.` como separador de miles solo si hay coma decimal: hoy las pantallas muestran `2229.00` o enteros.
 
 ## Preguntas pendientes
 

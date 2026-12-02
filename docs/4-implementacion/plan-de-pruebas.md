@@ -89,7 +89,7 @@ Las tres capas ya superan el 70% de líneas. La Fase 1 no apunta a subir ese nú
 | PHPUnit | 1.278 | en verde, líneas 96,26% | 0 |
 | Vitest | 342 | en verde, líneas 84,51% | 0 |
 | pytest | 68 | en verde, líneas 99% | 0 |
-| Playwright (E2E-01 a E2E-08) | 22 | en verde (incluye 5 de setup de sesión y la falla esperada de DEF-19) | 0 |
+| Playwright (E2E-01 a E2E-08, commit `8c54372`) | 22 | en verde (incluye 5 de setup de sesión y la falla esperada de DEF-19) | 0 |
 
 Aceptación (Alfa): 185 casos sobre los 91 CU.
 

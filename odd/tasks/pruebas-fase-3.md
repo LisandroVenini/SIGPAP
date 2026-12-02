@@ -17,7 +17,7 @@ Objetivo: implementar la Fase 3 de `docs/4-implementacion/plan-de-pruebas.md` (Â
 | T1 | S1 | inline (script) | hecho | 185 casos en `docs/4-implementacion/pruebas/casos/*.md` (91 de secuencia normal y 94 negativos), generados desde los CU |
 | T2 | S2 | delegado (4 exploradores, solo lectura) | hecho | mapeo caso â†’ tests: 118 completa, 40 parcial, 27 ninguna |
 | T3 | S4 | inline | hecho | `docs/4-implementacion/pruebas/protocolo-beta.md`, acta sin firmar |
-| T4 | S2, S3 | inline | hecho | PHPUnit 1.278, Vitest 342, pytest 68 (`2d43e59`) y Playwright 22 (`7c113eb`), todos con exit 0. Casos: 116 Pasa, 24 Pasa parcial, 1 Falla, 23 No conforme, 21 Pendiente manual |
+| T4 | S2, S3 | inline | hecho | PHPUnit 1.278, Vitest 342, pytest 68 (`2d43e59`) y Playwright 22 (`8c54372`), todos con exit 0. Casos: 116 Pasa, 24 Pasa parcial, 1 Falla, 23 No conforme, 21 Pendiente manual |
 | T5 | S3 | inline (Fase 5) | hecho | `registro-de-ejecucion.md` e `informe-de-pruebas.md` generados desde JUnit (Fase 5) |
 
 ## Log

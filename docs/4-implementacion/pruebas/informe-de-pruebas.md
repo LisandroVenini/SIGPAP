@@ -1,6 +1,6 @@
 # Informe de pruebas — SIGPAP
 
-> Plan de pruebas §8.4. Generado el 2026-12-02 desde los reportes JUnit y de cobertura (Playwright sobre `7c113eb`; PHPUnit, Vitest y pytest sobre `2d43e59`, con el mismo código de aplicación). No se cargó nada a mano.
+> Plan de pruebas §8.4. Generado el 2026-12-02 desde los reportes JUnit y de cobertura (Playwright sobre `8c54372`; PHPUnit, Vitest y pytest sobre `2d43e59`, con el mismo código de aplicación). No se cargó nada a mano.
 
 ## 1. Resumen de ejecución
 
