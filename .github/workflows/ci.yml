@@ -55,6 +55,18 @@ jobs:
             - name: Run Pint
               run: ./vendor/bin/pint --test
 
+            - name: Setup Python for the ML engine
+              uses: actions/setup-python@v5
+              with:
+                  python-version: '3.12'
+                  cache: pip
+                  cache-dependency-path: ml-engine/requirements.txt
+
+            - name: Create the ML engine virtualenv
+              run: |
+                  python -m venv ml-engine/.venv
+                  ml-engine/.venv/bin/pip install -r ml-engine/requirements.txt
+
             - name: Run PHPUnit with coverage
               run: composer test:coverage
 
