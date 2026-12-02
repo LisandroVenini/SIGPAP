@@ -42,6 +42,7 @@ interface Solicitud {
     estado: string;
     respondida: boolean;
     recomendacion: Recomendacion | null;
+    evaluacion_pendiente: boolean;
 }
 
 const props = defineProps<{
@@ -79,9 +80,8 @@ function claseEscenario(escenario: string): string {
 </script>
 
 <template>
-    <Head title="Disponibilidad de proveedores" />
-
     <AppLayout title="Disponibilidad de proveedores">
+        <Head title="Disponibilidad de proveedores" />
         <div class="space-y-6 p-6">
             <header>
                 <h1 class="text-2xl font-semibold text-pine">Disponibilidad de proveedores</h1>
@@ -252,6 +252,13 @@ function claseEscenario(escenario: string): string {
                                             }}
                                         </p>
                                     </template>
+                                    <span
+                                        v-else-if="solicitud.evaluacion_pendiente"
+                                        class="text-xs text-steel"
+                                        data-testid="evaluacion-pendiente"
+                                    >
+                                        Evaluación pendiente
+                                    </span>
                                     <span v-else class="text-xs text-steel">Sin respuesta</span>
                                 </td>
                             </tr>

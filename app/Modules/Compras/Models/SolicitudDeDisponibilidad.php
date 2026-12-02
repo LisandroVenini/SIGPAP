@@ -2,6 +2,8 @@
 
 namespace App\Modules\Compras\Models;
 
+use App\Modules\Compras\Enums\EstadoSolicitudDeDisponibilidad;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -36,6 +38,18 @@ class SolicitudDeDisponibilidad extends Model
             'fecha_requerida' => 'date',
             'cantidad_solicitada' => 'decimal:2',
         ];
+    }
+
+    /**
+     * Requests the supplier already answered but that are still waiting for their evaluation.
+     *
+     * @param  Builder<SolicitudDeDisponibilidad>  $query
+     */
+    public function scopePendientesDeEvaluacion(Builder $query): void
+    {
+        $query
+            ->where('estado', EstadoSolicitudDeDisponibilidad::Enviada->value)
+            ->whereHas('cotizaciones');
     }
 
     public function proveedor(): BelongsTo
