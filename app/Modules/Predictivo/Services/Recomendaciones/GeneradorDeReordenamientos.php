@@ -20,6 +20,7 @@ class GeneradorDeReordenamientos implements GeneradorDeRecomendaciones
         private readonly GestionCronogramaService $cronograma,
         private readonly FirmaDeCola $firma,
         private readonly ParametroGlobalService $parametros,
+        private readonly ReglasDeUrgencia $reglas = new ReglasDeUrgencia,
     ) {}
 
     public function tipo(): TipoRecomendacion
@@ -38,12 +39,10 @@ class GeneradorDeReordenamientos implements GeneradorDeRecomendaciones
         $firma = $this->firma->desde($this->cronograma->proyectar()['filas']);
         $tolerancia = $this->tolerancia();
 
-        return collect($recomendaciones)
-            ->filter(fn (array $recomendacion): bool => collect($recomendacion['perjudicadas'])
-                ->every(fn (array $otra): bool => $otra['dias_extra'] <= $tolerancia))
+        return collect($this->reglas->filtrarPorTolerancia($recomendaciones, $tolerancia))
             ->map(fn (array $recomendacion): array => [
                 'clave' => 'r1:orden:'.$recomendacion['orden_id'],
-                'urgencia' => $this->urgencia($recomendacion['dias_netos_recuperados']),
+                'urgencia' => $this->reglas->urgenciaDeReordenamiento($recomendacion['dias_netos_recuperados'])->value,
                 'titulo' => "Adelantar la orden #{$recomendacion['orden_id']} a la posición {$recomendacion['posicion_sugerida']}",
                 'mensaje' => $recomendacion['mensaje'],
                 'impacto_dias' => $recomendacion['dias_netos_recuperados'],
@@ -69,15 +68,6 @@ class GeneradorDeReordenamientos implements GeneradorDeRecomendaciones
             ])
             ->values()
             ->all();
-    }
-
-    private function urgencia(int $diasRecuperados): string
-    {
-        return match (true) {
-            $diasRecuperados >= 3 => 'alta',
-            $diasRecuperados === 2 => 'media',
-            default => 'baja',
-        };
     }
 
     private function tolerancia(): int
