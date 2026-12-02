@@ -18,9 +18,9 @@ Cada celda nombra la operación que cruza la frontera. Fila = consumidor, column
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **Producción** | — | `reservar`, `liberarReserva`, `consumir`, `verificarDisponibilidad` | — | `recalcularTiempoProduccion` | — | `registrarEvento` | `autorizar`, `parametro` |
 | **Inventario** | — | — | — | `evaluarRiesgoSuministro` | — | `registrarEvento` | `autorizar`, `parametro` |
-| **Compras** | — | `registrarIngreso` | — | `resolverDisponibilidad`, `evaluarRiesgoProveedor` | — | `registrarEvento` | `autorizar`, `parametro` |
+| **Compras** | — | `registrarIngreso` | — | `resolverDisponibilidad` | — | `registrarEvento` | `autorizar`, `parametro` |
 | **Predictivo** | `datosDeProduccion` | `datosDeInventario` | `datosDeProveedores` | — | — | `registrarEvento` | `autorizar`, `parametro` |
-| **Reportes** | `datosDeProduccion` | `datosDeInventario` | `datosDeCompras` | `predicciones` | — | — | `autorizar` |
+| **Reportes** | `datosDeProduccion` | `datosDeInventario` | — | — | — | — | `autorizar` |
 | **Auditoría** | — | — | — | — | — | — | — |
 | **Usuarios** | — | — | — | — | — | — | — |
 
@@ -92,7 +92,6 @@ Cada celda nombra la operación que cruza la frontera. Fila = consumidor, column
 | Operación | Datos de entrada | Resultado |
 | --- | --- | --- |
 | `datosDeProveedores` | — (lectura) | Desempeño histórico, incidencias, cotizaciones, tiempos de entrega. |
-| `datosDeCompras` | — (lectura) | Órdenes de compra, solicitudes, estados de abastecimiento. |
 
 **Dependencias:**
 
@@ -100,7 +99,6 @@ Cada celda nombra la operación que cruza la frontera. Fila = consumidor, column
 | --- | --- | --- |
 | `registrarIngreso(...)` | Inventario | Recepción de mercadería (total o parcial). |
 | `resolverDisponibilidad(respuesta, umbral)` | Predictivo | Flujo A: evalúa la respuesta del proveedor y recomienda escenario. |
-| `evaluarRiesgoProveedor(...)` | Predictivo | Riesgo histórico de retraso (alimenta la licitación). |
 | `registrarEvento(...)` | Auditoría | Aprobaciones y emisión de órdenes de compra. |
 
 ---
@@ -121,7 +119,6 @@ Cada celda nombra la operación que cruza la frontera. Fila = consumidor, column
 | `evaluarRiesgoSuministro(stock, reservas, cronograma)` | Estado de inventario + cronograma | Lista de criticidad (insumos en riesgo de quiebre). |
 | `resolverDisponibilidad(respuesta, umbral)` | Respuesta del proveedor + umbral de tolerancia | Recomendación de escenario (Ideal / Sin Stock / Variación Fuerte). |
 | `simularEscenario(parametros, cronograma)` | Pedido ficticio + cronograma real | Impacto proyectado (qué órdenes se retrasan y cuánto). |
-| `predicciones` | — (lectura) | Resultados persistidos para el tablero. |
 
 **Dependencias (datos de entrada):**
 
@@ -148,8 +145,6 @@ Cada celda nombra la operación que cruza la frontera. Fila = consumidor, column
 | --- | --- | --- |
 | `datosDeProduccion` | Producción | KPIs, cronograma. |
 | `datosDeInventario` | Inventario | Stock crítico. |
-| `datosDeCompras` | Compras | Estado de abastecimiento. |
-| `predicciones` | Predictivo | TRR, fechas proyectadas, alertas. |
 
 > Reportes **nunca escribe** en el dominio de otros módulos. Si una vista dispara una acción (ej. simular), la delega en el módulo dueño.
 

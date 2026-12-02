@@ -176,8 +176,8 @@ En frontend y en el motor ML, los objetivos faltantes se definieron con el **rep
 | :--- | :--- |
 | Inventario | `verificarDisponibilidad`, `reservar`, `liberarReserva`, `consumir`, `registrarIngreso`, `datosDeInventario` |
 | Producción | `datosDeProduccion` |
-| Compras | `datosDeProveedores`, `datosDeCompras` |
-| Predictivo | `recalcularTiempoProduccion`, `evaluarRiesgoSuministro`, `resolverDisponibilidad`, `evaluarRiesgoProveedor`, `simularEscenario`, `predicciones` |
+| Compras | `datosDeProveedores` |
+| Predictivo | `recalcularTiempoProduccion`, `evaluarRiesgoSuministro`, `resolverDisponibilidad`, `simularEscenario` |
 | Auditoría | `registrarEvento` |
 | Usuarios | `autorizar`, `parametro`, `definirParametro` |
 | Alertas (shared kernel) | Emisión única vía el subsistema de alertas |
@@ -205,9 +205,6 @@ En frontend y en el motor ML, los objetivos faltantes se definieron con el **rep
 | `parametro` | `ParametroGlobalService::parametro` | DIRECTO `ParametroGlobalServiceTest` · CRUZADO **`Integracion/ParametroGlobalAfectaConsumidoresTest`** |
 | `definirParametro` | `ParametroGlobalService::actualizar` | DIRECTO `ParametroGlobalServiceTest` · CRUZADO **`Integracion/ParametroGlobalAfectaConsumidoresTest`** |
 | Alertas (shared kernel) | `AlertaService` | DIRECTO `Shared/Alertas/*` · CRUZADO `RecalcularTiempoProduccionJobTest`, `EvaluarRiesgoDeSuministroServiceTest`, `GestionDisponibilidadServiceTest` |
-| `datosDeCompras` | **No implementada.** Reportes lee Compras con `GestionOrdenesDeCompraService` | Sin test de contrato (pendiente de decisión) |
-| `predicciones` | **No implementada.** Lo más cercano es `ConsultarTableroPredictivoService::para`; Reportes no consume Predictivo | Sin test de contrato (pendiente de decisión) |
-| `evaluarRiesgoProveedor` | **No implementada.** El riesgo de proveedor se incorpora al de suministro vía los lead times | Sin test de contrato (pendiente de decisión) |
 
 **Motor real.** `Integracion/ContratoMLEngineRealTest` ejecuta `ml-engine/main.py` con el virtualenv del motor para las cuatro operaciones (respuesta válida y error de dominio de cada una), con un directorio de modelos temporal. En CI, el job `quality` crea `ml-engine/.venv`, así que estos tests y los escenarios Demo con motor real ya no se saltean. `ProcesoMLEngineTest` sigue probando el protocolo (falla, timeout, JSON inválido) contra un stub.
 
