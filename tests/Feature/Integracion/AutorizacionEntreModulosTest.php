@@ -144,7 +144,7 @@ class AutorizacionEntreModulosTest extends TestCase
         // Assert
         $this->assertTrue(app(UsuariosService::class)->autorizar($usuario, $permiso));
         $response->assertSessionHasNoErrors();
-        $this->assertNotSame(403, $response->getStatusCode());
+        $response->assertRedirect();
         $this->assertSame(1, DB::table($tabla)->count());
         $this->assertGreaterThan(0, DB::table('eventos_de_auditoria')->where('usuario_id', $usuario->id)->count());
     }

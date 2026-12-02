@@ -16,6 +16,10 @@ class ContratoMLEngineRealTest extends TestCase
 
     private string|false $directorioPrevio;
 
+    private mixed $servidorPrevio = null;
+
+    private mixed $entornoPrevio = null;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -26,6 +30,8 @@ class ContratoMLEngineRealTest extends TestCase
 
         // Isolate the serialized models so training never touches ml-engine/models.
         $this->directorioPrevio = getenv('PREDICTIVO_MODEL_DIR');
+        $this->servidorPrevio = $_SERVER['PREDICTIVO_MODEL_DIR'] ?? null;
+        $this->entornoPrevio = $_ENV['PREDICTIVO_MODEL_DIR'] ?? null;
         $this->directorioModelos = sys_get_temp_dir().'/sigpap-ml-contrato-'.bin2hex(random_bytes(6));
         mkdir($this->directorioModelos, 0777, true);
         putenv('PREDICTIVO_MODEL_DIR='.$this->directorioModelos);
@@ -41,13 +47,31 @@ class ContratoMLEngineRealTest extends TestCase
             }
             @rmdir($this->directorioModelos);
 
-            unset($_SERVER['PREDICTIVO_MODEL_DIR'], $_ENV['PREDICTIVO_MODEL_DIR']);
+            $this->restaurar($_SERVER, $this->servidorPrevio);
+            $this->restaurar($_ENV, $this->entornoPrevio);
             putenv($this->directorioPrevio === false
                 ? 'PREDICTIVO_MODEL_DIR'
                 : 'PREDICTIVO_MODEL_DIR='.$this->directorioPrevio);
         }
 
         parent::tearDown();
+    }
+
+    /**
+     * Puts back the value a superglobal held before the test, or removes the
+     * key when it was not set, so later tests in the process see the same env.
+     *
+     * @param  array<string, mixed>  $superglobal
+     */
+    private function restaurar(array &$superglobal, mixed $previo): void
+    {
+        if ($previo === null) {
+            unset($superglobal['PREDICTIVO_MODEL_DIR']);
+
+            return;
+        }
+
+        $superglobal['PREDICTIVO_MODEL_DIR'] = $previo;
     }
 
     private function motor(): ProcesoMLEngine
