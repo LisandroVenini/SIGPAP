@@ -37,6 +37,16 @@ class HistorialProduccionSeeder extends ProduccionBaseSeeder
 
     private const CANTIDAD_INICIAL = 40.0;
 
+    /**
+     * Products cycled through by the history, in a fixed order. The order must
+     * not come from the query result: PostgreSQL returns unordered rows in heap
+     * order, which changes after updates, and a different order would pair each
+     * order index with another product and defeat the idempotency check.
+     *
+     * @var array<int, string>
+     */
+    private const SKUS_DE_PRODUCTOS = ['PT-001', 'PT-002', 'PT-003', 'PT-004'];
+
     public function run(): void
     {
         if (! app()->environment(['local', 'testing'])) {
@@ -49,9 +59,9 @@ class HistorialProduccionSeeder extends ProduccionBaseSeeder
         $this->call(InventarioHistorialSeeder::class);
 
         $actor = app(UsuariosService::class)->buscarPorEmail('supervisor.demo@sigpap.local');
-        $productos = app(GestionArticulosService::class)->porSku(['PT-001', 'PT-002', 'PT-003', 'PT-004']);
+        $productos = app(GestionArticulosService::class)->porSku(self::SKUS_DE_PRODUCTOS);
 
-        if ($actor === null || count($productos) < 4) {
+        if ($actor === null || count($productos) < count(self::SKUS_DE_PRODUCTOS)) {
             $this->command?->error('Faltan el usuario demo o los productos del catálogo base.');
 
             return;
@@ -64,11 +74,10 @@ class HistorialProduccionSeeder extends ProduccionBaseSeeder
 
         $operarios = $this->sembrarOperarios();
         $maquinarias = $this->sembrarMaquinarias();
-        $skus = array_keys($productos);
         $sembradas = 0;
 
         for ($indice = 0; $indice < self::CANTIDAD_DE_ORDENES; $indice++) {
-            $producto = $productos[$skus[$indice % count($skus)]];
+            $producto = $productos[self::SKUS_DE_PRODUCTOS[$indice % count(self::SKUS_DE_PRODUCTOS)]];
             $cantidad = self::CANTIDAD_INICIAL + $indice * 2;
 
             if (OrdenDeProduccion::query()->where('articulo_id', $producto['id'])->where('cantidad_requerida', $cantidad)->exists()) {
