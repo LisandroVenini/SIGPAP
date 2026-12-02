@@ -33,6 +33,7 @@ class GestionPartesDiariosService
         private readonly GestionArticulosService $articulos,
         private readonly CalidadQuery $calidad,
         private readonly GestionEstadoDeProduccionService $estadoDeProduccion,
+        private readonly DesgasteDeMaquinaria $desgaste = new DesgasteDeMaquinaria,
     ) {}
 
     public function puedeGestionar(Usuario $actor): bool
@@ -221,7 +222,7 @@ class GestionPartesDiariosService
                     ]);
                 }
 
-                $maquinaria->desgaste_acumulado = round((float) $maquinaria->desgaste_acumulado + $cantidad, 2);
+                $maquinaria->desgaste_acumulado = $this->desgaste->acumular((float) $maquinaria->desgaste_acumulado, $cantidad);
                 $maquinaria->save();
 
                 $this->mantenimientos->evaluarBloqueo($actor, $maquinaria, $direccionIp);

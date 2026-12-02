@@ -25,4 +25,9 @@ Plan de pruebas §4.2. Un par de commits por regla nueva.
 
 | Regla | Commit RED | Commit GREEN | Test |
 | :--- | :--- | :--- | :--- |
-| — | — | — | — |
+| Desgaste y umbral de maquinaria | `472ba00` | `fc75337` | `tests/Unit/Modules/Produccion/DesgasteDeMaquinariaTest.php` |
+| Interpretación del calendario laboral | `3b55943` | `5ad4f99` | `tests/Unit/Modules/Produccion/ParserDeCalendarioTest.php` |
+| Urgencia de recomendaciones y tolerancia de reordenamiento | `011e109` | `c6674e3` | `tests/Unit/Modules/Predictivo/ReglasDeUrgenciaTest.php` |
+| Puntaje de proveedores e informe multicriterio | `3280f2f` | `fb14249` | `tests/Unit/Modules/Compras/CalculadoraDePuntajeDeProveedorTest.php`, `PuntuadorMulticriterioTest.php` |
+
+En cada par, el commit RED agrega solo el test y falla porque la clase todavía no existe (`Class "…" not found`); el commit GREEN extrae la clase y hace delegar a los Services. Los hashes corresponden a la rama `test/fase-1-unitarias` y pueden cambiar si se reescribe el historial antes de mergear.

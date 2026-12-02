@@ -18,7 +18,7 @@ export default defineConfig({
         coverage: {
             provider: 'v8',
             include: ['resources/js/**/*.{ts,vue}'],
-            exclude: ['resources/js/**/*.test.ts', 'resources/js/**/*.d.ts'],
+            exclude: ['resources/js/**/*.test.ts', 'resources/js/**/*.d.ts', 'resources/js/app.ts'],
             reportsDirectory: 'coverage/js',
             reporter: ['text-summary', 'html', 'json-summary', 'clover'],
         },

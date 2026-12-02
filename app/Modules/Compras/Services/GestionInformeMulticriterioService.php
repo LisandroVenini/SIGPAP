@@ -27,6 +27,7 @@ class GestionInformeMulticriterioService
         private readonly ParametroGlobalService $parametros,
         private readonly GestionRankingService $ranking,
         private readonly InformeMulticriterioQuery $query,
+        private readonly PuntuadorMulticriterio $puntuador = new PuntuadorMulticriterio,
     ) {}
 
     /**
@@ -103,70 +104,10 @@ class GestionInformeMulticriterioService
 
         $filas = $cotizaciones
             ->map(fn (Cotizacion $cotizacion): array => $this->datosDeCotizacion($cotizacion, $parametros, $puntajes))
-            ->values();
+            ->values()
+            ->all();
 
-        $preciosValidos = $filas->pluck('precio')->filter(fn (float $precio): bool => $precio > 0);
-        $precioMinimo = $preciosValidos->isEmpty() ? 0.0 : (float) $preciosValidos->min();
-
-        // A quote whose promised date already passed has zero days: it is late, not instant,
-        // so it anchors the comparison at zero days and scores 0 in this criterion.
-        $diasValidos = $filas->pluck('dias')->filter(fn (int $dias): bool => $dias > 0);
-        $diasMinimo = $diasValidos->isEmpty() ? 0 : (int) $diasValidos->min();
-
-        $normalizadas = $filas->map(function (array $fila) use ($precioMinimo, $diasMinimo, $parametros): array {
-            $precioNorm = $precioMinimo > 0 && $fila['precio'] > 0
-                ? ($precioMinimo / $fila['precio']) * 100
-                : ($fila['precio'] === $precioMinimo ? 100.0 : 0.0);
-
-            $entregaNorm = $fila['dias'] > 0 && $diasMinimo > 0
-                ? ($diasMinimo / $fila['dias']) * 100
-                : ($fila['dias'] > 0 ? 100.0 : 0.0);
-
-            $confiabilidadNorm = $fila['confiabilidad'];
-
-            $puntaje = (
-                $parametros['pesos']['precio'] * $precioNorm
-                + $parametros['pesos']['entrega'] * $entregaNorm
-                + $parametros['pesos']['confiabilidad'] * $confiabilidadNorm
-            ) * ($parametros['penalizar_cobertura'] ? $fila['cobertura'] : 1.0);
-
-            return [
-                'cotizacion_id' => $fila['cotizacion_id'],
-                'proveedor' => $fila['proveedor'],
-                'precio' => round($fila['precio'], 2),
-                'dias' => $fila['dias'],
-                'cobertura' => round($fila['cobertura'], 4),
-                'vencida' => $fila['vencida'],
-                'confiabilidad' => round($fila['confiabilidad'], 2),
-                'precio_norm' => round($precioNorm, 2),
-                'entrega_norm' => round($entregaNorm, 2),
-                'confiabilidad_norm' => round($confiabilidadNorm, 2),
-                'puntaje' => round($puntaje, 2),
-            ];
-        })->values();
-
-        return [
-            'parametros' => $parametros,
-            'cotizaciones' => $normalizadas->all(),
-            'recomendada_id' => $this->recomendada($normalizadas),
-        ];
-    }
-
-    /**
-     * @param  Collection<int, array<string, mixed>>  $filas
-     */
-    private function recomendada(Collection $filas): ?int
-    {
-        if ($filas->count() <= 1) {
-            return null;
-        }
-
-        $maximo = (float) $filas->max('puntaje');
-        $ganadoras = $filas->filter(
-            fn (array $fila): bool => abs((float) $fila['puntaje'] - $maximo) < 0.0001,
-        );
-
-        return $ganadoras->count() === 1 ? (int) $ganadoras->first()['cotizacion_id'] : null;
+        return ['parametros' => $parametros, ...$this->puntuador->puntuar($filas, $parametros)];
     }
 
     /**
@@ -236,25 +177,14 @@ class GestionInformeMulticriterioService
      */
     private function parametros(): array
     {
-        $precio = $this->numero(self::PESO_PRECIO, 0.4, 0.0, 1.0);
-        $entrega = $this->numero(self::PESO_ENTREGA, 0.3, 0.0, 1.0);
-        $confiabilidad = $this->numero(self::PESO_CONFIABILIDAD, 0.3, 0.0, 1.0);
-
-        $suma = $precio + $entrega + $confiabilidad;
-
-        if ($suma <= 0.0) {
-            $precio = 0.4;
-            $entrega = 0.3;
-            $confiabilidad = 0.3;
-            $suma = 1.0;
-        }
+        $pesos = $this->puntuador->normalizarPesos(
+            $this->numero(self::PESO_PRECIO, 0.4, 0.0, 1.0),
+            $this->numero(self::PESO_ENTREGA, 0.3, 0.0, 1.0),
+            $this->numero(self::PESO_CONFIABILIDAD, 0.3, 0.0, 1.0),
+        );
 
         return [
-            'pesos' => [
-                'precio' => round($precio / $suma, 4),
-                'entrega' => round($entrega / $suma, 4),
-                'confiabilidad' => round($confiabilidad / $suma, 4),
-            ],
+            'pesos' => $pesos,
             'sin_historial' => $this->numero(self::CONFIABILIDAD_SIN_HISTORIAL, 50.0, 0.0, 100.0),
             'penalizar_cobertura' => $this->numero(self::PENALIZAR_COBERTURA, 1.0, 0.0, 1.0) >= 1.0,
         ];

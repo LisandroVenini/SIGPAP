@@ -46,7 +46,10 @@ final class CalendarioLaboral
 
     private bool $configurado = false;
 
-    public function __construct(private readonly ParametroGlobalService $parametros) {}
+    public function __construct(
+        private readonly ParametroGlobalService $parametros,
+        private readonly ParserDeCalendario $parser = new ParserDeCalendario,
+    ) {}
 
     /**
      * Whether a real calendar is configured (false means the fallback is used).
@@ -235,7 +238,7 @@ final class CalendarioLaboral
         }
 
         $crudo = $this->parametros->parametro('prod_calendario_laboral');
-        $interpretado = $crudo !== null ? $this->interpretar($crudo) : null;
+        $interpretado = $crudo !== null ? $this->parser->interpretar($crudo) : null;
 
         if ($interpretado === null) {
             $this->intervalos = self::POR_DEFECTO;
@@ -247,66 +250,6 @@ final class CalendarioLaboral
         $this->intervalos = $interpretado;
 
         return $this->intervalos;
-    }
-
-    /**
-     * @return array<int, array<int, array{0:int, 1:int}>>|null
-     */
-    private function interpretar(string $crudo): ?array
-    {
-        $datos = json_decode($crudo, true);
-
-        if (! is_array($datos)) {
-            return null;
-        }
-
-        $resultado = [];
-
-        foreach (range(1, 7) as $dia) {
-            $intervalos = $datos[(string) $dia] ?? [];
-
-            if (! is_array($intervalos)) {
-                return null;
-            }
-
-            $delDia = [];
-
-            foreach ($intervalos as $intervalo) {
-                if (! is_array($intervalo) || count($intervalo) !== 2) {
-                    return null;
-                }
-
-                $inicio = $this->minutos((string) $intervalo[0]);
-                $fin = $this->minutos((string) $intervalo[1]);
-
-                if ($inicio === null || $fin === null || $fin <= $inicio) {
-                    return null;
-                }
-
-                $delDia[] = [$inicio, $fin];
-            }
-
-            usort($delDia, fn (array $a, array $b): int => $a[0] <=> $b[0]);
-            $resultado[$dia] = $delDia;
-        }
-
-        return $resultado;
-    }
-
-    private function minutos(string $hora): ?int
-    {
-        if (preg_match('/^(\d{1,2}):(\d{2})$/', $hora, $coincidencia) !== 1) {
-            return null;
-        }
-
-        $horas = (int) $coincidencia[1];
-        $minutos = (int) $coincidencia[2];
-
-        if ($horas > 23 || $minutos > 59) {
-            return null;
-        }
-
-        return ($horas * 60) + $minutos;
     }
 
     /**

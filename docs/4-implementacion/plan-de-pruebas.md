@@ -70,6 +70,14 @@ El CI (`.github/workflows/ci.yml`) ejecuta hoy Pint, PHPUnit, `vue-tsc`, ESLint,
 
 Las tres capas ya superan el 70% de líneas. La Fase 1 no apunta a subir ese número, sino a que la lógica de negocio tenga pruebas **unitarias** propias (§5.1).
 
+### 3.2 Después de la Fase 1 (2026-12-01)
+
+| Capa | Unitarias nuevas | Total de tests | Líneas |
+| :--- | :---: | :---: | :---: |
+| Backend (PHPUnit) | 137 en `tests/Unit` (antes 0) | 1.221 en verde | 96,20% |
+| Frontend (Vitest) | 6 | 341 en verde | 84,50% |
+| Motor ML (pytest) | 19 | 68 en verde | 99% |
+
 ## 4. Metodología de desarrollo: TDD
 
 ### 4.1 Situación actual
@@ -106,7 +114,7 @@ Todo código **nuevo** con lógica de negocio sigue el ciclo TDD:
 | :--- | :--- | :--- |
 | Particiones de equivalencia | Entradas que se agrupan en clases con el mismo comportamiento | Unidades enteras y unidades fraccionables en `CantidadSegunUnidad` |
 | Valores límite | Umbrales y rangos: mín, mín+1, máx−1, máx y fuera de rango | Stock mínimo/máximo, umbral de desgaste, borde de la jornada laboral |
-| Tablas de decisión / transición de estados | Lógica con combinaciones de condiciones o máquinas de estado | Transiciones válidas e inválidas de `EstadoOrdenProduccion` |
+| Tablas de decisión / transición de estados | Lógica con combinaciones de condiciones o máquinas de estado | Categoría de una entrega según sus incidencias (rotura > faltante > retraso > perfecta) |
 | Cobertura de decisiones (caja blanca) | Cada rama verdadera y falsa al menos una vez | Ramas de los generadores de recomendaciones |
 
 **Regla de aislamiento.** El proyecto no tiene capa Repository (regla de arquitectura), por lo que **no se mockea Eloquent**. Si un cálculo está dentro de un Service que también persiste, el cálculo se **extrae a una clase pura** dentro del mismo módulo, y esa clase recibe la prueba unitaria. El Service sigue cubierto por su prueba de integración.
@@ -119,21 +127,24 @@ Todo código **nuevo** con lógica de negocio sigue el ciclo TDD:
 | Frontend | `resources/js/**/*.test.ts` (junto al archivo) | Vitest | `npm run test:js` |
 | Motor ML | `ml-engine/tests/` | pytest | `cd ml-engine && pytest` |
 
-**Objetivos de backend (candidatos a verificar al implementar):**
+**Objetivos de backend (implementados en la Fase 1):**
 
-| Objetivo | Archivo | Técnica |
-| :--- | :--- | :--- |
-| Transiciones de estado de la orden de producción | `Produccion/Enums/EstadoOrdenProduccion.php` | Transición de estados |
-| Estados de la recomendación | `Predictivo/Enums/EstadoRecomendacion.php` | Transición de estados |
-| Tipo y urgencia de la recomendación | `Predictivo/Enums/TipoRecomendacion.php`, `UrgenciaRecomendacion.php` | Particiones |
-| Severidad y módulo de alerta | `Shared/Alertas/Enums/SeveridadAlerta.php`, `ModuloDeAlerta.php` | Particiones |
-| Generadores de recomendaciones | `Predictivo/Services/Recomendaciones/Generador*.php`, `Firma*.php` | Particiones + decisiones |
-| Validación de cantidad según unidad | `Inventario/Rules/CantidadSegunUnidad.php` | Particiones + valores límite |
-| Minutos hábiles del calendario laboral | `Produccion/Services/CalendarioLaboral.php` (`minutosHabilesEntre`) | Valores límite (si depende de feriados en BD, extraer el cálculo) |
-| Puntaje del ranking de proveedores | `Compras/Services/GestionRankingService.php` (`puntajesPorProveedor`) | Extraer cálculo + valores límite |
-| Desgaste y umbral de maquinaria | `Produccion/Services/GestionMaquinariasService.php`, `GestionMantenimientosService.php` | Extraer cálculo + valores límite |
+| Objetivo | Clase probada | Técnica | Test unitario | Modalidad |
+| :--- | :--- | :--- | :--- | :--- |
+| Conjuntos de estados de la orden (activos, en producción) | `Produccion/Enums/EstadoOrdenProduccion.php` | Particiones | `tests/Unit/Modules/Produccion/EstadoOrdenProduccionTest.php` | Test-after |
+| Etiquetas, permisos, motivos y peso de las recomendaciones | `Predictivo/Enums/{Estado,Tipo,Urgencia}Recomendacion.php` | Particiones | `tests/Unit/Modules/Predictivo/RecomendacionEnumsTest.php` | Test-after |
+| Severidad y módulo de alerta | `Shared/Alertas/Enums/SeveridadAlerta.php`, `ModuloDeAlerta.php` | Particiones | `tests/Unit/Shared/Alertas/AlertaEnumsTest.php` | Test-after |
+| Firmas de la cola y del insumo | `Predictivo/Services/Recomendaciones/Firma*.php` | Particiones | `tests/Unit/Modules/Predictivo/FirmasDeRecomendacionTest.php` | Test-after |
+| Atajo de enteros de la cantidad según unidad | `Inventario/Rules/CantidadSegunUnidad.php` | Particiones | `tests/Unit/Modules/Inventario/CantidadSegunUnidadTest.php` | Test-after |
+| Acumulación de desgaste y umbral de maquinaria | `Produccion/Services/DesgasteDeMaquinaria.php` (extraída) | Valores límite | `tests/Unit/Modules/Produccion/DesgasteDeMaquinariaTest.php` | TDD |
+| Interpretación del calendario laboral | `Produccion/Services/ParserDeCalendario.php` (extraída de `CalendarioLaboral`) | Particiones + valores límite | `tests/Unit/Modules/Produccion/ParserDeCalendarioTest.php` | TDD |
+| Urgencia de recomendaciones y tolerancia de reordenamiento | `Predictivo/Services/Recomendaciones/ReglasDeUrgencia.php` (extraída de los generadores) | Valores límite + decisiones | `tests/Unit/Modules/Predictivo/ReglasDeUrgenciaTest.php` | TDD |
+| Categoría de entrega y puntaje del ranking de proveedores | `Compras/Services/CalculadoraDePuntajeDeProveedor.php` (extraída de `GestionRankingService`) | Tabla de decisión + valores límite | `tests/Unit/Modules/Compras/CalculadoraDePuntajeDeProveedorTest.php` | TDD |
+| Normalización, pesos y recomendación del informe multicriterio | `Compras/Services/PuntuadorMulticriterio.php` (extraída de `GestionInformeMulticriterioService`) | Valores límite + decisiones | `tests/Unit/Modules/Compras/PuntuadorMulticriterioTest.php` | TDD |
 
-En frontend y en el motor ML, los objetivos faltantes se definen con el **reporte de cobertura** de la Fase 0.
+`EstadoOrdenProduccion` no contiene reglas de transición: las transiciones viven en los Services de Producción y siguen cubiertas por sus pruebas de integración. La parte de `CantidadSegunUnidad` que consulta la unidad de medida y la lectura de feriados de `CalendarioLaboral` leen la base, así que quedan en integración.
+
+En frontend y en el motor ML, los objetivos faltantes se definieron con el **reporte de cobertura** de la Fase 0: componentes de formulario de Producción (`ErroresDeFormulario`, `PieDeFormulario`) y, en el motor, el despachador de la CLI (`main.py`) y las validaciones de entrada con valores límite (`ml-engine/tests/test_main.py`, `test_limites.py`). `resources/js/app.ts` (arranque de la aplicación) se excluye de la medición.
 
 ### 5.2 Pruebas de integración
 

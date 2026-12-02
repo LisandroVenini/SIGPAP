@@ -20,6 +20,7 @@ class GeneradorDePedidosDeInsumo implements GeneradorDeRecomendaciones
         private readonly EvaluarRiesgoSuministroService $riesgo,
         private readonly FirmaDeInsumo $firma,
         private readonly ParametroGlobalService $parametros,
+        private readonly ReglasDeUrgencia $reglas = new ReglasDeUrgencia,
     ) {}
 
     public function tipo(): TipoRecomendacion
@@ -49,7 +50,7 @@ class GeneradorDePedidosDeInsumo implements GeneradorDeRecomendaciones
 
         return [
             'clave' => 'r2:articulo:'.$fila['articulo_id'],
-            'urgencia' => $this->urgencia($fechaPedido, $hoy),
+            'urgencia' => $this->reglas->urgenciaDePedido($fechaPedido, $hoy, $this->margenDias(), $this->diasAviso())->value,
             'titulo' => $fechaPedido !== null
                 ? "Pedir {$articulo} antes del {$fechaPedido->format('d/m/Y')}"
                 : "Pedir {$articulo}: stock por debajo del mínimo",
@@ -72,16 +73,6 @@ class GeneradorDePedidosDeInsumo implements GeneradorDeRecomendaciones
             'firma' => $this->firma->desde($fila),
             'articulo_id' => (int) $fila['articulo_id'],
         ];
-    }
-
-    private function urgencia(?CarbonImmutable $fechaPedido, CarbonImmutable $hoy): string
-    {
-        // Without history there is no date: the static minimum is already crossed.
-        if ($fechaPedido === null || $fechaPedido->subDays($this->margenDias())->lessThanOrEqualTo($hoy)) {
-            return 'alta';
-        }
-
-        return $fechaPedido->lessThanOrEqualTo($hoy->addDays($this->diasAviso())) ? 'media' : 'baja';
     }
 
     /**

@@ -17,6 +17,7 @@ class GestionMantenimientosService
     public function __construct(
         private readonly AuditoriaService $auditoria,
         private readonly DashboardMantenimientosQuery $dashboard,
+        private readonly DesgasteDeMaquinaria $desgaste = new DesgasteDeMaquinaria,
     ) {}
 
     /**
@@ -176,7 +177,7 @@ class GestionMantenimientosService
             return false;
         }
 
-        if ((float) $maquinaria->desgaste_acumulado < (float) $plan->umbral_uso) {
+        if (! $this->desgaste->alcanzaUmbral((float) $maquinaria->desgaste_acumulado, (float) $plan->umbral_uso)) {
             return false;
         }
 
