@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { iniciarSesion, type RolE2E } from './support/users';
 
 /**
- * E2E-01 — Iniciar sesión por rol y verificar los accesos permitidos (CU-USR-01).
+ * E2E-01 — Iniciar sesión por rol y verificar los accesos permitidos (CU-USR-06).
  *
  * Each role signs in through the login form and then opens one screen per
  * protected area. The expected matrix is the role/permission matrix of
