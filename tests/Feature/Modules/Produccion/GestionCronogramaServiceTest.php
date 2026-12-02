@@ -230,6 +230,40 @@ class GestionCronogramaServiceTest extends TestCase
         $this->assertSame(14, $cronograma['dias']);
     }
 
+    public function test_reports_the_projected_delay_of_an_order_as_the_gantt_draws_it(): void
+    {
+        // Arrange
+        $planificacion = $this->planificacion();
+        $producto = $this->producto();
+        $this->ruta($producto, [960, 960]);
+
+        $orden = $this->orden([
+            'articulo_id' => $producto->id,
+            'planificacion_de_produccion_id' => $planificacion->id,
+            'cantidad_requerida' => 1,
+            'fecha_entrega' => now()->toDateString(),
+        ]);
+        $cerrada = $this->orden([
+            'articulo_id' => $producto->id,
+            'planificacion_de_produccion_id' => $planificacion->id,
+            'estado' => EstadoOrdenProduccion::Cerrada->value,
+        ]);
+        $servicio = app(GestionCronogramaService::class);
+
+        // Act
+        $retraso = $servicio->retrasoProyectado($orden->id);
+
+        // Assert
+        $finDelGantt = collect($servicio->proyectar()['filas'][0]['etapas'])->pluck('fin_en')->max();
+        $fechaDelGantt = Carbon::parse($finDelGantt)->toDateString();
+
+        $this->assertSame(now()->toDateString(), $retraso['fecha_entrega']);
+        $this->assertSame($fechaDelGantt, $retraso['fecha_proyectada']);
+        $this->assertSame((int) now()->startOfDay()->diffInDays(Carbon::parse($fechaDelGantt)), $retraso['dias_retraso']);
+        $this->assertGreaterThan(0, $retraso['dias_retraso']);
+        $this->assertNull($servicio->retrasoProyectado($cerrada->id));
+    }
+
     public function test_marks_a_delivery_conflict(): void
     {
         // Arrange

@@ -5,6 +5,7 @@ namespace App\Modules\Produccion\Jobs;
 use App\Modules\Inventario\Services\GestionArticulosService;
 use App\Modules\Predictivo\Services\PrediccionDeTiemposException;
 use App\Modules\Predictivo\Services\PrediccionDeTiemposService;
+use App\Modules\Produccion\Services\GestionCronogramaService;
 use App\Shared\Alertas\Services\AlertaService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -36,6 +37,7 @@ class RecalcularTiempoProduccionJob implements ShouldQueue
         PrediccionDeTiemposService $prediccion,
         AlertaService $alertas,
         GestionArticulosService $articulos,
+        GestionCronogramaService $cronograma,
     ): void {
         try {
             $resultado = $prediccion->recalcularTiempoProduccion(
@@ -54,8 +56,10 @@ class RecalcularTiempoProduccionJob implements ShouldQueue
         }
 
         $referencia = 'orden:'.$this->ordenDeProduccionId;
+        // The same projection the Gantt draws, so both always agree.
+        $proyeccion = $cronograma->retrasoProyectado($this->ordenDeProduccionId);
 
-        if (! $resultado['excede_plazo']) {
+        if ($proyeccion === null || $proyeccion['dias_retraso'] <= 0) {
             $alertas->resolverPorTipo('cuello_de_botella_predictivo', $referencia);
 
             return;
@@ -68,9 +72,9 @@ class RecalcularTiempoProduccionJob implements ShouldQueue
             'orden' => $resultado['orden_de_produccion_id'],
             'producto' => $producto ?? 'Orden #'.$resultado['orden_de_produccion_id'],
             'etapa' => $resultado['etapa'],
-            'fecha_entrega' => $resultado['fecha_entrega'],
-            'fecha_proyectada' => $resultado['fecha_proyectada'],
-            'dias_retraso' => $resultado['dias_de_retraso'],
+            'fecha_entrega' => $proyeccion['fecha_entrega'],
+            'fecha_proyectada' => $proyeccion['fecha_proyectada'],
+            'dias_retraso' => $proyeccion['dias_retraso'],
             'tasa_rendimiento' => $resultado['valor'],
             'orden_de_produccion_id' => $resultado['orden_de_produccion_id'],
         ], $referencia);
