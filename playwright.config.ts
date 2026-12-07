@@ -49,7 +49,9 @@ export default defineConfig({
         // built-in server runs inside public/.
         command: `php -S 127.0.0.1:${PORT} ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php`,
         cwd: join(ROOT, 'public'),
-        url: `${BASE_URL}/login`,
+        // A static file: the readiness probe must not touch the database, which the
+        // global setup only rebuilds after the server is up (CI starts with an empty one).
+        url: `${BASE_URL}/robots.txt`,
         env: laravelEnvironment(),
         reuseExistingServer: false,
         timeout: 60_000,
