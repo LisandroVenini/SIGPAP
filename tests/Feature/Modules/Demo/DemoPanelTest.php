@@ -202,11 +202,6 @@ class EscenarioFalso implements EscenarioDeDemo
         return 'Solo para probar el orquestador.';
     }
 
-    public function guion(): array
-    {
-        return ['Paso uno'];
-    }
-
     public function enlaces(): array
     {
         return [];

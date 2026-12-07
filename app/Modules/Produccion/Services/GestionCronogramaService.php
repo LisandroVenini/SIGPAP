@@ -36,6 +36,32 @@ class GestionCronogramaService
     ) {}
 
     /**
+     * How late an order finishes according to the projected schedule: the same
+     * figure the Gantt draws, with each stage at its own current rate and the
+     * order's place in the queue taken into account.
+     *
+     * @return array{fecha_entrega: string, fecha_proyectada: string, dias_retraso: int}|null null when the order is not in the schedule or has no delivery date
+     */
+    public function retrasoProyectado(int $ordenId): ?array
+    {
+        $fila = collect($this->proyectar()['filas'])->firstWhere('orden_id', $ordenId);
+        $fin = $fila === null ? null : collect($fila['etapas'])->pluck('fin_en')->filter()->max();
+
+        if ($fin === null || $fila['fecha_entrega'] === null) {
+            return null;
+        }
+
+        $fechaProyectada = Carbon::parse($fin)->startOfDay();
+        $fechaEntrega = Carbon::parse($fila['fecha_entrega'])->startOfDay();
+
+        return [
+            'fecha_entrega' => $fechaEntrega->toDateString(),
+            'fecha_proyectada' => $fechaProyectada->toDateString(),
+            'dias_retraso' => max(0, (int) $fechaEntrega->diffInDays($fechaProyectada, false)),
+        ];
+    }
+
+    /**
      * @param  Collection<int, OrdenDeSimulacion>|null  $ordenesExtra
      * @param  int  $posicionExtra  1-based place of the simulated orders in the queue
      * @param  array<int, int>|null  $ordenDeIds  hypothetical queue order of real orders

@@ -41,16 +41,6 @@ class DiaNormalEscenario implements EscenarioDeDemo
         return 'Carga una planta trabajando con normalidad para recorrer el tablero y los módulos, sin que ningún proceso automático actúe.';
     }
 
-    public function guion(): array
-    {
-        return [
-            'Abrir el tablero: órdenes en curso, stock y compras pendientes de un vistazo.',
-            'Recorrer Producción: cronograma semanal, órdenes en distintos estados y partes diarios cargados.',
-            'Pasar por Inventario: artículos con su stock y los movimientos recientes.',
-            'Terminar en Compras: dos licitaciones abiertas y tres órdenes de compra en distintas etapas.',
-        ];
-    }
-
     public function enlaces(): array
     {
         return [

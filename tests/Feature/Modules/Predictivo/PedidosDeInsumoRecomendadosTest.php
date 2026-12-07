@@ -155,6 +155,20 @@ class PedidosDeInsumoRecomendadosTest extends TestCase
         $this->assertStringContainsString('04/12/2026', $recomendacion->mensaje);
     }
 
+    public function test_when_the_order_is_due_today_it_asks_to_order_today(): void
+    {
+        $insumo = $this->insumo();
+        $this->motor([$this->fila($insumo, ['fecha_limite_pedido' => '2026-11-24'])]);
+
+        $this->generar();
+
+        $recomendacion = $this->recomendacion();
+        $this->assertSame('alta', $recomendacion->urgencia->value);
+        $this->assertStringEndsWith('hoy', $recomendacion->titulo);
+        $this->assertStringContainsString('hay que pedir 200 hoy', $recomendacion->mensaje);
+        $this->assertStringNotContainsString('antes del', $recomendacion->mensaje);
+    }
+
     public function test_the_urgency_follows_the_margin_and_the_warning_window(): void
     {
         $insumo = $this->insumo();

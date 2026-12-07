@@ -280,7 +280,8 @@ class ContratoMLEngineRealTest extends TestCase
         $this->assertSame('quiebre_antes_de_reposicion', $fila['motivo']);
         $this->assertSame(2.0, (float) $fila['dias_hasta_quiebre']);
         $this->assertSame('2026-11-12', $fila['fecha_quiebre']);
-        $this->assertSame('2026-11-07', $fila['fecha_limite_pedido']);
+        // The order date is clamped to the base date: 11-12 minus the 5-day lead time would fall in the past.
+        $this->assertSame('2026-11-10', $fila['fecha_limite_pedido']);
         $this->assertSame(5.0, (float) $fila['lead_time_dias']);
         $this->assertSame(90.0, (float) $fila['cantidad_sugerida']);
         foreach (['disponible', 'consumo_diario'] as $clave) {

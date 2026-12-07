@@ -51,10 +51,12 @@ class GeneradorDePedidosDeInsumo implements GeneradorDeRecomendaciones
         return [
             'clave' => 'r2:articulo:'.$fila['articulo_id'],
             'urgencia' => $this->reglas->urgenciaDePedido($fechaPedido, $hoy, $this->margenDias(), $this->diasAviso())->value,
-            'titulo' => $fechaPedido !== null
-                ? "Pedir {$articulo} antes del {$fechaPedido->format('d/m/Y')}"
-                : "Pedir {$articulo}: stock por debajo del mínimo",
-            'mensaje' => $this->mensaje($articulo, $fila, $fechaPedido, $cantidad),
+            'titulo' => match (true) {
+                $fechaPedido === null => "Pedir {$articulo}: stock por debajo del mínimo",
+                $fechaPedido->lessThanOrEqualTo($hoy) => "Pedir {$articulo} hoy",
+                default => "Pedir {$articulo} antes del {$fechaPedido->format('d/m/Y')}",
+            },
+            'mensaje' => $this->mensaje($articulo, $fila, $fechaPedido, $cantidad, $hoy),
             'impacto_dias' => null,
             'accion' => ['articulo_id' => (int) $fila['articulo_id'], 'cantidad_sugerida' => $cantidad],
             'evidencia' => [
@@ -78,7 +80,7 @@ class GeneradorDePedidosDeInsumo implements GeneradorDeRecomendaciones
     /**
      * @param  array<string, mixed>  $fila
      */
-    private function mensaje(string $articulo, array $fila, ?CarbonImmutable $fechaPedido, float $cantidad): string
+    private function mensaje(string $articulo, array $fila, ?CarbonImmutable $fechaPedido, float $cantidad, CarbonImmutable $hoy): string
     {
         if ($fechaPedido === null) {
             return "{$articulo} está por debajo del stock mínimo y no hay historial para estimar la fecha de quiebre. Pedí {$cantidad} cuanto antes.";
@@ -88,7 +90,9 @@ class GeneradorDePedidosDeInsumo implements GeneradorDeRecomendaciones
         $plazo = $fila['lead_time_dias'];
         $aproximado = ($fila['lead_time_aproximado'] ?? false) ? ' (estimado con pocas entregas)' : '';
 
-        return "{$articulo} se quiebra el {$quiebre}. Con un plazo de entrega prudente de {$plazo} días{$aproximado}, hay que pedir {$cantidad} antes del {$fechaPedido->format('d/m/Y')}.";
+        $cuando = $fechaPedido->lessThanOrEqualTo($hoy) ? 'hoy' : "antes del {$fechaPedido->format('d/m/Y')}";
+
+        return "{$articulo} se quiebra el {$quiebre}. Con un plazo de entrega prudente de {$plazo} días{$aproximado}, hay que pedir {$cantidad} {$cuando}.";
     }
 
     private function margenDias(): int
