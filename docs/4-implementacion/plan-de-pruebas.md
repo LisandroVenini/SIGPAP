@@ -82,6 +82,23 @@ Las tres capas ya superan el 70% de líneas. La Fase 1 no apunta a subir ese nú
 
 47 tests de integración nuevos (6 archivos en `tests/Feature/Integracion/` y 2 en `tests/Feature/Modules/Compras/`). PHPUnit: **1.268 tests en verde**, código de salida 0, líneas 96,25%. La matriz contrato → test está en §5.2.
 
+### 3.4 Después de las Fases 3, 4 y 5 (2026-12-02)
+
+| Suite | Tests | Resultado | Código de salida |
+| :--- | :---: | :--- | :---: |
+| PHPUnit | 1.278 | en verde, líneas 96,26% | 0 |
+| Vitest | 342 | en verde, líneas 84,51% | 0 |
+| pytest | 68 | en verde, líneas 99% | 0 |
+| Playwright (E2E-01 a E2E-08, commit `8c54372`) | 22 | en verde (incluye 5 de setup de sesión y la falla esperada de DEF-19) | 0 |
+
+Aceptación (Alfa): 185 casos sobre los 91 CU.
+
+| Pasa | Pasa parcial | Falla | No conforme (defecto del CU) | Pendiente manual |
+| :---: | :---: | :---: | :---: | :---: |
+| 116 | 24 | 1 | 23 | 21 |
+
+CU: 40 aceptados en Alfa, 21 rechazados y 30 pendientes. La Beta está pendiente, con el acta sin firmar. El detalle está en `pruebas/informe-de-pruebas.md`.
+
 ## 4. Metodología de desarrollo: TDD
 
 ### 4.1 Situación actual
@@ -276,7 +293,7 @@ Los CU vinculados a cada flujo se completan en la especificación de casos (§8.
 | Cobertura PHP | PCOV (extensión de PHP) | Aprobada (Fase 0) |
 | Cobertura Vue | `@vitest/coverage-v8` | Aprobada e instalada (Fase 0) |
 | Cobertura Python | `pytest-cov` | Aprobada e instalada (Fase 0) |
-| E2E | `@playwright/test` | Aprobada; se instala en la Fase 4 |
+| E2E | `@playwright/test` 1.65 + Chromium | Instalada (Fase 4) |
 | CI | GitHub Actions | En uso |
 
 ### 6.1 Comandos
@@ -286,10 +303,18 @@ Los CU vinculados a cada flujo se completan en la especificación de casos (§8.
 | Backend con cobertura | `composer test:coverage` | `coverage/php/` (texto, Clover, HTML) y `coverage/junit/php.xml` |
 | Frontend con cobertura | `npm run test:js:coverage` | `coverage/js/` (resumen, Clover, HTML) y `coverage/junit/js.xml` |
 | Motor ML con cobertura | `cd ml-engine && python -m pytest --cov --cov-report=term --cov-report=html:../coverage/ml/html --junitxml=../coverage/junit/ml.xml` | `coverage/ml/` y `coverage/junit/ml.xml` |
+| E2E | `npx playwright test` | `coverage/e2e/<base>/` (reporte HTML, trazas y video) y `coverage/junit/e2e-<base>.xml` |
 
 Los reportes se generan en `coverage/`, que está excluido de git. La cobertura de PHP requiere la extensión PCOV cargada en la CLI (`php -m | grep pcov`). En CI la carga `shivammathur/setup-php` con `coverage: pcov`.
 
 En CI, el job `quality` publica la cobertura de PHP y Vue en el resumen de la corrida y sube el artefacto `reports-laravel-vue`. El job `ml-engine` corre pytest, publica su cobertura y sube `reports-ml-engine`.
+
+La suite E2E reconstruye la base `sigpap_e2e` en cada corrida: `migrate:fresh --seed` + `ReinicioDeDatosSeeder` y un usuario por rol con contraseña aleatoria. Levanta el servidor de PHP sobre `public/` con su propio entorno: cola `sync`, mail `log` y motor ML del virtualenv. Variables útiles en local:
+
+- `E2E_DB` y `E2E_PORT`: otra base y otro puerto, para corridas en paralelo.
+- `E2E_REUSE_DB=1`: conserva los datos mientras se itera sobre un flujo.
+
+En CI, el job `e2e` corre Playwright y sube `reports-e2e`, con trazas, videos, reporte HTML y JUnit.
 
 ## 7. Criterios de entrada y salida
 
@@ -367,6 +392,14 @@ Las suites automatizadas (unitarias e integración) se registran por corrida de 
 | **3 — Aceptación** | Especificar los casos de §5.3 para los 91 CU. Ejecutar Alfa. Coordinar y ejecutar Beta con el cliente. | Cada CU tiene un caso ejecutado con evidencia y la Beta tiene acta firmada. |
 | **4 — E2E** | Instalar Playwright, preparar la base `sigpap_e2e` con los escenarios Demo, implementar los flujos E2E-01 a E2E-08 y crear el job de CI. | Los 8 flujos pasan en CI con trazas y video como artefactos. |
 | **5 — Documentación** | Completar el registro de ejecución, el informe de pruebas y la matriz de trazabilidad (§8). | Informe listo para la entrega final. |
+
+**Estado (2026-12-02):**
+- Fases 0 a 2: cerradas.
+- Fase 3: casos especificados y Alfa ejecutada. Beta pendiente del cliente.
+- Fase 4: los 8 flujos pasan en local. El job de CI todavía no se verificó en GitHub.
+- Fase 5: registro, informe y matriz completos.
+
+El seguimiento está en `odd/tasks/pruebas-fase-3.md`, `pruebas-fase-4.md` y `pruebas-fase-5.md`.
 
 La Fase 0 va primero: sin cobertura medida no puede saberse qué falta probar ni demostrarlo en el informe. Las Fases 3 y 4 pueden avanzar en paralelo una vez cerrada la 2, porque los flujos E2E cubren parte de los casos de aceptación.
 
