@@ -23,16 +23,18 @@ use Illuminate\Validation\ValidationException;
 class AbastecimientoDemoSeeder extends Seeder
 {
     /**
-     * Supplier profiles: real delivery days of the past orders, and the offer
+     * Supplier profiles: real delivery days of the past orders (about five days,
+     * so the prudent order-by date still lies ahead when the risk shows up),
+     * and the offer
      * each one sends when the tender goes out (unit price, share of the
      * requested quantity, days promised).
      *
      * @var array<int, array{razon_social: string, cuit: string, email: string, entregas: array<int, int>, precio: float, proporcion: float, dias: int}>
      */
     private const PROVEEDORES = [
-        ['razon_social' => 'Maderera del Paraná S.A.', 'cuit' => '30-70123456-1', 'email' => 'ventas@maderera-parana.test', 'entregas' => [12, 14, 15, 13, 14, 16], 'precio' => 18500.0, 'proporcion' => 1.0, 'dias' => 3],
-        ['razon_social' => 'Aserradero Misiones S.R.L.', 'cuit' => '30-70234567-2', 'email' => 'comercial@aserradero-misiones.test', 'entregas' => [18, 20, 22, 19, 21, 20], 'precio' => 16800.0, 'proporcion' => 1.0, 'dias' => 5],
-        ['razon_social' => 'Maderas del Sur S.A.', 'cuit' => '30-70345678-3', 'email' => 'pedidos@maderas-del-sur.test', 'entregas' => [28, 31, 35, 30, 32, 31], 'precio' => 15200.0, 'proporcion' => 0.8, 'dias' => 7],
+        ['razon_social' => 'Maderera del Paraná S.A.', 'cuit' => '30-70123456-1', 'email' => 'ventas@maderera-parana.test', 'entregas' => [4, 5, 4, 5, 5, 4], 'precio' => 18500.0, 'proporcion' => 1.0, 'dias' => 3],
+        ['razon_social' => 'Aserradero Misiones S.R.L.', 'cuit' => '30-70234567-2', 'email' => 'comercial@aserradero-misiones.test', 'entregas' => [5, 5, 6, 5, 4, 5], 'precio' => 16800.0, 'proporcion' => 1.0, 'dias' => 5],
+        ['razon_social' => 'Maderas del Sur S.A.', 'cuit' => '30-70345678-3', 'email' => 'pedidos@maderas-del-sur.test', 'entregas' => [6, 5, 6, 5, 6, 6], 'precio' => 15200.0, 'proporcion' => 0.8, 'dias' => 7],
     ];
 
     /** Quantity of the past request each supplier quoted. */

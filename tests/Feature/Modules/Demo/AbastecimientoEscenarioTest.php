@@ -8,6 +8,10 @@ use App\Modules\Compras\Models\SolicitudDeCotizacion;
 use App\Modules\Demo\Escenarios\AbastecimientoEscenario;
 use App\Modules\Inventario\Database\Seeders\Demo\AbastecimientoDemoSeeder;
 use App\Modules\Inventario\Models\Reserva;
+use App\Modules\Predictivo\Enums\EstadoRecomendacion;
+use App\Modules\Predictivo\Enums\TipoRecomendacion;
+use App\Modules\Predictivo\Models\Recomendacion;
+use App\Modules\Predictivo\Services\GestionRecomendacionesService;
 use App\Modules\Predictivo\Services\MLEngine;
 use App\Modules\Predictivo\Services\ProcesoMLEngine;
 use App\Modules\Produccion\Database\Seeders\ProduccionBaseSeeder;
@@ -119,7 +123,18 @@ class AbastecimientoEscenarioTest extends TestCase
         $this->assertSame(0, SolicitudDeCotizacion::query()->where('estado', '!=', EstadoSolicitudDeCotizacion::Adjudicada->value)->count());
     }
 
-    public function test_the_large_order_triggers_the_alert_the_draft_and_the_tender(): void
+    /**
+     * The presenter launches the tender from the recommendation center, as a
+     * buyer would: applying the supply recommendation sends it.
+     */
+    private function aplicarLaRecomendacionDePedido(): void
+    {
+        $recomendacion = Recomendacion::query()->delTipo(TipoRecomendacion::PedirInsumo)->sole();
+
+        app(GestionRecomendacionesService::class)->aplicar($this->admin(), $recomendacion, [], '127.0.0.1');
+    }
+
+    public function test_the_large_order_warns_with_a_prudent_order_by_date_still_ahead(): void
     {
         $this->usarMotorReal();
         $escenario = app(AbastecimientoEscenario::class);
@@ -129,12 +144,32 @@ class AbastecimientoEscenarioTest extends TestCase
 
         $orden = OrdenDeProduccion::query()->sole();
         $reservado = (float) Reserva::query()->where('orden_de_produccion_id', $orden->id)->sum('cantidad');
+        $alerta = Alerta::query()->where('tipo', 'quiebre_de_stock')->sole();
+        $recomendacion = Recomendacion::query()->delTipo(TipoRecomendacion::PedirInsumo)->sole();
+        $fechaPrudente = $recomendacion->evidencia['fecha_pedido_prudente'];
+
+        $this->assertSame(900.0, $reservado);
+        $this->assertSame(EstadoRecomendacion::Nueva, $recomendacion->estado);
+        $this->assertSame(6.0, (float) $recomendacion->evidencia['plazo_de_entrega_p80_dias']);
+        $this->assertGreaterThan(today()->toDateString(), $fechaPrudente);
+        $this->assertLessThan($recomendacion->evidencia['fecha_quiebre'], $fechaPrudente);
+        $this->assertStringContainsString('Pedir antes del '.today()->addDays(6)->toDateString(), $alerta->descripcion);
+        $this->assertSame(0, SolicitudDeCotizacion::query()->where('estado', EstadoSolicitudDeCotizacion::Enviada->value)->count());
+    }
+
+    public function test_applying_the_supply_recommendation_sends_the_tender_to_the_three_suppliers(): void
+    {
+        $this->usarMotorReal();
+        $escenario = app(AbastecimientoEscenario::class);
+        $escenario->preparar($this->admin());
+        $escenario->ejecutar($this->admin(), 'pedido-grande');
+
+        $this->aplicarLaRecomendacionDePedido();
+
         $enviada = SolicitudDeCotizacion::query()
             ->where('estado', EstadoSolicitudDeCotizacion::Enviada->value)
             ->sole();
 
-        $this->assertSame(900.0, $reservado);
-        $this->assertSame(1, $this->alertasDeQuiebre());
         $this->assertCount(3, $enviada->proveedores);
     }
 
@@ -144,6 +179,7 @@ class AbastecimientoEscenarioTest extends TestCase
         $escenario = app(AbastecimientoEscenario::class);
         $escenario->preparar($this->admin());
         $escenario->ejecutar($this->admin(), 'pedido-grande');
+        $this->aplicarLaRecomendacionDePedido();
 
         $escenario->ejecutar($this->admin(), 'simular-respuestas');
 
